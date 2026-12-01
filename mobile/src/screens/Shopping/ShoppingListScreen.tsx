@@ -5,16 +5,15 @@ import {
   ScrollView,
   TouchableOpacity,
   TextInput,
-  Pressable,
   Keyboard,
   RefreshControl,
   Alert,
-  Modal,
   KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
 } from 'react-native';
 import { AppText } from '../../components/AppText';
+import { BottomSheetModal } from '../../components/ui/BottomSheetModal';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SanctuaryScreenShell } from '../../components/sanctuary/SanctuaryScreenShell';
 import { useHousehold } from '../../context/HouseholdContext';
@@ -941,11 +940,11 @@ export const ShoppingListScreen: React.FC = () => {
         />
 
         {/* Edit Item Modal */}
-        <Modal
+        <BottomSheetModal
           visible={editingItem !== null}
-          animationType={reduceMotion ? 'none' : 'slide'}
-          transparent
-          onRequestClose={() => {
+          style={styles.modalContent}
+          closeLabel={t('common.cancel')}
+          onClose={() => {
             setEditingItem(null);
             setEditItemName('');
             setEditItemQuantity('');
@@ -955,27 +954,6 @@ export const ShoppingListScreen: React.FC = () => {
             setEditItemOwnerId('');
           }}
         >
-          <KeyboardAvoidingView
-            style={styles.modalOverlay}
-            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-            keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}
-          >
-            <View style={styles.modalBackdrop}>
-              <Pressable
-                style={StyleSheet.absoluteFill}
-                accessibilityRole="button"
-                accessibilityLabel={t('common.cancel')}
-                onPress={() => {
-                  setEditingItem(null);
-                  setEditItemName('');
-                  setEditItemQuantity('');
-                  setEditItemWeight('');
-                  setEditItemWeightUnit('');
-                  setEditItemIsShared(true);
-                  setEditItemOwnerId('');
-                }}
-              />
-              <View style={styles.modalContent} accessibilityViewIsModal>
                 <View style={styles.modalHeader}>
                   <AppText accessibilityRole="header" style={styles.modalHeaderTitle}>{t('shopping.editItem')}</AppText>
                   <TouchableOpacity
@@ -1140,9 +1118,6 @@ export const ShoppingListScreen: React.FC = () => {
                     </View>
                   </View>
                 </View>
-              </View>
-            </View>
-          </KeyboardAvoidingView>
           <UnitPickerModal
             visible={showEditUnitPicker}
             onClose={() => setShowEditUnitPicker(false)}
@@ -1153,7 +1128,7 @@ export const ShoppingListScreen: React.FC = () => {
             noneLabel={t('common.none')}
             cancelLabel={t('common.cancel')}
           />
-        </Modal>
+        </BottomSheetModal>
       </KeyboardAvoidingView>
     </SanctuaryScreenShell>
   );
@@ -1185,9 +1160,7 @@ const createStyles = (colors: ThemeColors, bottomInset: number) => StyleSheet.cr
   addOptions: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   quickAdd: { width: 44, height: 44, borderRadius: radii.md, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   inactive: { backgroundColor: colors.borderLight },
-  modalOverlay: { flex: 1, justifyContent: 'flex-end' },
-  modalBackdrop: { flex: 1, backgroundColor: colors.shadowStrong, justifyContent: 'flex-end' },
-  modalContent: { backgroundColor: colors.background, borderTopLeftRadius: radii.xl, borderTopRightRadius: radii.xl, maxHeight: '90%', flex: 1 },
+  modalContent: { maxHeight: '90%', flex: 1 },
   modalHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.md },
   modalCloseButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   modalHeaderTitle: { flex: 1, fontSize: 20, fontWeight: fontWeights.bold, color: colors.text },

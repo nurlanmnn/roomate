@@ -1,8 +1,9 @@
 import React from 'react';
-import { View, StyleSheet, Pressable, Share, Alert } from 'react-native';
+import { View, StyleSheet, Share, Alert } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { Ionicons } from '@expo/vector-icons';
 import { AppText } from '../AppText';
+import { PressableScale } from '../ui/PressableScale';
 import { useLanguage } from '../../context/LanguageContext';
 import { useThemeColors, fontSizes, fontWeights, spacing, radii } from '../../theme';
 
@@ -123,7 +124,7 @@ export const HomeInviteCard: React.FC<HomeInviteCardProps> = ({ joinCode, househ
         </AppText>
       </View>
       <View style={styles.actionsRow}>
-        <Pressable
+        <PressableScale
           onPress={handleCopy}
           style={({ pressed }) => [styles.actionBtn, pressed && styles.actionBtnPressed]}
           accessibilityRole="button"
@@ -131,8 +132,8 @@ export const HomeInviteCard: React.FC<HomeInviteCardProps> = ({ joinCode, househ
         >
           <Ionicons name="copy-outline" size={18} color={colors.primary} />
           <AppText style={styles.actionLabel}>{t('home.setupCopyCode')}</AppText>
-        </Pressable>
-        <Pressable
+        </PressableScale>
+        <PressableScale
           onPress={handleShare}
           style={({ pressed }) => [styles.actionBtn, pressed && styles.actionBtnPressed]}
           accessibilityRole="button"
@@ -140,7 +141,7 @@ export const HomeInviteCard: React.FC<HomeInviteCardProps> = ({ joinCode, househ
         >
           <Ionicons name="share-social-outline" size={18} color={colors.primary} />
           <AppText style={styles.actionLabel}>{t('home.setupShareInvite')}</AppText>
-        </Pressable>
+        </PressableScale>
       </View>
     </View>
   );

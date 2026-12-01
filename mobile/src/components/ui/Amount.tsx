@@ -1,7 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import { LayoutChangeEvent, StyleSheet, TextStyle, View, ViewStyle } from 'react-native';
 import { AppText } from '../AppText';
-import { useThemeColors, fonts, DISPLAY_MAX_FONT_SCALE } from '../../theme';
+import { useThemeColors, fonts, DISPLAY_MAX_FONT_SCALE, displayTracking } from '../../theme';
 import { formatCurrency } from '../../utils/formatCurrency';
 
 type AmountProps = {
@@ -124,7 +124,7 @@ export const Amount: React.FC<AmountProps> = ({
   if (!split) {
     const renderSingle = (k: number, measuring: boolean) => (
       <AppText
-        style={[base, measuring ? styles.noShrink : styles.head, { fontSize: size * k, lineHeight: Math.round(size * k * 1.2) }]}
+        style={[base, measuring ? styles.noShrink : styles.head, { fontSize: size * k, lineHeight: Math.round(size * k * 1.2), letterSpacing: displayTracking(size * k) }]}
         numberOfLines={1}
         maxFontSizeMultiplier={DISPLAY_MAX_FONT_SCALE}
       >
@@ -194,7 +194,7 @@ export const Amount: React.FC<AmountProps> = ({
           </AppText>
         ) : null}
         <AppText
-          style={[base, measuring ? styles.noShrink : styles.head, { fontSize: s, lineHeight: Math.ceil(s * 1.02) }]}
+          style={[base, measuring ? styles.noShrink : styles.head, { fontSize: s, lineHeight: Math.ceil(s * 1.02), letterSpacing: displayTracking(s) }]}
           numberOfLines={1}
           // Last-resort guard for the frame before the first measurement lands.
           adjustsFontSizeToFit={fit && !measuring}

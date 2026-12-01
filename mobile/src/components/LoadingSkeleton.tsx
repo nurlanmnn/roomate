@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, StyleSheet, Animated } from 'react-native';
-import { useThemeColors, spacing, radii } from '../theme';
+import { useThemeColors, spacing, radii, useReduceMotion } from '../theme';
 
 interface LoadingSkeletonProps {
   width?: number | string;
@@ -18,22 +18,23 @@ export const LoadingSkeleton: React.FC<LoadingSkeletonProps> = ({
   const colors = useThemeColors();
   const animatedValue = React.useRef(new Animated.Value(0)).current;
 
+  const reduceMotion = useReduceMotion();
+
   React.useEffect(() => {
-    Animated.loop(
+    // Reduce Motion: hold a steady placeholder instead of pulsing.
+    if (reduceMotion) {
+      animatedValue.setValue(0.5);
+      return;
+    }
+    const pulse = Animated.loop(
       Animated.sequence([
-        Animated.timing(animatedValue, {
-          toValue: 1,
-          duration: 1000,
-          useNativeDriver: true,
-        }),
-        Animated.timing(animatedValue, {
-          toValue: 0,
-          duration: 1000,
-          useNativeDriver: true,
-        }),
+        Animated.timing(animatedValue, { toValue: 1, duration: 1000, useNativeDriver: true }),
+        Animated.timing(animatedValue, { toValue: 0, duration: 1000, useNativeDriver: true }),
       ])
-    ).start();
-  }, [animatedValue]);
+    );
+    pulse.start();
+    return () => pulse.stop();
+  }, [animatedValue, reduceMotion]);
 
   const opacity = animatedValue.interpolate({
     inputRange: [0, 1],

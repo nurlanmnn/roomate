@@ -1,8 +1,9 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { View, StyleSheet, ScrollView, RefreshControl, Pressable, Share } from 'react-native';
+import { View, StyleSheet, ScrollView, RefreshControl, Share } from 'react-native';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { AppText } from '../../components/AppText';
+import { PressableScale } from '../../components/ui/PressableScale';
 import { useHousehold } from '../../context/HouseholdContext';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -325,7 +326,7 @@ export const HomeScreen: React.FC = () => {
   const showSetup = dashboardLoadOk && !hasData;
 
   const householdSwitcher = (
-    <Pressable
+    <PressableScale
       onPress={() => navigation.getParent()?.navigate('HouseholdSelect')}
       accessibilityRole="button"
       accessibilityLabel={`${selectedHousehold.name}. ${t('householdSettingsScreen.switchHousehold')}`}
@@ -336,11 +337,11 @@ export const HomeScreen: React.FC = () => {
         {selectedHousehold.name}
       </AppText>
       <Ionicons name="chevron-down" size={16} color={colors.onEnamel} />
-    </Pressable>
+    </PressableScale>
   );
 
   const profileButton = (
-    <Pressable
+    <PressableScale
       onPress={() => navigation.getParent()?.navigate('Settings')}
       accessibilityRole="button"
       accessibilityLabel={t('settings.title')}
@@ -348,7 +349,7 @@ export const HomeScreen: React.FC = () => {
       style={({ pressed }) => [styles.profileButton, { borderColor: colors.marigold }, pressed && styles.pressed]}
     >
       <Avatar name={user?.name} uri={user?.avatarUrl} size={36} />
-    </Pressable>
+    </PressableScale>
   );
 
   return (
@@ -378,7 +379,7 @@ export const HomeScreen: React.FC = () => {
               <LoadingSkeleton width={220} height={84} style={{ marginTop: spacing.sm }} />
             </View>
           ) : (
-            <Pressable
+            <PressableScale
               onPress={openBalances}
               accessibilityRole="button"
               accessibilityLabel={`${heroLabel}${settled ? '' : ` ${formatCurrency(Math.abs(net), currency)}`}. ${heroLines.join('. ')}`}
@@ -419,7 +420,7 @@ export const HomeScreen: React.FC = () => {
                   </View>
                 </View>
               ) : null}
-            </Pressable>
+            </PressableScale>
           )}
         </EnamelHeader>
 

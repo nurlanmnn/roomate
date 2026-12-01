@@ -9,8 +9,6 @@ import {
   Pressable,
   Alert,
   Modal,
-  KeyboardAvoidingView,
-  Platform,
   Image,
   Keyboard,
   RefreshControl,
@@ -25,6 +23,7 @@ import { expensesApi, PairwiseBalance } from '../../api/expensesApi';
 import { settlementsApi, Settlement } from '../../api/settlementsApi';
 import { FormTextInput } from '../../components/FormTextInput';
 import { AppText } from '../../components/AppText';
+import { BottomSheetModal } from '../../components/ui/BottomSheetModal';
 import { Group, GroupRow, SectionHeading } from '../../components/ui/Group';
 import { Amount } from '../../components/ui/Amount';
 import { PrimaryButton } from '../../components/PrimaryButton';
@@ -116,10 +115,8 @@ export const SettleUpScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
       marginHorizontal: spacing.md, marginBottom: spacing.sm,
     },
     mutualDebtNoteText: { fontSize: fontSizes.sm, color: colors.textSecondary, flex: 1 },
-    modalOverlay: { flex: 1, backgroundColor: colors.shadowStrong, justifyContent: 'flex-end' },
     modalContent: {
-      height: '90%', backgroundColor: colors.background,
-      borderTopLeftRadius: radii.xl, borderTopRightRadius: radii.xl, overflow: 'hidden',
+      height: '90%',
     },
     modalHeader: {
       flexDirection: 'row', alignItems: 'center', gap: spacing.sm,
@@ -601,12 +598,8 @@ export const SettleUpScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
         </Group>
       </ScrollView>
 
-      <Modal visible={settleModalVisible} animationType={reduceMotion ? 'none' : 'slide'} transparent
-        onRequestClose={() => setSettleModalVisible(false)}>
-        <KeyboardAvoidingView style={styles.modalOverlay} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-          <Pressable accessibilityRole="button" accessibilityLabel={t('common.close')} style={StyleSheet.absoluteFillObject}
-            onPress={() => { Keyboard.dismiss(); setSettleModalVisible(false); }} />
-          <View style={styles.modalContent} accessibilityViewIsModal>
+      <BottomSheetModal visible={settleModalVisible} style={styles.modalContent}
+        closeLabel={t('common.close')} onClose={() => { Keyboard.dismiss(); setSettleModalVisible(false); }}>
             <View style={styles.modalHeader}>
               <AppText accessibilityRole="header" style={styles.modalTitle}>{t('settleUp.markAsPaid')}</AppText>
               <TouchableOpacity accessibilityRole="button" style={styles.cancelButton}
@@ -646,16 +639,10 @@ export const SettleUpScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
               </Group>
             </ScrollView>
             <View style={styles.modalActions}><PrimaryButton title={t('common.save')} onPress={handleSubmitSettlement} /></View>
-          </View>
-        </KeyboardAvoidingView>
-      </Modal>
+      </BottomSheetModal>
 
-      <Modal visible={forgiveModalVisible} animationType={reduceMotion ? 'none' : 'slide'} transparent
-        onRequestClose={() => setForgiveModalVisible(false)}>
-        <KeyboardAvoidingView style={styles.modalOverlay} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-          <Pressable accessibilityRole="button" accessibilityLabel={t('common.close')} style={StyleSheet.absoluteFillObject}
-            onPress={() => { Keyboard.dismiss(); setForgiveModalVisible(false); }} />
-          <View style={styles.modalContent} accessibilityViewIsModal>
+      <BottomSheetModal visible={forgiveModalVisible} style={styles.modalContent}
+        closeLabel={t('common.close')} onClose={() => { Keyboard.dismiss(); setForgiveModalVisible(false); }}>
             <View style={styles.modalHeader}>
               <AppText accessibilityRole="header" style={styles.modalTitle}>{t('settleUp.forgiveDebt')}</AppText>
               <TouchableOpacity accessibilityRole="button" style={styles.cancelButton}
@@ -703,9 +690,7 @@ export const SettleUpScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
               </View>
             </ScrollView>
             <View style={styles.modalActions}><PrimaryButton title={t('settleUp.forgive')} onPress={handleSubmitForgive} variant="danger" /></View>
-          </View>
-        </KeyboardAvoidingView>
-      </Modal>
+      </BottomSheetModal>
 
       <Modal visible={selectedProofImage !== null} transparent animationType={reduceMotion ? 'none' : 'fade'}
         onRequestClose={() => setSelectedProofImage(null)}>

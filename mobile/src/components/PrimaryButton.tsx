@@ -1,7 +1,8 @@
 import React from 'react';
-import { StyleSheet, ActivityIndicator, Pressable, ViewStyle, View } from 'react-native';
+import { StyleSheet, ActivityIndicator, ViewStyle, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { AppText } from './AppText';
+import { PressableScale } from './ui/PressableScale';
 import { useThemeColors, fontSizes, fontWeights, radii, spacing } from '../theme';
 
 interface PrimaryButtonProps {
@@ -51,7 +52,7 @@ export const PrimaryButton: React.FC<PrimaryButtonProps> = ({
   }, [variant, colors]);
 
   return (
-    <Pressable
+    <PressableScale
       onPress={onPress}
       disabled={inactive}
       accessibilityRole="button"
@@ -76,7 +77,7 @@ export const PrimaryButton: React.FC<PrimaryButtonProps> = ({
           </AppText>
         </View>
       )}
-    </Pressable>
+    </PressableScale>
   );
 };
 
@@ -106,6 +107,6 @@ const styles = StyleSheet.create({
     opacity: 0.45,
   },
   pressed: {
-    opacity: 0.82,
+    opacity: 0.9,
   },
 });

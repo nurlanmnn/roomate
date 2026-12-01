@@ -4,9 +4,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Dimensions,
   Keyboard,
-  Modal,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   TouchableOpacity,
@@ -19,6 +17,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { fontSizes, fontWeights, radii, spacing, useTheme, useThemeColors } from '../theme';
 import { toBcp47Locale } from '../utils/dateLocales';
 import { AppText } from './AppText';
+import { BottomSheetModal } from './ui/BottomSheetModal';
 import { FormTextInput } from './FormTextInput';
 import { SearchBar } from './ui/SearchBar';
 import { PrimaryButton } from './PrimaryButton';
@@ -174,22 +173,9 @@ export const ExpenseFilters: React.FC<ExpenseFiltersProps> = ({
       color: colors.text,
       fontWeight: fontWeights.semibold,
     },
-    modalOverlay: {
-      flex: 1,
-      backgroundColor: colors.shadowStrong,
-    },
-    modalOverlayInner: {
-      flex: 1,
-      justifyContent: 'flex-end',
-      pointerEvents: 'box-none',
-    },
     modalContent: {
-      backgroundColor: colors.surface,
-      borderTopLeftRadius: radii.xl,
-      borderTopRightRadius: radii.xl,
       maxHeight: '90%',
       paddingTop: spacing.lg,
-
     },
     modalHeader: {
       flexDirection: 'row',
@@ -388,21 +374,8 @@ export const ExpenseFilters: React.FC<ExpenseFiltersProps> = ({
       </View>
 
       {/* Filters Modal */}
-      <Modal
-        visible={showFilters}
-        transparent
-        animationType="none"
-        onRequestClose={closeFiltersModal}
-      >
-        <View style={styles.modalOverlay}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('common.close')}
-            style={StyleSheet.absoluteFillObject}
-            onPress={closeFiltersModal}
-          />
-          <View style={styles.modalOverlayInner}>
-            <View style={styles.modalContent}>
+      <BottomSheetModal visible={showFilters} onClose={closeFiltersModal} closeLabel={t('common.close')}
+        style={styles.modalContent}>
               <TouchableWithoutFeedback accessible={false} onPress={Keyboard.dismiss}>
                 <View>
                   <View style={styles.modalHeader}>
@@ -743,10 +716,7 @@ export const ExpenseFilters: React.FC<ExpenseFiltersProps> = ({
                   )}
                 </View>
               </TouchableWithoutFeedback>
-            </View>
-          </View>
-        </View>
-      </Modal>
+      </BottomSheetModal>
 
       {/* Date Pickers */}
       {Platform.OS !== 'ios' && showDateFromPicker && (
@@ -775,21 +745,8 @@ export const ExpenseFilters: React.FC<ExpenseFiltersProps> = ({
       )}
 
       {/* Sort Picker Modal */}
-      <Modal
-        visible={showSortPicker}
-        transparent
-        animationType="none"
-        onRequestClose={closeSortModal}
-      >
-        <View style={styles.modalOverlay}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('common.close')}
-            style={StyleSheet.absoluteFillObject}
-            onPress={closeSortModal}
-          />
-          <View style={styles.modalOverlayInner}>
-            <View style={styles.modalContent}>
+      <BottomSheetModal visible={showSortPicker} onClose={closeSortModal} closeLabel={t('common.close')}
+        style={styles.modalContent}>
               <View style={styles.modalHeader}>
                 <AppText style={styles.modalTitle}>{t('expenses.sortBy')}</AppText>
                 <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('common.close')} hitSlop={12} onPress={closeSortModal}>
@@ -819,10 +776,7 @@ export const ExpenseFilters: React.FC<ExpenseFiltersProps> = ({
                   </TouchableOpacity>
                 ))}
               </ScrollView>
-            </View>
-          </View>
-        </View>
-      </Modal>
+      </BottomSheetModal>
 
     </>
   );

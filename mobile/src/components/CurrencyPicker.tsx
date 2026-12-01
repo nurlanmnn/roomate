@@ -1,19 +1,16 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import {
-  AccessibilityInfo,
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
   View,
   StyleSheet,
   TouchableOpacity,
-  Modal,
   FlatList,
   Pressable,
   Keyboard,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { AppText } from './AppText';
+import { BottomSheetModal } from './ui/BottomSheetModal';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FIELD_LABEL_WIDTH, Group } from './ui/Group';
 import { SearchBar } from './ui/SearchBar';
@@ -48,12 +45,6 @@ export const CurrencyPicker: React.FC<CurrencyPickerProps> = ({
 }) => {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
-  const [reduceMotion, setReduceMotion] = useState(false);
-  React.useEffect(() => {
-    AccessibilityInfo.isReduceMotionEnabled().then(setReduceMotion);
-    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduceMotion);
-    return () => subscription.remove();
-  }, []);
   const { t, language } = useLanguage();
   const [modalVisible, setModalVisible] = useState(false);
   const [search, setSearch] = useState('');
@@ -165,15 +156,9 @@ export const CurrencyPicker: React.FC<CurrencyPickerProps> = ({
         </>
       )}
 
-      <Modal
-        visible={modalVisible}
-        transparent
-        animationType={reduceMotion ? 'none' : 'slide'}
-        onRequestClose={closeModal}
-      >
-        <KeyboardAvoidingView style={styles.modalOverlay} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-          <Pressable accessibilityRole="button" accessibilityLabel={t('common.close')} style={StyleSheet.absoluteFill} onPress={closeModal} />
-          <Pressable accessibilityViewIsModal accessible={false} accessibilityRole="button" accessibilityLabel={t('common.dismissKeyboard')} style={[styles.modalContent, { paddingBottom: Math.max(insets.bottom, spacing.md) }]} onPress={Keyboard.dismiss}>
+      <BottomSheetModal visible={modalVisible} onClose={closeModal} closeLabel={t('common.close')}
+        style={[styles.modalContent, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
+          <Pressable accessible={false} accessibilityRole="button" accessibilityLabel={t('common.dismissKeyboard')} style={{ flex: 1 }} onPress={Keyboard.dismiss}>
             <View style={styles.modalHeader}>
               <AppText accessibilityRole="header" style={styles.modalTitle}>{t('currency.pickerTitle')}</AppText>
               <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('common.close')} style={styles.closeButton} onPress={closeModal}>
@@ -206,8 +191,7 @@ export const CurrencyPicker: React.FC<CurrencyPickerProps> = ({
             />
             </Group>
           </Pressable>
-        </KeyboardAvoidingView>
-      </Modal>
+      </BottomSheetModal>
     </>
   );
 };
@@ -331,15 +315,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) =>
       marginTop: spacing.xs,
       lineHeight: 16,
     },
-    modalOverlay: {
-      flex: 1,
-      backgroundColor: colors.shadowStrong,
-      justifyContent: 'flex-end',
-    },
     modalContent: {
-      backgroundColor: colors.background,
-      borderTopLeftRadius: radii.xl,
-      borderTopRightRadius: radii.xl,
       height: '82%',
       paddingTop: spacing.lg,
     },

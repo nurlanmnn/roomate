@@ -1,6 +1,7 @@
 import React from 'react';
-import { Pressable, StyleSheet, View, ViewStyle } from 'react-native';
+import { StyleSheet, View, ViewStyle } from 'react-native';
 import { AppText } from '../AppText';
+import { PressableScale } from './PressableScale';
 import { useThemeColors, fontSizes, fontWeights, radii, spacing } from '../../theme';
 
 type Chip<T extends string | number> = { value: T; label: string; accessibilityLabel?: string };
@@ -26,7 +27,7 @@ export function ChipRow<T extends string | number>({ options, selected, onSelect
       {options.map((o) => {
         const active = o.value === selected;
         return (
-          <Pressable
+          <PressableScale
             key={String(o.value)}
             onPress={() => onSelect(o.value)}
             hitSlop={{ top: 4, bottom: 4 }}
@@ -47,7 +48,7 @@ export function ChipRow<T extends string | number>({ options, selected, onSelect
             >
               {o.label}
             </AppText>
-          </Pressable>
+          </PressableScale>
         );
       })}
     </View>

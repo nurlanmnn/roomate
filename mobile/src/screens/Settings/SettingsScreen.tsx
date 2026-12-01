@@ -1,9 +1,10 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { AccessibilityInfo, Alert, Modal, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { AccessibilityInfo, Alert, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 import { SanctuaryScreenShell } from '../../components/sanctuary/SanctuaryScreenShell';
 import { Ionicons } from '@expo/vector-icons';
 import { AppText } from '../../components/AppText';
+import { BottomSheetModal } from '../../components/ui/BottomSheetModal';
 import { Group, GroupRow } from '../../components/ui/Group';
 import { Avatar } from '../../components/ui/Avatar';
 import { SettingsSection } from '../../components/Settings/SettingsSection';
@@ -15,7 +16,7 @@ import { useHousehold } from '../../context/HouseholdContext';
 import { useLanguage, LANGUAGES } from '../../context/LanguageContext';
 import type { LanguageCode } from '../../context/LanguageContext';
 import { useFocusEffect } from '@react-navigation/native';
-import { fontSizes, fontWeights, radii, spacing, useTheme, useThemeColors } from '../../theme';
+import { fontSizes, fontWeights, spacing, useTheme, useThemeColors } from '../../theme';
 import { getPrivacyPolicyUrl } from '../../api/apiClient';
 
 /** Canonical hosted policy (works when dev API URL is unreachable from the device, e.g. Expo Go + localhost). */
@@ -101,12 +102,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation, rout
       scrollContent: { paddingTop: spacing.md, paddingBottom: spacing.xl },
       profileGroup: { marginTop: spacing.md },
       languageValue: { fontSize: fontSizes.md, color: colors.textSecondary, textAlign: 'right' },
-      modalOverlay: { flex: 1, justifyContent: 'flex-end' },
-      modalBackdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.shadowStrong },
       modalContent: {
-        backgroundColor: colors.background,
-        borderTopLeftRadius: radii.xl,
-        borderTopRightRadius: radii.xl,
         paddingTop: spacing.sm,
         paddingBottom: spacing.xxl,
         maxHeight: '80%',
@@ -230,21 +226,8 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation, rout
         </SettingsSection>
       </ScrollView>
 
-      <Modal
-        visible={showLanguageModal}
-        animationType={reduceMotion ? "none" : "slide"}
-        transparent
-        onRequestClose={() => setShowLanguageModal(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <TouchableOpacity
-            style={styles.modalBackdrop}
-            activeOpacity={1}
-            accessibilityRole="button"
-            accessibilityLabel={t('common.close')}
-            onPress={() => setShowLanguageModal(false)}
-          />
-          <View style={styles.modalContent} accessibilityViewIsModal>
+      <BottomSheetModal visible={showLanguageModal} onClose={() => setShowLanguageModal(false)}
+        closeLabel={t('common.close')} style={styles.modalContent}>
             <View style={styles.modalHeader}>
               <AppText accessibilityRole="header" style={styles.modalTitle}>{t('settings.language')}</AppText>
               <TouchableOpacity
@@ -279,9 +262,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation, rout
                 ))}
               </Group>
             </ScrollView>
-          </View>
-        </View>
-      </Modal>
+      </BottomSheetModal>
     </SanctuaryScreenShell>
   );
 };
