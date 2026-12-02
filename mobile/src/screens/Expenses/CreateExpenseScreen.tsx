@@ -153,7 +153,7 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: any }> = ({
       onComplete?.();
       return;
     }
-    Animated.spring(templateModalTranslateX, spring(velocity ? springs.momentum : springs.ui, { toValue, velocity }))
+    Animated.spring(templateModalTranslateX, spring(velocity ? springs.momentum : springs.ui, { toValue, velocity, useNativeDriver: false }))
       .start(({ finished }) => { if (finished) onComplete?.(); });
   };
 

@@ -32,6 +32,8 @@ type BottomSheetModalProps = {
 };
 
 const FADE_MS = 200;
+/** Height of the draggable strip at the top of the sheet: grabber plus header. */
+const DRAG_ZONE = 84;
 
 /**
  * Bottom sheet with iOS sheet physics:
@@ -66,6 +68,11 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
   const onDismissedRef = useRef(onDismissed);
   onDismissedRef.current = onDismissed;
 
+  // Callers often clear the edited item in the same update that hides the sheet. Keep showing
+  // the last visible content while it leaves, so it doesn't blank out or change height.
+  const lastChildrenRef = useRef(children);
+  if (visible) lastChildrenRef.current = children;
+
   const finish = () => {
     closingRef.current = false;
     openedRef.current = false;
@@ -78,7 +85,7 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
     closingRef.current = true;
     if (reduceRef.current) {
       Animated.timing(fade, { toValue: 0, duration: FADE_MS, easing: Easing.out(Easing.quad), useNativeDriver: true })
-        .start(finish);
+        .start(({ finished }) => finished && finish());
       return;
     }
     const spec = velocity > 0 ? springs.momentum : springs.ui;
@@ -128,6 +135,12 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
   // must start from exactly where the sheet is, and native-driven values don't report back.
   const positionRef = useRef(Dimensions.get('window').height);
   const grabStartRef = useRef(0);
+  const columnHeightRef = useRef(Dimensions.get('window').height);
+  // Only the grabber and header drag the sheet, so it never competes with lists or pickers inside.
+  const inDragZone = (pageY: number) => {
+    const sheetTop = columnHeightRef.current - heightRef.current + positionRef.current;
+    return pageY <= sheetTop + DRAG_ZONE;
+  };
   useEffect(() => {
     const id = translateY.addListener(({ value }) => {
       positionRef.current = value;
@@ -138,7 +151,11 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
   const pan = useMemo(
     () =>
       PanResponder.create({
-        onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dy) > 10 && Math.abs(g.dy) > Math.abs(g.dx) * 1.2,
+        // RN's Modal claims any touch its children don't, and then never asks them about moves,
+        // so the sheet has to claim header touches itself on touch-down.
+        onStartShouldSetPanResponder: (e) => !closingRef.current && inDragZone(e.nativeEvent.pageY),
+        onMoveShouldSetPanResponder: (e, g) =>
+          !closingRef.current && inDragZone(e.nativeEvent.pageY - g.dy) && Math.abs(g.dy) > 10 && Math.abs(g.dy) > Math.abs(g.dx) * 1.2,
         // Once the sheet has the drag, an inner scroll view can't steal it mid-gesture.
         onPanResponderTerminationRequest: () => false,
         onPanResponderGrant: () => {
@@ -147,13 +164,14 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
           grabStartRef.current = positionRef.current;
         },
         onPanResponderMove: (_, g) => {
-          if (reduceRef.current) return;
+          // Once closing, the exit spring owns the position (setValue would cancel it).
+          if (reduceRef.current || closingRef.current) return;
           // 1:1 downward; resist progressively above the resting point.
           const y = grabStartRef.current + g.dy;
           translateY.setValue(y >= 0 ? y : -rubberband(-y, heightRef.current));
         },
         onPanResponderRelease: (_, g) => {
-          if (reduceRef.current) return;
+          if (reduceRef.current || closingRef.current) return;
           const velocity = g.vy * 1000;
           const landing = positionRef.current + project(velocity);
           if (landing > heightRef.current / 2) {
@@ -164,6 +182,7 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
           }
         },
         onPanResponderTerminate: () => {
+          if (reduceRef.current || closingRef.current) return;
           Animated.spring(translateY, spring(springs.ui, { toValue: 0, useNativeDriver: false })).start();
         },
       }),
@@ -181,7 +200,11 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
   };
 
   const body = (
-    <View style={styles.column} pointerEvents="box-none">
+    <View
+      style={styles.column}
+      pointerEvents="box-none"
+      onLayout={(e) => { columnHeightRef.current = e.nativeEvent.layout.height; }}
+    >
       <Animated.View
         style={[StyleSheet.absoluteFill, { backgroundColor: colors.shadowStrong, opacity: scrimOpacity }]}
       >
@@ -195,6 +218,8 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
       <Animated.View
         {...pan.panHandlers}
         onLayout={onLayout}
+        // A leaving sheet takes no taps, so a double-tap can't submit its form twice.
+        pointerEvents={visible ? 'auto' : 'none'}
         accessibilityViewIsModal
         style={[
           styles.sheet,
@@ -206,7 +231,7 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
         <View style={styles.grabberZone} accessible={false}>
           <View style={[styles.grabber, { backgroundColor: colors.border }]} />
         </View>
-        {children}
+        {visible ? children : lastChildrenRef.current}
       </Animated.View>
     </View>
   );
