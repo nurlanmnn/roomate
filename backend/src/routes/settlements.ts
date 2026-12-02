@@ -10,6 +10,8 @@ import { isoDateSchema, objectIdSchema, optionalTrimmedString } from '../utils/v
 const router = express.Router();
 
 const createSettlementSchema = z.object({
+  /** Client-generated id, reused on retries so a lost response can't record a payment twice. */
+  clientId: objectIdSchema.optional(),
   householdId: objectIdSchema,
   fromUserId: objectIdSchema,
   toUserId: objectIdSchema,
@@ -153,7 +155,8 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
     }
 
     // Create settlement
-    const settlement = new Settlement({
+    let settlement = new Settlement({
+      ...(data.clientId ? { _id: data.clientId } : {}),
       householdId: data.householdId,
       fromUserId: data.fromUserId,
       toUserId: data.toUserId,
@@ -163,12 +166,30 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
       date: new Date(data.date),
       proofImageUrl: data.proofImageUrl,
     });
-    await settlement.save();
+    let status = 201;
+    try {
+      await settlement.save();
+    } catch (error) {
+      if (!data.clientId || (error as { code?: number }).code !== 11000) throw error;
+      // A retry of a request that already went through: return the original record.
+      const existing = await Settlement.findOne({
+        _id: data.clientId,
+        householdId: data.householdId,
+        fromUserId: data.fromUserId,
+        toUserId: data.toUserId,
+        amount: data.amount,
+      });
+      if (!existing) {
+        return res.status(409).json({ error: 'This payment was already recorded with different details' });
+      }
+      settlement = existing;
+      status = 200;
+    }
 
     await settlement.populate('fromUserId', 'name email avatarUrl');
     await settlement.populate('toUserId', 'name email avatarUrl');
 
-    res.status(201).json(settlement);
+    res.status(status).json(settlement);
   } catch (error) {
     if (error instanceof z.ZodError) {
       return res.status(400).json({ error: 'Invalid input', details: error.errors });
