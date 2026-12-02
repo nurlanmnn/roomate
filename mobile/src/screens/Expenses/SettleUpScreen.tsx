@@ -20,7 +20,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useHousehold } from '../../context/HouseholdContext';
 import { useAuth } from '../../context/AuthContext';
 import { expensesApi, PairwiseBalance } from '../../api/expensesApi';
-import { settlementsApi, Settlement } from '../../api/settlementsApi';
+import { settlementsApi, Settlement, newSettlementId } from '../../api/settlementsApi';
 import { FormTextInput } from '../../components/FormTextInput';
 import { AppText } from '../../components/AppText';
 import { BottomSheetModal } from '../../components/ui/BottomSheetModal';
@@ -82,6 +82,11 @@ export const SettleUpScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
   const [method, setMethod] = useState('');
   const [note, setNote] = useState('');
   const [proofImage, setProofImage] = useState<string | null>(null);
+  // The ref blocks a second tap immediately; the state only drives the button spinner.
+  const submittingRef = useRef(false);
+  const [submitting, setSubmitting] = useState(false);
+  // One id per opened sheet: retries after a lost response can't record the payment twice.
+  const settlementIdRef = useRef('');
 
   const styles = useMemo(() => StyleSheet.create({
     container: { flex: 1, backgroundColor: colors.background },
@@ -245,6 +250,7 @@ export const SettleUpScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
     setMethod('');
     setNote('');
     setProofImage(null);
+    settlementIdRef.current = newSettlementId();
     setSettleModalVisible(true);
   };
 
@@ -286,6 +292,29 @@ export const SettleUpScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
     setProofImage(null);
   };
 
+  const beginSubmit = () => {
+    if (submittingRef.current) return false;
+    submittingRef.current = true;
+    setSubmitting(true);
+    return true;
+  };
+
+  const endSubmit = () => {
+    submittingRef.current = false;
+    setSubmitting(false);
+  };
+
+  /** Balances and the home summary are stale after any settlement change. */
+  const refreshBalances = () => {
+    if (!selectedHousehold) return;
+    invalidateCache(`expenses:${selectedHousehold._id}`);
+    invalidateCache(`home:dashboard:${selectedHousehold._id}`);
+    invalidateCache(`settle-up:${selectedHousehold._id}`);
+    invalidateCache(settlementsInvalidatePrefix(selectedHousehold._id));
+    invalidateCache(`household:${selectedHousehold._id}:transaction-count`);
+    loadBalances();
+  };
+
   const handleNetBalance = async (balance: PairwiseBalance) => {
     if (!selectedHousehold || !user) return;
 
@@ -314,20 +343,20 @@ export const SettleUpScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
         {
           text: t('settleUp.netBalance'),
           onPress: async () => {
+            if (!beginSubmit()) return;
             try {
               await settlementsApi.netBalance({
                 householdId: selectedHousehold._id,
                 otherUserId: balance.toUserId,
               });
-              invalidateCache(`settle-up:${selectedHousehold._id}`);
-              invalidateCache(settlementsInvalidatePrefix(selectedHousehold._id));
-              invalidateCache(`expenses:${selectedHousehold._id}`);
-              invalidateCache(`home:dashboard:${selectedHousehold._id}`);
-              invalidateCache(`household:${selectedHousehold._id}:transaction-count`);
               Alert.alert(t('common.success'), t('alerts.balanceNetted'));
-              loadBalances();
+              refreshBalances();
             } catch (error: any) {
+              // It may have gone through even though the response was lost, so show the real balances.
+              refreshBalances();
               Alert.alert(t('common.error'), error.response?.data?.error || t('alerts.somethingWentWrong'));
+            } finally {
+              endSubmit();
             }
           },
         },
@@ -343,8 +372,10 @@ export const SettleUpScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
       return;
     }
 
+    if (!beginSubmit()) return;
     try {
       await settlementsApi.createSettlement({
+        clientId: settlementIdRef.current,
         householdId: selectedHousehold._id,
         fromUserId: selectedBalance.fromUserId,
         toUserId: selectedBalance.toUserId,
@@ -354,17 +385,15 @@ export const SettleUpScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
         date: new Date().toISOString(),
         proofImageUrl: proofImage || undefined,
       });
-      // Balances + home summary are now stale.
-      invalidateCache(`expenses:${selectedHousehold._id}`);
-      invalidateCache(`home:dashboard:${selectedHousehold._id}`);
-      invalidateCache(`settle-up:${selectedHousehold._id}`);
-      invalidateCache(settlementsInvalidatePrefix(selectedHousehold._id));
-      invalidateCache(`household:${selectedHousehold._id}:transaction-count`);
       setSettleModalVisible(false);
       setProofImage(null);
-      loadBalances();
+      refreshBalances();
     } catch (error: any) {
+      // It may have gone through even though the response was lost, so show the real balances.
+      refreshBalances();
       Alert.alert(t('common.error'), error.response?.data?.error || t('alerts.somethingWentWrong'));
+    } finally {
+      endSubmit();
     }
   };
 
@@ -442,6 +471,7 @@ export const SettleUpScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
   const handleForgiveDebt = (balance: PairwiseBalance) => {
     setSelectedForgiveBalance(balance);
     setForgiveAmount(balance.amount.toFixed(2)); // Default to full amount
+    settlementIdRef.current = newSettlementId();
     setForgiveModalVisible(true);
   };
 
@@ -461,9 +491,11 @@ export const SettleUpScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
 
     const fromUserName = getUserName(selectedForgiveBalance.fromUserId);
 
+    if (!beginSubmit()) return;
     try {
       // Create a settlement that cancels the debt (or part of it)
       await settlementsApi.createSettlement({
+        clientId: settlementIdRef.current,
         householdId: selectedHousehold._id,
         fromUserId: selectedForgiveBalance.fromUserId,
         toUserId: selectedForgiveBalance.toUserId,
@@ -474,16 +506,15 @@ export const SettleUpScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
           : t('settleUp.debtForgivenNote'),
         date: new Date().toISOString(),
       });
-      invalidateCache(`expenses:${selectedHousehold._id}`);
-      invalidateCache(`home:dashboard:${selectedHousehold._id}`);
-      invalidateCache(`settle-up:${selectedHousehold._id}`);
-      invalidateCache(settlementsInvalidatePrefix(selectedHousehold._id));
-      invalidateCache(`household:${selectedHousehold._id}:transaction-count`);
       setForgiveModalVisible(false);
-      loadBalances();
+      refreshBalances();
       Alert.alert(t('common.success'), t('alerts.debtForgiven', { amount: formatCurrency(amountToForgive, currency), user: fromUserName }));
     } catch (error: any) {
+      // It may have gone through even though the response was lost, so show the real balances.
+      refreshBalances();
       Alert.alert(t('common.error'), error.response?.data?.error || t('alerts.somethingWentWrong'));
+    } finally {
+      endSubmit();
     }
   };
 
@@ -638,7 +669,7 @@ export const SettleUpScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
                 ) : <GroupRow title={t('settleUp.addProof')} titleLines={0} action onPress={handlePickProofImage} />}
               </Group>
             </ScrollView>
-            <View style={styles.modalActions}><PrimaryButton title={t('common.save')} onPress={handleSubmitSettlement} /></View>
+            <View style={styles.modalActions}><PrimaryButton title={t('common.save')} onPress={handleSubmitSettlement} loading={submitting} /></View>
       </BottomSheetModal>
 
       <BottomSheetModal visible={forgiveModalVisible} style={styles.modalContent}
@@ -689,7 +720,7 @@ export const SettleUpScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
                 <AppText style={styles.forgiveWarningText}>{t('alerts.forgiveWarning')}</AppText>
               </View>
             </ScrollView>
-            <View style={styles.modalActions}><PrimaryButton title={t('settleUp.forgive')} onPress={handleSubmitForgive} variant="danger" /></View>
+            <View style={styles.modalActions}><PrimaryButton title={t('settleUp.forgive')} onPress={handleSubmitForgive} variant="danger" loading={submitting} /></View>
       </BottomSheetModal>
 
       <Modal visible={selectedProofImage !== null} transparent animationType={reduceMotion ? 'none' : 'fade'}

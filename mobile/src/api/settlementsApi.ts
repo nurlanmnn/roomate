@@ -13,7 +13,14 @@ export interface Settlement {
   createdAt: string;
 }
 
+/** 24-hex id (Mongo ObjectId shape) for `clientId`. */
+export const newSettlementId = () =>
+  Math.floor(Date.now() / 1000).toString(16).padStart(8, '0') +
+  Array.from({ length: 16 }, () => Math.floor(Math.random() * 16).toString(16)).join('');
+
 export interface CreateSettlementData {
+  /** Reuse the same id when retrying, so the server records the payment only once. */
+  clientId?: string;
   householdId: string;
   fromUserId: string;
   toUserId: string;
