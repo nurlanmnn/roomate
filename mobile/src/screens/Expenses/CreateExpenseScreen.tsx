@@ -1,6 +1,5 @@
 import React, { useMemo, useRef, useState, useEffect } from 'react';
 import {
-  AccessibilityInfo,
   TextInput,
   View,
   StyleSheet,
@@ -13,7 +12,6 @@ import {
   Animated,
   PanResponder,
   Dimensions,
-  Pressable,
 } from 'react-native';
 import { useHeaderHeight } from '@react-navigation/elements';
 import { Group, GroupRow, SectionHeading } from '../../components/ui/Group';
@@ -32,10 +30,11 @@ import { formatCurrency } from '../../utils/formatCurrency';
 import { useHouseholdCurrency } from '../../utils/useHouseholdCurrency';
 import { getCurrencyOption } from '../../constants/currencies';
 import { Avatar } from '../../components/ui/Avatar';
-import { useThemeColors, useTheme, fontSizes, fontWeights, radii, spacing, fonts } from '../../theme';
+import { useThemeColors, useTheme, project, spring, springs, useReduceMotion, fontSizes, fontWeights, radii, spacing, fonts } from '../../theme';
 import { EXPENSE_CATEGORIES, getCategoryById, getExpenseCategoryLabel } from '../../constants/expenseCategories';
 import { Ionicons } from '@expo/vector-icons';
 import { AppText } from '../../components/AppText';
+import { BottomSheetModal } from '../../components/ui/BottomSheetModal';
 import { useLanguage } from '../../context/LanguageContext';
 import { invalidateCache, updateCached } from '../../utils/queryCache';
 import { toBcp47Locale } from '../../utils/dateLocales';
@@ -50,7 +49,6 @@ type ExpensesSnapshot = {
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const EDGE_SWIPE_WIDTH = 24; // iOS-like left edge swipe region
-const EDGE_SWIPE_THRESHOLD = 80; // distance to trigger dismiss
 
 export const CreateExpenseScreen: React.FC<{ navigation: any; route: any }> = ({ navigation, route }) => {
   const { selectedHousehold } = useHousehold();
@@ -61,17 +59,9 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: any }> = ({
   const intlLocale = useMemo(() => toBcp47Locale(language), [language]);
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
-  const [reduceMotion, setReduceMotion] = useState(false);
-  const reduceMotionRef = useRef(false);
-  useEffect(() => {
-    const update = (enabled: boolean) => {
-      reduceMotionRef.current = enabled;
-      setReduceMotion(enabled);
-    };
-    AccessibilityInfo.isReduceMotionEnabled().then(update);
-    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', update);
-    return () => subscription.remove();
-  }, []);
+  const reduceMotion = useReduceMotion();
+  const reduceMotionRef = useRef(reduceMotion);
+  reduceMotionRef.current = reduceMotion;
   useEffect(() => {
     navigation.setOptions({
       headerRight: () => (
@@ -150,25 +140,25 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: any }> = ({
 
   // Swipe-to-dismiss for the Load Template modal (matches iOS "swipe back" feel)
   const templateModalTranslateX = useRef(new Animated.Value(0)).current;
-  const templateModalCurrentX = useRef(0);
   useEffect(() => {
     // Reset translation whenever the modal is opened
     if (showTemplatesModal) {
       templateModalTranslateX.setValue(0);
-      templateModalCurrentX.current = 0;
     }
   }, [showTemplatesModal, templateModalTranslateX]);
 
-  const dismissTemplatesModal = () => {
-    Animated.timing(templateModalTranslateX, {
-      toValue: SCREEN_WIDTH,
-      duration: reduceMotionRef.current ? 0 : 200,
-      useNativeDriver: true,
-    }).start(() => {
-      templateModalTranslateX.setValue(0);
-      templateModalCurrentX.current = 0;
-      setShowTemplatesModal(false);
-    });
+  const animateTemplateTo = (toValue: number, velocity = 0, onComplete?: () => void) => {
+    if (reduceMotionRef.current) {
+      templateModalTranslateX.setValue(toValue);
+      onComplete?.();
+      return;
+    }
+    Animated.spring(templateModalTranslateX, spring(velocity ? springs.momentum : springs.ui, { toValue, velocity, useNativeDriver: false }))
+      .start(({ finished }) => { if (finished) onComplete?.(); });
+  };
+
+  const dismissTemplatesModal = (velocity = 0) => {
+    animateTemplateTo(SCREEN_WIDTH, velocity, () => setShowTemplatesModal(false));
   };
 
   const templatesModalPanResponder = useRef(
@@ -186,40 +176,26 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: any }> = ({
         return dx > 10 && Math.abs(dy) < 10;
       },
       onPanResponderGrant: () => {
-        templateModalTranslateX.setOffset(templateModalCurrentX.current);
-        templateModalTranslateX.setValue(0);
+        templateModalTranslateX.stopAnimation();
+        templateModalTranslateX.extractOffset();
       },
       onPanResponderMove: (_evt, gestureState) => {
         const dx = Math.max(0, gestureState.dx); // only allow swipe right
         templateModalTranslateX.setValue(dx);
       },
       onPanResponderRelease: (_evt, gestureState) => {
-        const { dx, vx } = gestureState;
         templateModalTranslateX.flattenOffset();
-        templateModalCurrentX.current = (templateModalTranslateX as any)._value ?? 0;
-
-        const shouldDismiss = dx > EDGE_SWIPE_THRESHOLD || vx > 0.5;
-        if (shouldDismiss) {
-          dismissTemplatesModal();
+        const velocity = gestureState.vx * 1000;
+        const landing = gestureState.dx + project(velocity);
+        if (landing > SCREEN_WIDTH / 2) {
+          dismissTemplatesModal(velocity);
         } else {
-          Animated.timing(templateModalTranslateX, {
-            toValue: 0,
-            useNativeDriver: true,
-            duration: reduceMotionRef.current ? 0 : 180,
-          }).start(() => {
-            templateModalCurrentX.current = 0;
-          });
+          animateTemplateTo(0, velocity);
         }
       },
       onPanResponderTerminate: () => {
         templateModalTranslateX.flattenOffset();
-        Animated.timing(templateModalTranslateX, {
-          toValue: 0,
-          useNativeDriver: true,
-          duration: reduceMotionRef.current ? 0 : 180,
-        }).start(() => {
-          templateModalCurrentX.current = 0;
-        });
+        animateTemplateTo(0);
       },
     })
   ).current;
@@ -247,8 +223,7 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: any }> = ({
     textClose: { minHeight: 44, minWidth: 44, maxWidth: '40%', justifyContent: 'center' },
     textCloseLabel: { fontSize: fontSizes.md, color: colors.primary },
     templateFormSheet: {
-      height: '80%', backgroundColor: colors.background,
-      borderTopLeftRadius: radii.xl, borderTopRightRadius: radii.xl, overflow: 'hidden',
+      height: '80%',
     },
     templateFormContent: { paddingVertical: spacing.lg },
     manualAmountInput: {
@@ -427,11 +402,6 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: any }> = ({
       fontWeight: fontWeights.medium,
       color: colors.primary,
     },
-    saveTemplateModalOverlay: {
-      flex: 1,
-      justifyContent: 'flex-end',
-      backgroundColor: colors.shadowStrong,
-    },
     saveTemplateModalDescription: {
       paddingHorizontal: spacing.lg,
       fontSize: fontSizes.md,
@@ -439,26 +409,9 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: any }> = ({
       marginBottom: spacing.lg,
       lineHeight: 20,
     },
-    pickerBackdrop: {
-      flex: 1,
-      justifyContent: 'flex-end',
-      backgroundColor: colors.shadowStrong,
-    },
     pickerSheet: {
       maxHeight: '86%',
-      backgroundColor: colors.background,
-      borderTopLeftRadius: radii.xl,
-      borderTopRightRadius: radii.xl,
       paddingBottom: Math.max(insets.bottom, spacing.md),
-      overflow: 'hidden',
-    },
-    pickerHandle: {
-      width: 36,
-      height: 4,
-      borderRadius: radii.pill,
-      backgroundColor: colors.border,
-      alignSelf: 'center',
-      marginTop: spacing.sm,
     },
     pickerHeader: {
       flexDirection: 'row',
@@ -971,13 +924,8 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: any }> = ({
         </View>
       </KeyboardAvoidingView>
 
-    <Modal visible={activePicker !== null} transparent animationType={reduceMotion ? 'none' : 'slide'} onRequestClose={() => setActivePicker(null)}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <View style={styles.pickerBackdrop}>
-          <Pressable accessibilityRole="button" accessibilityLabel={t('common.close')}
-            style={StyleSheet.absoluteFillObject} onPress={() => setActivePicker(null)} />
-          <View style={styles.pickerSheet} accessibilityViewIsModal>
-          <View style={styles.pickerHandle} />
+    <BottomSheetModal visible={activePicker !== null} onClose={() => setActivePicker(null)}
+      closeLabel={t('common.close')} style={styles.pickerSheet}>
           <View style={styles.pickerHeader}>
             <AppText accessibilityRole="header" style={styles.pickerTitle}>
               {activePicker === 'paidBy'
@@ -1173,10 +1121,7 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: any }> = ({
               </Group>
             </ScrollView>
           ) : null}
-          </View>
-        </View>
-      </KeyboardAvoidingView>
-    </Modal>
+    </BottomSheetModal>
 
     {/* Templates Modal */}
     <Modal
@@ -1192,7 +1137,7 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: any }> = ({
         >
           <View style={styles.pickerHeader}>
             <AppText accessibilityRole="header" style={styles.pickerTitle}>{t('expenses.loadTemplate')}</AppText>
-            <TouchableOpacity accessibilityRole="button" style={styles.textClose} onPress={dismissTemplatesModal}>
+            <TouchableOpacity accessibilityRole="button" style={styles.textClose} onPress={() => dismissTemplatesModal()}>
               <AppText style={styles.textCloseLabel}>{t('common.close')}</AppText>
             </TouchableOpacity>
           </View>
@@ -1266,12 +1211,8 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: any }> = ({
     </Modal>
 
     {/* Save Template Modal */}
-    <Modal visible={showSaveTemplateModal} animationType={reduceMotion ? 'none' : 'slide'} transparent
-      onRequestClose={closeSaveTemplateModal}>
-      <KeyboardAvoidingView style={styles.saveTemplateModalOverlay} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-        <Pressable accessibilityRole="button" accessibilityLabel={t('common.close')}
-          style={StyleSheet.absoluteFillObject} onPress={closeSaveTemplateModal} />
-        <View style={styles.templateFormSheet} accessibilityViewIsModal>
+    <BottomSheetModal visible={showSaveTemplateModal} onClose={closeSaveTemplateModal} closeLabel={t('common.close')}
+      style={styles.templateFormSheet}>
           <View style={styles.pickerHeader}>
             <AppText accessibilityRole="header" style={styles.pickerTitle}>{t('expenses.saveAsTemplate')}</AppText>
             <TouchableOpacity accessibilityRole="button" style={styles.textClose} onPress={closeSaveTemplateModal}>
@@ -1288,17 +1229,11 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: any }> = ({
           <View style={[styles.footerActions, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
             <PrimaryButton title={t('expenses.saveAsTemplate')} onPress={handleSaveTemplate} />
           </View>
-        </View>
-      </KeyboardAvoidingView>
-    </Modal>
+    </BottomSheetModal>
 
     {/* Edit Template Modal */}
-    <Modal visible={showEditTemplateModal} animationType={reduceMotion ? 'none' : 'slide'} transparent
-      onRequestClose={closeEditTemplateModal}>
-      <KeyboardAvoidingView style={styles.saveTemplateModalOverlay} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-        <Pressable accessibilityRole="button" accessibilityLabel={t('common.close')}
-          style={StyleSheet.absoluteFillObject} onPress={closeEditTemplateModal} />
-        <View style={styles.templateFormSheet} accessibilityViewIsModal>
+    <BottomSheetModal visible={showEditTemplateModal} onClose={closeEditTemplateModal} closeLabel={t('common.close')}
+      style={styles.templateFormSheet}>
           <View style={styles.pickerHeader}>
             <AppText accessibilityRole="header" style={styles.pickerTitle}>{t('expenses.editTemplate')}</AppText>
             <TouchableOpacity accessibilityRole="button" style={styles.textClose} onPress={closeEditTemplateModal}>
@@ -1315,9 +1250,7 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: any }> = ({
           <View style={[styles.footerActions, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
             <PrimaryButton title={t('common.update')} onPress={handleUpdateTemplate} />
           </View>
-        </View>
-      </KeyboardAvoidingView>
-    </Modal>
+    </BottomSheetModal>
     </SanctuaryScreenShell>
   );
 };

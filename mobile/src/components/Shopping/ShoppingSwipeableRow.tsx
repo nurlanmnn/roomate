@@ -1,7 +1,7 @@
-import React, { useRef, useCallback } from 'react';
+import React, { useEffect, useRef, useCallback } from 'react';
 import { View, StyleSheet, Animated, Dimensions, PanResponder, PanResponderGestureState } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useThemeColors, spacing, fontSizes } from '../../theme';
+import { useThemeColors, spacing, fontSizes, project, rubberband, spring, springs } from '../../theme';
 import { useLanguage } from '../../context/LanguageContext';
 import { useShoppingMotion } from './useShoppingMotion';
 import { AppText } from '../AppText';
@@ -29,20 +29,33 @@ export const ShoppingSwipeableRow: React.FC<ShoppingSwipeableRowProps> = ({
   reduceMotionRef.current = reduceMotion;
   const translateX = useRef(new Animated.Value(0)).current;
   const isSwipingRef = useRef(false);
+  const gestureStartX = useRef(0);
+  // Live position. JS-driven on purpose so a grab mid-spring starts exactly where the row is.
+  const positionRef = useRef(0);
+  useEffect(() => {
+    const id = translateX.addListener(({ value }) => { positionRef.current = value; });
+    return () => translateX.removeListener(id);
+  }, [translateX]);
 
 
   // Refs for latest callback values
   const callbacksRef = useRef({ onSwipeLeft, onSwipeRight, disabled });
   callbacksRef.current = { onSwipeLeft, onSwipeRight, disabled };
 
-  const resetPosition = useCallback(() => {
-    isSwipingRef.current = false;
-    Animated.timing(translateX, {
-      toValue: 0,
-      useNativeDriver: true,
-      duration: reduceMotionRef.current ? 0 : 180,
-    }).start();
+  const animateTo = useCallback((toValue: number, velocity = 0, onComplete?: () => void) => {
+    if (reduceMotionRef.current) {
+      translateX.setValue(toValue);
+      onComplete?.();
+      return;
+    }
+    Animated.spring(translateX, spring(velocity ? springs.momentum : springs.ui, { toValue, velocity, useNativeDriver: false }))
+      .start(({ finished }) => { if (finished) onComplete?.(); });
   }, [translateX]);
+
+  const resetPosition = useCallback((velocity = 0) => {
+    isSwipingRef.current = false;
+    animateTo(0, velocity);
+  }, [animateTo]);
 
   const panResponder = useRef(
     PanResponder.create({
@@ -69,24 +82,22 @@ export const ShoppingSwipeableRow: React.FC<ShoppingSwipeableRowProps> = ({
       onPanResponderGrant: () => {
         isSwipingRef.current = true;
         translateX.stopAnimation();
-        translateX.setValue(0);
+        gestureStartX.current = positionRef.current;
       },
 
       onPanResponderMove: (_, gs: PanResponderGestureState) => {
         if (callbacksRef.current.disabled) return;
 
-        let { dx } = gs;
+        let dx = gestureStartX.current + gs.dx;
         const { onSwipeLeft: swLeft, onSwipeRight: swRight } = callbacksRef.current;
 
         // Block if no handler
         if (dx < 0 && !swLeft) dx = 0;
         if (dx > 0 && !swRight) dx = 0;
 
-        // Rubber band resistance
-        const limit = SWIPE_THRESHOLD * 1.6;
-        if (Math.abs(dx) > limit) {
-          const overflow = Math.abs(dx) - limit;
-          dx = (dx > 0 ? 1 : -1) * (limit + overflow * 0.08);
+        // Follow the finger to the action threshold, then progressively resist.
+        if (Math.abs(dx) > SWIPE_THRESHOLD) {
+          dx = Math.sign(dx) * (SWIPE_THRESHOLD + rubberband(Math.abs(dx) - SWIPE_THRESHOLD, SCREEN_WIDTH));
         }
 
         translateX.setValue(dx);
@@ -98,34 +109,20 @@ export const ShoppingSwipeableRow: React.FC<ShoppingSwipeableRowProps> = ({
           return;
         }
 
-        const { dx, vx } = gs;
+        const velocity = gs.vx * 1000;
+        // Snappier deceleration than scrolling (0.99): a short flick should not fire a destructive action.
+        const landing = positionRef.current + project(velocity, 0.99);
         const { onSwipeLeft: swLeft, onSwipeRight: swRight } = callbacksRef.current;
+        const action = landing < -SWIPE_THRESHOLD ? swLeft : landing > SWIPE_THRESHOLD ? swRight : undefined;
 
-        const triggerLeft = (dx < -SWIPE_THRESHOLD || vx < -0.8) && swLeft;
-        const triggerRight = (dx > SWIPE_THRESHOLD || vx > 0.8) && swRight;
-
-        if (triggerLeft) {
-          Animated.timing(translateX, {
-            toValue: -SCREEN_WIDTH,
-            duration: reduceMotionRef.current ? 0 : 180,
-            useNativeDriver: true,
-          }).start(() => {
-            swLeft?.();
-            translateX.setValue(0);
-            isSwipingRef.current = false;
-          });
-        } else if (triggerRight) {
-          Animated.timing(translateX, {
-            toValue: SCREEN_WIDTH,
-            duration: reduceMotionRef.current ? 0 : 180,
-            useNativeDriver: true,
-          }).start(() => {
-            swRight?.();
+        if (action) {
+          animateTo(landing < 0 ? -SCREEN_WIDTH : SCREEN_WIDTH, velocity, () => {
+            action();
             translateX.setValue(0);
             isSwipingRef.current = false;
           });
         } else {
-          resetPosition();
+          resetPosition(velocity);
         }
       },
 

@@ -67,3 +67,13 @@ export const fonts = {
 
 /** Cap on Dynamic Type growth for already-large display numerals so they never clip. */
 export const DISPLAY_MAX_FONT_SCALE = 1.3;
+
+/**
+ * Size-specific tracking for the display face (Apple: tighten large type, leave text sizes
+ * alone). Signage numerals at hero size read as one shape only when pulled together.
+ */
+export const displayTracking = (size: number) => {
+  if (size >= 40) return -0.02 * size;
+  if (size >= 28) return -0.01 * size;
+  return 0;
+};

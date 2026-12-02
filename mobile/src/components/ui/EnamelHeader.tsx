@@ -1,10 +1,11 @@
 import React from 'react';
-import { Pressable, StyleSheet, View, ViewStyle } from 'react-native';
+import { StyleSheet, View, ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import { useIsFocused } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText } from '../AppText';
+import { PressableScale } from './PressableScale';
 import { useThemeColors, fonts, fontSizes, radii, spacing } from '../../theme';
 
 type HeaderIconButtonProps = {
@@ -17,7 +18,7 @@ type HeaderIconButtonProps = {
 export const HeaderIconButton: React.FC<HeaderIconButtonProps> = ({ icon, onPress, accessibilityLabel }) => {
   const colors = useThemeColors();
   return (
-    <Pressable
+    <PressableScale
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
@@ -29,7 +30,7 @@ export const HeaderIconButton: React.FC<HeaderIconButtonProps> = ({ icon, onPres
       ]}
     >
       <Ionicons name={icon} size={22} color={colors.onEnamel} />
-    </Pressable>
+    </PressableScale>
   );
 };
 
