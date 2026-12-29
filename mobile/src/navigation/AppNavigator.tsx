@@ -9,7 +9,7 @@ import { Platform, View, ActivityIndicator } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 import { useHousehold } from '../context/HouseholdContext';
 import { useLanguage } from '../context/LanguageContext';
-import { useThemeColors, fontSizes, fontWeights } from '../theme';
+import { useThemeColors } from '../theme';
 
 // Auth Screens
 import { LandingScreen } from '../screens/Auth/LandingScreen';
@@ -25,6 +25,7 @@ import { HouseholdSelectScreen } from '../screens/Household/HouseholdSelectScree
 
 // Main Screens
 import { HomeScreen } from '../screens/Home/HomeScreen';
+import { PageHeader } from './PageHeader';
 import { FloatingTabBar } from './FloatingTabBar';
 import { ExpensesScreen, ExpenseDetailsScreen } from '../screens/Expenses/ExpensesScreen';
 import { CreateExpenseScreen } from '../screens/Expenses/CreateExpenseScreen';
@@ -124,17 +125,8 @@ const MainNavigator = () => {
     <MainStack.Navigator
       initialRouteName={selectedHousehold ? 'Main' : 'HouseholdSelect'}
       screenOptions={{
-        // Plain native header on the ground: ink title, accent controls.
         contentStyle: { backgroundColor: colors.background },
-        headerShadowVisible: false,
-        headerStyle: { backgroundColor: colors.background },
-        headerTitleStyle: {
-          fontWeight: fontWeights.semibold,
-          fontSize: fontSizes.md + 1,
-          color: colors.text,
-        },
-        headerTintColor: colors.primary,
-        headerBackTitleVisible: false,
+        header: (props) => <PageHeader {...props} />,
       }}
     >
       <MainStack.Screen
@@ -166,7 +158,6 @@ const MainNavigator = () => {
         component={SettleUpScreen}
         options={{
           title: t('expenses.settleUp'),
-          headerBackTitleVisible: false,
         }}
       />
       <MainStack.Screen name="Person" component={PersonScreen} options={{ title: '' }} />
@@ -180,7 +171,6 @@ const MainNavigator = () => {
         component={SettlementHistoryScreen}
         options={{
           title: t('expenses.settlementHistory'),
-          headerBackTitleVisible: false,
         }}
       />
       <MainStack.Screen
@@ -221,7 +211,6 @@ const MainNavigator = () => {
         component={AccountSettingsScreen}
         options={{
           title: t('accountSettingsScreen.title'),
-          headerBackTitleVisible: false,
         }}
       />
       <MainStack.Screen
@@ -229,7 +218,6 @@ const MainNavigator = () => {
         component={HouseholdSettingsScreen}
         options={{
           title: t('householdSettingsScreen.title'),
-          headerBackTitleVisible: false,
         }}
       />
       <MainStack.Screen
@@ -237,7 +225,6 @@ const MainNavigator = () => {
         component={NotificationSettingsScreen}
         options={{
           title: t('notificationsScreen.title'),
-          headerBackTitleVisible: false,
         }}
       />
       <MainStack.Screen
@@ -245,10 +232,6 @@ const MainNavigator = () => {
         component={SettingsScreen}
         options={() => ({
           title: t('settings.title'),
-          headerBackTitleVisible: false,
-          headerShown: true,
-          gestureEnabled: true,
-          headerBackVisible: true,
         })}
       />
     </MainStack.Navigator>
