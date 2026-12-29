@@ -666,6 +666,12 @@ export default {
   },
 
   auth: {
+    connectionProblem: "Sunucuya ulaşamıyoruz. Bağlantını kontrol et; bu, şifrenin yanlış olduğu anlamına gelmez.",
+    tooManyAttempts: "Çok fazla deneme yapıldı. Lütfen daha sonra tekrar dene.",
+    serverProblem: "Sunucuda bir sorun var. Lütfen birazdan tekrar dene.",
+    restoreRetry: "Oturumun henüz geri yüklenemedi. Bağlantını kontrol edip tekrar dene.",
+    photoLoadError: "Fotoğraf yüklenemedi. Lütfen kapatıp tekrar dene.",
+
     login: 'Giriş Yap',
     signup: 'Kayıt Ol',
     email: 'E-posta',

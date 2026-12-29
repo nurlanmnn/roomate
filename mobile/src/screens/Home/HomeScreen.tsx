@@ -1,3 +1,4 @@
+import { fetchHomeDashboard, homeDashboardKey, HomeDashboardSnapshot } from '../../api/homeDashboard';
 import React, { useEffect, useState, useRef } from 'react';
 import { View, StyleSheet, ScrollView, RefreshControl, Share } from 'react-native';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
@@ -7,9 +8,8 @@ import { PressableScale } from '../../components/ui/PressableScale';
 import { useHousehold } from '../../context/HouseholdContext';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { eventsApi, Event } from '../../api/eventsApi';
-import { expensesApi, PairwiseBalance, HomeExpenseSummary } from '../../api/expensesApi';
-import { shoppingApi } from '../../api/shoppingApi';
+import { Event } from '../../api/eventsApi';
+import { PairwiseBalance, HomeExpenseSummary } from '../../api/expensesApi';
 import { choresApi, ChoreRotation } from '../../api/choresApi';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { HomeInviteCard } from '../../components/Home/HomeInviteCard';
@@ -24,16 +24,10 @@ import { getDateFnsLocale } from '../../utils/dateLocales';
 import { useHouseholdCurrency } from '../../utils/useHouseholdCurrency';
 import { useThemeColors, fonts, fontSizes, fontWeights, spacing, radii, TAB_BAR_HEIGHT, DISPLAY_MAX_FONT_SCALE } from '../../theme';
 import { format, type Locale } from 'date-fns';
-import { getCached, dedupedFetch, DEFAULT_STALE_TIME_MS, isFresh } from '../../utils/queryCache';
+import { getCached, dedupedFetch, DEFAULT_STALE_TIME_MS } from '../../utils/queryCache';
 
-type HomeDashboardSnapshot = {
-  homeSummary: HomeExpenseSummary;
-  balances: PairwiseBalance[];
-  events: Event[];
-  shoppingStats: { total: number; pending: number };
-};
-
-const homeDashboardKey = (householdId: string) => `home:dashboard:${householdId}`;
+/** A snapshot restored from disk can hold events that have since passed. */
+const upcomingOnly = (events: Event[]): Event[] => events.filter((e) => new Date(e.date) >= new Date());
 
 /** How far the action buttons ride up over the enamel field. */
 const ACTIONS_OVERLAP = 27;
@@ -50,32 +44,23 @@ export const HomeScreen: React.FC = () => {
   const { t, language } = useLanguage();
   const dateLocale = React.useMemo(() => getDateFnsLocale(language), [language]);
   const currency = useHouseholdCurrency();
-  const [events, setEvents] = useState<Event[]>([]);
-  const [balances, setBalances] = useState<PairwiseBalance[]>([]);
-  const [homeSummary, setHomeSummary] = useState<HomeExpenseSummary | null>(null);
-  const [shoppingStats, setShoppingStats] = useState({ total: 0, pending: 0 });
-  const [chores, setChores] = useState<ChoreRotation[]>([]);
+  const householdId = selectedHousehold?._id;
+  const initialSnapshot = householdId ? getCached<HomeDashboardSnapshot>(homeDashboardKey(householdId)) : undefined;
+  const [events, setEvents] = useState<Event[]>(() => upcomingOnly(initialSnapshot?.events ?? []));
+  const [balances, setBalances] = useState<PairwiseBalance[]>(() => initialSnapshot?.balances ?? []);
+  const [homeSummary, setHomeSummary] = useState<HomeExpenseSummary | null>(() => initialSnapshot?.homeSummary ?? null);
+  const [shoppingStats, setShoppingStats] = useState(() => initialSnapshot?.shoppingStats ?? { total: 0, pending: 0 });
+  const [chores, setChores] = useState<ChoreRotation[]>(() =>
+    (householdId ? getCached<ChoreRotation[]>(`home:chores:${householdId}`) : undefined) ?? []);
   const [loading, setLoading] = useState(false);
-  const [initialLoading, setInitialLoading] = useState(true);
+  const [initialLoading, setInitialLoading] = useState(!initialSnapshot);
   const [loadError, setLoadError] = useState(false);
   /** True only after a successful home fetch: avoids showing "setup" when the API failed and state stayed empty. */
-  const [dashboardLoadOk, setDashboardLoadOk] = useState(false);
+  const [dashboardLoadOk, setDashboardLoadOk] = useState(!!initialSnapshot);
   const scrollRef = useRef<ScrollView>(null);
-  /** Only the latest home fetch may commit (avoids duplicate effects + out-of-order responses). */
+  /** Only the latest home fetch may commit. */
   const loadGenRef = useRef(0);
   const prevHouseholdIdRef = useRef<string | undefined>(undefined);
-  const loadDataRef = useRef<((opts?: { allowStale?: boolean }) => void) | undefined>(undefined);
-
-  useFocusEffect(
-    React.useCallback(() => {
-      scrollRef.current?.scrollTo({ y: 0, animated: false });
-      // SWR-style: a fresh cache snapshot satisfies the focus reload, so flipping between
-      // tabs doesn't refetch every time. A create/delete invalidates the key.
-      loadDataRef.current?.({ allowStale: true });
-    }, [])
-  );
-
-  const householdId = selectedHousehold?._id;
 
   // Drop stale dashboard data when switching households; invalidate any in-flight fetch.
   useEffect(() => {
@@ -93,7 +78,7 @@ export const HomeScreen: React.FC = () => {
       // refresh it. Only fall back to skeleton when we truly have nothing.
       const snapshot = getCached<HomeDashboardSnapshot>(homeDashboardKey(hid));
       if (snapshot) {
-        setEvents(snapshot.events);
+        setEvents(upcomingOnly(snapshot.events));
         setBalances(snapshot.balances);
         setHomeSummary(snapshot.homeSummary);
         setShoppingStats(snapshot.shoppingStats);
@@ -114,8 +99,9 @@ export const HomeScreen: React.FC = () => {
 
   /** Chores are a secondary read: failures leave the Today list without chore rows. */
   const loadChores = React.useCallback((hid: string) => {
-    choresApi
-      .getChores(hid)
+    const cached = getCached<ChoreRotation[]>(`home:chores:${hid}`);
+    if (cached) setChores(cached);
+    dedupedFetch(`home:chores:${hid}`, () => choresApi.getChores(hid), { staleTime: DEFAULT_STALE_TIME_MS })
       .then((data) => {
         if (prevHouseholdIdRef.current === hid) setChores(Array.isArray(data) ? data : []);
       })
@@ -128,42 +114,16 @@ export const HomeScreen: React.FC = () => {
     if (!householdId) return;
 
     const gen = ++loadGenRef.current;
-    const skipSpinner =
-      Boolean(getCached<HomeDashboardSnapshot>(homeDashboardKey(householdId))) &&
-      Boolean(opts?.allowStale) &&
-      isFresh(homeDashboardKey(householdId), DEFAULT_STALE_TIME_MS);
-    if (!skipSpinner) {
-      setLoading(true);
-    }
+    // The pull spinner belongs to a pull; background refreshes stay quiet.
+    if (!opts?.allowStale) setLoading(true);
     setLoadError(false);
     loadChores(householdId);
     try {
-      const snapshot = await dedupedFetch<HomeDashboardSnapshot>(
-        homeDashboardKey(householdId),
-        async () => {
-          const [homeData, balancesData, eventsRaw, shoppingStatsData] = await Promise.all([
-            expensesApi.getHomeExpenseSummary(householdId),
-            expensesApi.getBalances(householdId),
-            eventsApi.getEvents(householdId, { upcoming: true, limit: 40 }),
-            shoppingApi.getHouseholdItemStats(householdId),
-          ]);
-          const eventsData = Array.isArray(eventsRaw) ? eventsRaw : eventsRaw.items;
-          const upcomingEvents = eventsData
-            .filter((e) => new Date(e.date) >= new Date())
-            .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
-          return {
-            homeSummary: homeData,
-            balances: balancesData,
-            events: upcomingEvents,
-            shoppingStats: shoppingStatsData,
-          };
-        },
-        { staleTime: opts?.allowStale ? DEFAULT_STALE_TIME_MS : 0 }
-      );
+      const snapshot = await fetchHomeDashboard(householdId, opts?.allowStale ? DEFAULT_STALE_TIME_MS : 0);
 
       if (gen !== loadGenRef.current) return;
 
-      setEvents(snapshot.events);
+      setEvents(upcomingOnly(snapshot.events));
       setBalances(snapshot.balances);
       setHomeSummary(snapshot.homeSummary);
       setShoppingStats(snapshot.shoppingStats);
@@ -172,10 +132,10 @@ export const HomeScreen: React.FC = () => {
       if (gen !== loadGenRef.current) return;
       setDashboardLoadOk(false);
       const status = error?.response?.status;
-      if (status === 403) {
+      if (status === 403 || status === 404) {
         if (__DEV__) {
           console.warn(
-            '[Home] 403: no access to this household — clearing selection (rejoin or pick another).'
+            '[Home] Household unavailable — clearing selection.'
           );
         }
         setLoadError(false);
@@ -192,18 +152,11 @@ export const HomeScreen: React.FC = () => {
     }
   }, [householdId, setSelectedHousehold, loadChores]);
 
-  useEffect(() => {
-    loadDataRef.current = loadData;
-  }, [loadData]);
-
-  /** Load on mount and when household changes. The focus effect also calls
-   *  loadData on every tab focus, but via the SWR cache it's non-blocking
-   *  (instant paint, background refresh). */
-  useEffect(() => {
-    if (householdId) {
-      loadData();
-    }
-  }, [householdId, loadData]);
+  useFocusEffect(React.useCallback(() => {
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+    void loadData({ allowStale: true });
+    return () => { loadGenRef.current += 1; };
+  }, [loadData]));
 
   const getUserName = (userId: string): string => {
     if (!selectedHousehold) return 'Unknown';
@@ -361,7 +314,7 @@ export const HomeScreen: React.FC = () => {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl refreshing={loading} onRefresh={loadData} tintColor={colors.onEnamel} />
+          <RefreshControl refreshing={loading} onRefresh={() => { void loadData(); }} tintColor={colors.onEnamel} />
         }
       >
         {/* Keeps the pull-to-refresh overscroll area enamel instead of exposing the ground. */}
@@ -499,7 +452,8 @@ export const HomeScreen: React.FC = () => {
             </>
           ) : null}
 
-          {!initialLoading && !showSetup ? (
+          {/* Without a snapshot these would claim "all settled up" and "nothing to buy". */}
+          {!initialLoading && !showSetup && homeSummary ? (
             <>
               <SectionHeading title={t('time.today')} />
               <Group>

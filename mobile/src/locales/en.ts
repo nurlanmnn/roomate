@@ -667,6 +667,12 @@ export default {
   },
 
   auth: {
+    connectionProblem: "We can’t reach the server. Check your connection; this does not mean your password is wrong.",
+    tooManyAttempts: "Too many attempts. Please try again later.",
+    serverProblem: "The server is having trouble. Please try again shortly.",
+    restoreRetry: "We couldn’t restore your session yet. Check your connection and retry.",
+    photoLoadError: "Couldn’t load this photo. Please close it and try again.",
+
     login: 'Log in',
     signup: 'Sign up',
     email: 'Email',

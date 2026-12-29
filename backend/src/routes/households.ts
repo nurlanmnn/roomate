@@ -11,6 +11,8 @@ import mongoose from 'mongoose';
 import crypto from 'crypto';
 import { objectIdSchema, optionalTrimmedString, trimmedString } from '../utils/validation';
 import { USER_SUMMARY_SELECT } from '../utils/mediaLinks';
+import { config } from '../config/env';
+import { mediaOrigin } from '../middleware/mediaJson';
 import { checkHouseholdMember } from '../utils/householdAccess';
 import { computeHomeExpenseSummary } from '../utils/expenseHomeSummary';
 import { computeBalancesWithSince } from '../utils/balancesAggregate';
@@ -201,7 +203,7 @@ router.get('/:id/dashboard', authMiddleware, async (req: Request, res: Response)
       computeBalancesWithSince(id),
       getEventsPage(id, true, 40),
       getShoppingStats(id),
-      getSettlementsPage({ householdId: id }, 5),
+      getSettlementsPage({ householdId: id }, 5, 0, { origin: mediaOrigin(req), secret: config.jwtSecret }),
     ]);
     res.json({ homeSummary, balances, events: events.items, shoppingStats, settlements });
   } catch (error) {

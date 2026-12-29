@@ -1,3 +1,5 @@
+import { ProofImage } from '../../components/ProofImage';
+import { prepareReceipt } from '../../utils/preparePhoto';
 import React, { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import {
   AccessibilityInfo,
@@ -43,12 +45,6 @@ import { useThemeColors, fontSizes, fontWeights, radii, spacing, fonts } from '.
 import { useLanguage } from '../../context/LanguageContext';
 
 const RECEIPTS_WITH_PROOF_PAGE_SIZE = 5;
-
-type SettleUpSnapshot = {
-  balances: PairwiseBalance[];
-  receivedSettlements: Settlement[];
-  receivedSettlementsTotal: number;
-};
 
 const settleUpKey = (householdId: string, userId: string) => `settle-up:${householdId}:${userId}`;
 const settlementsInvalidatePrefix = (householdId: string) => `settlements:${householdId}`;
@@ -178,58 +174,48 @@ export const SettleUpScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
     if (selectedHousehold && user) {
       loadBalances();
     }
-  }, [selectedHousehold, user]);
+    return () => { loadBalancesGenRef.current += 1; };
+  }, [selectedHousehold?._id, user?._id]);
 
   const loadBalances = async () => {
     if (!selectedHousehold || !user) return;
     const gen = ++loadBalancesGenRef.current;
+    setLoadingMoreReceipts(false);
 
     const key = settleUpKey(selectedHousehold._id, user._id);
-    const cached = getCached<SettleUpSnapshot>(key);
-    if (cached) {
-      setBalances(cached.balances);
-      setSettlements(cached.receivedSettlements);
-      setReceivedSettlementsTotal(cached.receivedSettlementsTotal);
-    } else {
-      setLoading(true);
+    const balanceKey = `${key}:balances`;
+    const receiptsKey = `${key}:receipts`;
+    const cachedBalances = getCached<PairwiseBalance[]>(balanceKey);
+    const cachedReceipts = getCached<{ items: Settlement[]; total: number }>(receiptsKey);
+    if (cachedBalances) setBalances(cachedBalances);
+    else setLoading(true);
+    if (cachedReceipts) {
+      setSettlements(cachedReceipts.items);
+      setReceivedSettlementsTotal(cachedReceipts.total);
     }
 
-    try {
-      const snapshot = await dedupedFetch<SettleUpSnapshot>(key, async () => {
-        const [balancesData, settlementsRaw] = await Promise.all([
-          expensesApi.getBalances(selectedHousehold._id),
-          settlementsApi.getSettlements(selectedHousehold._id, {
-            limit: RECEIPTS_WITH_PROOF_PAGE_SIZE,
-            skip: 0,
-            toUserId: user._id,
-            proofOnly: true,
-            includeProof: true,
-          }),
-        ]);
-        const receivedSettlements = Array.isArray(settlementsRaw)
-          ? settlementsRaw
-          : settlementsRaw.items;
-        const receivedSettlementsTotal = Array.isArray(settlementsRaw)
-          ? settlementsRaw.length
-          : settlementsRaw.total;
-        return {
-          balances: balancesData,
-          receivedSettlements,
-          receivedSettlementsTotal,
-        };
+    // Receipts are secondary: their latency or failure must not hide balances.
+    const balancesRequest = dedupedFetch(balanceKey, () => expensesApi.getBalances(selectedHousehold._id))
+      .then((data) => {
+        if (gen === loadBalancesGenRef.current) setBalances(data);
+      }).catch((error) => {
+        if (__DEV__) console.error('Failed to load balances:', error);
+      }).finally(() => {
+        if (gen === loadBalancesGenRef.current) setLoading(false);
       });
+    const receiptsRequest = dedupedFetch(receiptsKey, async () => {
+      const raw = await settlementsApi.getSettlements(selectedHousehold._id, {
+        limit: RECEIPTS_WITH_PROOF_PAGE_SIZE, skip: 0, toUserId: user._id, proofOnly: true, includeProof: true,
+      });
+      return Array.isArray(raw) ? { items: raw, total: raw.length } : raw;
+    }).then((page) => {
       if (gen !== loadBalancesGenRef.current) return;
-      setBalances(snapshot.balances);
-      setSettlements(snapshot.receivedSettlements);
-      setReceivedSettlementsTotal(snapshot.receivedSettlementsTotal);
-    } catch (error) {
-      if (gen !== loadBalancesGenRef.current) return;
-      if (__DEV__) console.error('Failed to load balances:', error);
-    } finally {
-      if (gen === loadBalancesGenRef.current) {
-        setLoading(false);
-      }
-    }
+      setSettlements(page.items);
+      setReceivedSettlementsTotal(page.total);
+    }).catch((error) => {
+      if (__DEV__) console.error('Failed to load receipt settlements:', error);
+    });
+    await Promise.all([balancesRequest, receiptsRequest]);
   };
 
   const getUserName = (userId: string): string => {
@@ -270,17 +256,12 @@ export const SettleUpScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
         allowsEditing: true,
         aspect: [4, 3],
         quality: 0.8,
-        base64: true,
+        base64: false,
       });
 
       if (!result.canceled && result.assets[0]) {
         const asset = result.assets[0];
-        if (asset.base64) {
-          // Construct data URL
-          const mimeType = asset.type === 'image' ? 'image/jpeg' : 'image/png';
-          const dataUrl = `data:${mimeType};base64,${asset.base64}`;
-          setProofImage(dataUrl);
-        }
+        setProofImage(await prepareReceipt(asset));
       }
     } catch (error) {
       if (__DEV__) console.error('Error picking image:', error);
@@ -415,6 +396,7 @@ export const SettleUpScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
   const loadMoreReceipts = useCallback(async () => {
     if (!selectedHousehold || !user || loadingMoreReceipts || !hasMoreReceipts) return;
     setLoadingMoreReceipts(true);
+    const gen = loadBalancesGenRef.current;
     try {
       const raw = await settlementsApi.getSettlements(selectedHousehold._id, {
         limit: RECEIPTS_WITH_PROOF_PAGE_SIZE,
@@ -423,13 +405,13 @@ export const SettleUpScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
         proofOnly: true,
         includeProof: true,
       });
-      if (Array.isArray(raw)) return;
+      if (gen !== loadBalancesGenRef.current || Array.isArray(raw)) return;
       setSettlements((prev) => [...prev, ...raw.items]);
       setReceivedSettlementsTotal(raw.total);
     } catch (error) {
       if (__DEV__) console.error('Failed to load more receipt settlements:', error);
     } finally {
-      setLoadingMoreReceipts(false);
+      if (gen === loadBalancesGenRef.current) setLoadingMoreReceipts(false);
     }
   }, [
     selectedHousehold,
@@ -730,8 +712,8 @@ export const SettleUpScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
             style={[styles.proofModalClose, { top: insets.top + spacing.md }]} onPress={() => setSelectedProofImage(null)}>
             <Ionicons name="close-circle-outline" size={32} color={colors.text} />
           </TouchableOpacity>
-          {selectedProofImage ? <Image source={{ uri: selectedProofImage }} style={styles.proofModalImage}
-            resizeMode="contain" accessibilityLabel={t('settleUp.viewReceipt')} /> : null}
+          {selectedProofImage ? <ProofImage key={selectedProofImage} uri={selectedProofImage} style={styles.proofModalImage}
+            label={t('settleUp.viewReceipt')} /> : null}
         </View>
       </Modal>
     </SanctuaryScreenShell>

@@ -19,7 +19,7 @@ import { SanctuaryScreenShell } from '../../components/sanctuary/SanctuaryScreen
 import { useHousehold } from '../../context/HouseholdContext';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { shoppingApi, ShoppingItem, ShoppingList, WeightUnit } from '../../api/shoppingApi';
+import { shoppingApi, ShoppingItem, ShoppingList, ShoppingOverview, WeightUnit } from '../../api/shoppingApi';
 import { ShoppingItemRow } from '../../components/ShoppingItemRow';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { EmptyState } from '../../components/ui/EmptyState';
@@ -37,7 +37,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { useThemeColors, fontSizes, fontWeights, radii, spacing, TAB_BAR_HEIGHT, fonts, ThemeColors } from '../../theme';
 import { Ionicons } from '@expo/vector-icons';
 import { FormTextInput } from '../../components/FormTextInput';
-import { getCached, dedupedFetch, invalidateCache } from '../../utils/queryCache';
+import { getCached, dedupedFetch, invalidateCache, setCached, updateCached } from '../../utils/queryCache';
 
 const weightUnits: WeightUnit[] = ['lbs', 'kg', 'g', 'oz', 'liter', 'ml', 'fl oz', 'cup', 'pint', 'quart', 'gallon'];
 
@@ -65,12 +65,13 @@ export const ShoppingListScreen: React.FC = () => {
   const reduceMotion = useShoppingMotion();
   const insets = useSafeAreaInsets();
   const styles = useMemo(() => createStyles(colors, insets.bottom), [colors, insets.bottom]);
-  const [lists, setLists] = useState<ShoppingList[]>([]);
-  const [selectedList, setSelectedList] = useState<ShoppingList | null>(null);
-  const [items, setItems] = useState<ShoppingItem[]>([]);
-  const [completedItems, setCompletedItems] = useState<ShoppingItem[]>([]);
-  const [activeTotal, setActiveTotal] = useState(0);
-  const [completedTotal, setCompletedTotal] = useState(0);
+  const initialOverview = selectedHousehold ? getCached<ShoppingOverview>(`shopping:overview:${selectedHousehold._id}`) : undefined;
+  const [lists, setLists] = useState<ShoppingList[]>(() => initialOverview?.lists ?? []);
+  const [selectedList, setSelectedList] = useState<ShoppingList | null>(() => initialOverview?.lists.find((list) => list._id === initialOverview.selectedListId) ?? null);
+  const [items, setItems] = useState<ShoppingItem[]>(() => initialOverview?.active.items ?? []);
+  const [completedItems, setCompletedItems] = useState<ShoppingItem[]>(() => initialOverview?.completed.items ?? []);
+  const [activeTotal, setActiveTotal] = useState(() => initialOverview?.active.total ?? 0);
+  const [completedTotal, setCompletedTotal] = useState(() => initialOverview?.completed.total ?? 0);
   const [loadingMoreActive, setLoadingMoreActive] = useState(false);
   const [loadingMoreCompleted, setLoadingMoreCompleted] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -98,6 +99,7 @@ export const ShoppingListScreen: React.FC = () => {
   const [addingItem, setAddingItem] = useState(false);
   const scrollRef = useRef<ScrollView>(null);
   const loadGenRef = useRef(0);
+  const skipItemLoadRef = useRef<string | null>(null);
 
   useFocusEffect(
     React.useCallback(() => {
@@ -113,42 +115,61 @@ export const ShoppingListScreen: React.FC = () => {
     if (selectedHousehold) {
       loadLists();
     }
-  }, [selectedHousehold]);
+    return () => { loadGenRef.current += 1; };
+  }, [selectedHousehold?._id]);
 
   useEffect(() => {
+    setLoadingMoreActive(false);
+    setLoadingMoreCompleted(false);
     if (selectedList) {
-      loadItems();
+      const skip = skipItemLoadRef.current === selectedList._id;
+      skipItemLoadRef.current = null;
+      if (!skip) loadItems();
     } else {
       setItems([]);
       setCompletedItems([]);
       setActiveTotal(0);
       setCompletedTotal(0);
     }
-  }, [selectedList]);
+  }, [selectedList?._id]);
 
   const loadLists = async () => {
     if (!selectedHousehold) return;
     const gen = ++loadGenRef.current;
     const householdId = selectedHousehold._id;
+    setLoadingMoreActive(false);
+    setLoadingMoreCompleted(false);
 
-    // Hydrate synchronously from cache so the tab paints instantly on return.
-    const cachedLists = getCached<ShoppingList[]>(shoppingListsKey(householdId));
-    if (cachedLists) {
-      setLists(cachedLists);
-      if (cachedLists.length > 0 && !selectedList) setSelectedList(cachedLists[0]);
-    } else {
+    const key = `shopping:overview:${householdId}`;
+    const apply = (overview: ShoppingOverview) => {
+      setLists(overview.lists);
+      const list = overview.lists.find((entry) => entry._id === overview.selectedListId) ?? null;
+      skipItemLoadRef.current = list?._id ?? null;
+      setSelectedList(list);
+      setItems(overview.active.items);
+      setCompletedItems(overview.completed.items);
+      setActiveTotal(overview.active.total);
+      setCompletedTotal(overview.completed.total);
+      setCached(shoppingListsKey(householdId), overview.lists);
+      if (list) setCached(shoppingItemsKey(list._id), { items: overview.active.items, completedItems: overview.completed.items,
+        activeTotal: overview.active.total, completedTotal: overview.completed.total });
+    };
+    const cached = getCached<ShoppingOverview>(key);
+    if (cached && (!selectedList || selectedList.householdId !== householdId || selectedList._id === cached.selectedListId)) apply(cached);
+    else {
+      if (selectedList?.householdId !== householdId) {
+        setLists([]);
+        setSelectedList(null);
+        setItems([]);
+        setCompletedItems([]);
+      }
       setLoading(true);
     }
+    const listId = selectedList?.householdId === householdId ? selectedList._id : cached?.selectedListId ?? undefined;
     try {
-      const allLists = await dedupedFetch<ShoppingList[]>(
-        shoppingListsKey(householdId),
-        () => shoppingApi.getShoppingLists(householdId)
-      );
+      const overview = await dedupedFetch(key, () => shoppingApi.getOverview(householdId, listId));
       if (gen !== loadGenRef.current) return;
-      setLists(allLists);
-      if (allLists.length > 0 && !selectedList) {
-        setSelectedList(allLists[0]);
-      }
+      apply(overview);
     } catch (error: any) {
       if (gen !== loadGenRef.current) return;
       if (__DEV__) console.error('Failed to load shopping lists:', error);
@@ -166,6 +187,8 @@ export const ShoppingListScreen: React.FC = () => {
     if (!selectedList) return;
     const gen = ++loadGenRef.current;
     const listId = selectedList._id;
+    setLoadingMoreActive(false);
+    setLoadingMoreCompleted(false);
 
     const cached = getCached<ShoppingItemsPage>(shoppingItemsKey(listId));
     if (cached) {
@@ -201,6 +224,15 @@ export const ShoppingListScreen: React.FC = () => {
         }
       );
       if (gen !== loadGenRef.current) return;
+      if (selectedHousehold) {
+        const key = `shopping:overview:${selectedHousehold._id}`;
+        const overview: ShoppingOverview = {
+          lists, selectedListId: listId, active: { items: page.items, total: page.activeTotal },
+          completed: { items: page.completedItems, total: page.completedTotal },
+        };
+        if (getCached(key)) updateCached<ShoppingOverview>(key, () => overview, { markStale: true });
+        else setCached(key, overview);
+      }
       setItems(page.items);
       setCompletedItems(page.completedItems);
       setActiveTotal(page.activeTotal);
@@ -218,36 +250,40 @@ export const ShoppingListScreen: React.FC = () => {
   const loadMoreActive = async () => {
     if (!selectedList || loadingMoreActive || items.length >= activeTotal) return;
     setLoadingMoreActive(true);
+    const gen = loadGenRef.current;
     try {
       const raw = await shoppingApi.getShoppingItems(selectedList._id, false, {
         limit: SHOPPING_ITEMS_PAGE_SIZE,
         skip: items.length,
       });
+      if (gen !== loadGenRef.current) return;
       const { items: next, total } = unwrapShoppingItems(raw);
       setItems((prev) => [...prev, ...next]);
       setActiveTotal(total);
     } catch (error) {
       if (__DEV__) console.error('Failed to load more active items:', error);
     } finally {
-      setLoadingMoreActive(false);
+      if (gen === loadGenRef.current) setLoadingMoreActive(false);
     }
   };
 
   const loadMoreCompleted = async () => {
     if (!selectedList || loadingMoreCompleted || completedItems.length >= completedTotal) return;
     setLoadingMoreCompleted(true);
+    const gen = loadGenRef.current;
     try {
       const raw = await shoppingApi.getShoppingItems(selectedList._id, true, {
         limit: SHOPPING_ITEMS_PAGE_SIZE,
         skip: completedItems.length,
       });
+      if (gen !== loadGenRef.current) return;
       const { items: next, total } = unwrapShoppingItems(raw);
       setCompletedItems((prev) => [...prev, ...next]);
       setCompletedTotal(total);
     } catch (error) {
       if (__DEV__) console.error('Failed to load more completed items:', error);
     } finally {
-      setLoadingMoreCompleted(false);
+      if (gen === loadGenRef.current) setLoadingMoreCompleted(false);
     }
   };
 
@@ -645,7 +681,6 @@ export const ShoppingListScreen: React.FC = () => {
                 onRefresh={async () => {
                   if (!selectedHousehold) return;
                   await loadLists();
-                  if (selectedList) await loadItems();
                 }}
               />
             }
@@ -698,7 +733,13 @@ export const ShoppingListScreen: React.FC = () => {
             <ListTabs
               lists={filteredLists}
               selectedListId={selectedList?._id ?? null}
-              onSelectList={setSelectedList}
+              onSelectList={(list) => {
+                if (list._id !== selectedList?._id) {
+                  loadGenRef.current += 1;
+                  skipItemLoadRef.current = null;
+                  setSelectedList(list);
+                }
+              }}
               onLongPressList={handleEditList}
               onAddList={() => {
                 setEditingList(null);

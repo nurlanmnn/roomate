@@ -74,8 +74,9 @@ export const authApi = {
     return response.data;
   },
 
-  changePassword: async (data: { currentPassword: string; newPassword: string }): Promise<{ success: boolean }> => {
+  changePassword: async (data: { currentPassword: string; newPassword: string; signOutOthers?: boolean }): Promise<{ success: boolean; token?: string }> => {
     const response = await apiClient.instance.post('/auth/change-password', data);
+    if (response.data.token) await apiClient.replaceTokenIfCurrent((response.config as any).__authToken, response.data.token);
     return response.data;
   },
 

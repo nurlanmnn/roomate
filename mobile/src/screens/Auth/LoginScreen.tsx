@@ -1,3 +1,4 @@
+import { authErrorMessage } from '../../utils/authErrorMessage';
 import React, { useState } from 'react';
 import { View, StyleSheet, Alert, TouchableOpacity } from 'react-native';
 import { FormTextInput } from '../../components/FormTextInput';
@@ -27,7 +28,7 @@ export const LoginScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
     try {
       await login(emailTrim, password);
     } catch (error: any) {
-      Alert.alert(t('common.error'), error.response?.data?.error || t('auth.invalidCredentials'));
+      Alert.alert(t('common.error'), authErrorMessage(error, t));
     } finally {
       setLoading(false);
     }
@@ -41,8 +42,8 @@ export const LoginScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
         onChangeText={setEmail}
         placeholder={t('auth.email')}
         keyboardType="email-address"
-        textContentType="emailAddress"
-        autoComplete="email"
+        textContentType="username"
+        autoComplete="username"
         autoCorrect={false}
         returnKeyType="next"
       />

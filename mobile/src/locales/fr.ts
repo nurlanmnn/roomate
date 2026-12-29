@@ -666,6 +666,12 @@ export default {
   },
 
   auth: {
+    connectionProblem: "Impossible de joindre le serveur. Vérifie ta connexion ; cela ne veut pas dire que ton mot de passe est incorrect.",
+    tooManyAttempts: "Trop de tentatives. Réessaie plus tard.",
+    serverProblem: "Le serveur rencontre un problème. Réessaie dans un instant.",
+    restoreRetry: "Ta session n’a pas encore pu être restaurée. Vérifie ta connexion et réessaie.",
+    photoLoadError: "Impossible de charger cette photo. Ferme-la et réessaie.",
+
     login: 'Connexion',
     signup: 'Inscription',
     email: 'Email',

@@ -666,6 +666,12 @@ export default {
   },
 
   auth: {
+    connectionProblem: "Der Server ist nicht erreichbar. Prüfe deine Verbindung; das bedeutet nicht, dass dein Passwort falsch ist.",
+    tooManyAttempts: "Zu viele Versuche. Bitte versuche es später erneut.",
+    serverProblem: "Der Server hat gerade Probleme. Bitte versuche es gleich erneut.",
+    restoreRetry: "Deine Sitzung konnte noch nicht wiederhergestellt werden. Prüfe deine Verbindung und versuche es erneut.",
+    photoLoadError: "Das Foto konnte nicht geladen werden. Bitte schließe es und versuche es erneut.",
+
     login: 'Anmelden',
     signup: 'Registrieren',
     email: 'E-Mail',

@@ -1,17 +1,4 @@
-/**
- * Lightweight SWR-style cache for GET requests.
- *
- * Three responsibilities:
- *   1. Give a screen an instant synchronous snapshot of the previous response
- *      (so returning to a tab paints immediately instead of spinning).
- *   2. Deduplicate concurrent identical GETs (e.g. when two effects race).
- *   3. Let mutations invalidate groups of keys without a full reload loop.
- *
- * Intentionally in-memory only — we don't persist across app restarts here
- * because our data changes frequently and a cold start already hits the
- * network. Persistence would require careful TTL + staleness UX which isn't
- * worth it for now.
- */
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 type Listener = () => void;
 
@@ -19,6 +6,73 @@ const cache = new Map<string, unknown>();
 const cachedAt = new Map<string, number>();
 const inflight = new Map<string, Promise<unknown>>();
 const listeners = new Map<string, Set<Listener>>();
+
+const DISK_KEY = 'query_cache_v1';
+const MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000;
+type DiskEntry = { data: unknown; savedAt: number };
+let diskEntries: Record<string, DiskEntry> = {};
+let scope: string | null = null;
+let generation = 0;
+let writeTimer: ReturnType<typeof setTimeout> | undefined;
+let diskQueue: Promise<unknown> = Promise.resolve();
+const MAX_DISK_ENTRIES = 30;
+const allowed = (key: string) => /^(home:(dashboard|chores):[^:]+|expenses:[^:]+:(page0|summary)|shopping:overview:[^:]+|calendar:[^:]+:.+|households:list|settlements:[^:]+:history:[^:]+:page0)$/.test(key);
+const safeEntry = (entry: DiskEntry) => {
+  const json = JSON.stringify(entry);
+  // Count UTF-8 bytes conservatively without depending on a native TextEncoder.
+  return !json.includes('data:image') && encodeURIComponent(json).replace(/%[A-F\d]{2}/gi, 'x').length <= 250 * 1024;
+};
+const scheduleWrite = () => {
+  if (!scope) return;
+  if (writeTimer) clearTimeout(writeTimer);
+  writeTimer = setTimeout(() => {
+    writeTimer = undefined;
+    const json = JSON.stringify({ version: 1, userId: scope, entries: diskEntries });
+    diskQueue = diskQueue.then(() => AsyncStorage.setItem(DISK_KEY, json)).catch(() => {});
+  }, 400);
+};
+const persistEntry = (key: string, data: unknown) => {
+  if (!scope || !allowed(key)) return;
+  const entry = { data, savedAt: Date.now() };
+  try {
+    if (safeEntry(entry)) diskEntries[key] = entry;
+    else delete diskEntries[key];
+  } catch { delete diskEntries[key]; }
+  // Every calendar week viewed adds an entry; keep only the most recent ones.
+  Object.keys(diskEntries)
+    .sort((a, b) => diskEntries[b].savedAt - diskEntries[a].savedAt)
+    .slice(MAX_DISK_ENTRIES)
+    .forEach((old) => { delete diskEntries[old]; });
+  scheduleWrite();
+};
+
+export const hydrateCache = async (userId: string): Promise<void> => {
+  const gen = ++generation;
+  cache.clear();
+  cachedAt.clear();
+  inflight.clear();
+  if (writeTimer) clearTimeout(writeTimer);
+  scope = userId;
+  diskEntries = {};
+  await diskQueue;
+  const raw = await AsyncStorage.getItem(DISK_KEY).catch(() => null);
+  if (gen !== generation || !raw) return;
+  try {
+    const stored = JSON.parse(raw);
+    if (stored.version !== 1 || stored.userId !== userId) {
+      diskQueue = diskQueue.then(() => AsyncStorage.removeItem(DISK_KEY)).catch(() => {});
+      return;
+    }
+    for (const [key, value] of Object.entries(stored.entries || {})) {
+      const entry = value as DiskEntry;
+      if (allowed(key) && Number.isFinite(entry.savedAt) && Date.now() - entry.savedAt < MAX_AGE_MS && safeEntry(entry)) {
+        diskEntries[key] = entry;
+        cache.set(key, entry.data);
+        // Restored snapshots paint immediately but always revalidate.
+      }
+    }
+  } catch { /* Corrupt snapshots are disposable. */ }
+};
 
 /**
  * Default freshness window for focus-driven reads. When a screen re-runs its
@@ -39,6 +93,7 @@ export const getCachedAt = (key: string): number | undefined => cachedAt.get(key
 
 export const setCached = <T,>(key: string, data: T): void => {
   cache.set(key, data);
+  persistEntry(key, data);
   cachedAt.set(key, Date.now());
   listeners.get(key)?.forEach((fn) => {
     try {
@@ -79,6 +134,10 @@ export const updateCached = <T,>(
       cachedAt.set(key, Date.now());
     }
   }
+  if (next === undefined) {
+    delete diskEntries[key];
+    scheduleWrite();
+  } else persistEntry(key, next);
   listeners.get(key)?.forEach((fn) => {
     try {
       fn();
@@ -99,15 +158,27 @@ export const invalidateCache = (prefix: string): void => {
       listeners.get(k)?.forEach((fn) => fn());
     }
   }
+  for (const key of Object.keys(diskEntries)) {
+    if (key.startsWith(prefix)) delete diskEntries[key];
+  }
+  scheduleWrite();
   // Drop in-flight fetches for invalidated keys so stale responses can't repopulate cache.
   for (const k of Array.from(inflight.keys())) {
     if (k === prefix || k.startsWith(prefix)) {
       inflight.delete(k);
+      listeners.get(k)?.forEach((fn) => fn());
     }
   }
 };
 
 export const clearAllCache = (): void => {
+  generation += 1;
+  scope = null;
+  diskEntries = {};
+  if (writeTimer) clearTimeout(writeTimer);
+  writeTimer = undefined;
+  inflight.clear();
+  diskQueue = diskQueue.then(() => AsyncStorage.removeItem(DISK_KEY)).catch(() => {});
   cache.clear();
   cachedAt.clear();
   // Intentionally don't clear listeners — components will re-subscribe.
@@ -140,15 +211,16 @@ export const dedupedFetch = async <T,>(
     return cache.get(key) as T;
   }
 
-  const p = (async () => {
+  const gen = generation;
+  const p = Promise.resolve().then(async () => {
     try {
       const data = await fetcher();
-      setCached(key, data);
+      if (gen === generation && inflight.get(key) === p) setCached(key, data);
       return data;
     } finally {
-      inflight.delete(key);
+      if (inflight.get(key) === p) inflight.delete(key);
     }
-  })();
+  });
 
   inflight.set(key, p);
   return p;

@@ -1,6 +1,6 @@
+import { ProofImage } from '../../components/ProofImage';
 import { Ionicons } from '@expo/vector-icons';
 import { startOfMonth, startOfYear, subMonths } from 'date-fns';
-import { Image as ExpoImage } from 'expo-image';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Modal, RefreshControl, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -163,8 +163,9 @@ export const SettlementHistoryScreen: React.FC<{ navigation: any; }> = () => {
       }),
     [colors]
   );
-  const [settlements, setSettlements] = useState<Settlement[]>([]);
-  const [totalCount, setTotalCount] = useState(0);
+  const initialPage = selectedHousehold ? getCached<SettlementsSnapshot>(settlementHistoryKey(selectedHousehold._id, 'all')) : undefined;
+  const [settlements, setSettlements] = useState<Settlement[]>(() => initialPage?.settlements ?? []);
+  const [totalCount, setTotalCount] = useState(() => initialPage?.total ?? 0);
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [selectedProofImage, setSelectedProofImage] = useState<string | null>(null);
@@ -431,15 +432,8 @@ export const SettlementHistoryScreen: React.FC<{ navigation: any; }> = () => {
             <Ionicons name="close-outline" size={24} color={colors.text} />
           </TouchableOpacity>
           {selectedProofImage && (
-            <ExpoImage
-              source={{ uri: selectedProofImage }}
-              style={styles.proofModalImage}
-              accessible
-              accessibilityLabel={t('settlementHistory.viewProof')}
-              contentFit="contain"
-              cachePolicy="memory-disk"
-              transition={0}
-            />
+            <ProofImage key={selectedProofImage} uri={selectedProofImage} style={styles.proofModalImage}
+              label={t('settlementHistory.viewProof')} />
           )}
         </View>
       </Modal>

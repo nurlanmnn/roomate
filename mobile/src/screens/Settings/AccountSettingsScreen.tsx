@@ -13,7 +13,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SanctuaryScreenShell } from '../../components/sanctuary/SanctuaryScreenShell';
 import * as ImagePicker from 'expo-image-picker';
-import * as FileSystem from 'expo-file-system/legacy';
+import { prepareAvatar } from '../../utils/preparePhoto';
 import { Ionicons } from '@expo/vector-icons';
 import { AppText } from '../../components/AppText';
 import { useAuth } from '../../context/AuthContext';
@@ -50,7 +50,7 @@ function mapEmailChangeApiError(err: unknown, t: (key: string) => string): strin
 }
 
 export const AccountSettingsScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
-  const { user, refreshUser, logout } = useAuth();
+  const { user, updateUser, logout } = useAuth();
   const { t } = useLanguage();
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
@@ -132,17 +132,6 @@ export const AccountSettingsScreen: React.FC<{ navigation: any }> = ({ navigatio
     return true;
   }, [currentPassword, newPassword, confirmPassword]);
 
-  const convertImageToBase64 = async (uri: string): Promise<string> => {
-    const base64 = await FileSystem.readAsStringAsync(uri, {
-      encoding: 'base64' as any,
-    });
-    let mimeType = 'image/jpeg';
-    if (uri.toLowerCase().endsWith('.png')) mimeType = 'image/png';
-    else if (uri.toLowerCase().endsWith('.gif')) mimeType = 'image/gif';
-    else if (uri.toLowerCase().endsWith('.webp')) mimeType = 'image/webp';
-    return `data:${mimeType};base64,${base64}`;
-  };
-
   const handlePickImage = async () => {
     try {
       const allowed = await ensureMediaLibraryPermission();
@@ -156,22 +145,12 @@ export const AccountSettingsScreen: React.FC<{ navigation: any }> = ({ navigatio
         allowsEditing: true,
         aspect: [1, 1],
         quality: 0.8,
-        base64: true,
+        base64: false,
       });
 
       if (!result.canceled && result.assets[0]) {
         const asset = result.assets[0];
-        if (asset.base64) {
-          let mimeType = 'image/jpeg';
-          const uriLower = asset.uri.toLowerCase();
-          if (uriLower.includes('.png')) mimeType = 'image/png';
-          else if (uriLower.includes('.gif')) mimeType = 'image/gif';
-          else if (uriLower.includes('.webp')) mimeType = 'image/webp';
-          setAvatarUri(`data:${mimeType};base64,${asset.base64}`);
-        } else {
-          const base64DataUrl = await convertImageToBase64(asset.uri);
-          setAvatarUri(base64DataUrl);
-        }
+        setAvatarUri(await prepareAvatar(asset.uri));
       }
     } catch {
       Alert.alert(t('common.error'), t('accountSettingsScreen.failedToPickImage'));
@@ -192,7 +171,7 @@ export const AccountSettingsScreen: React.FC<{ navigation: any }> = ({ navigatio
       if (avatarUri !== (user.avatarUrl || null)) payload.avatarUrl = avatarUri;
 
       const updated = await authApi.updateProfile(payload);
-      await refreshUser();
+      updateUser(updated);
       setAvatarUri(updated.avatarUrl || null);
       setEmail(updated.email);
       setName(updated.name);
@@ -232,7 +211,7 @@ export const AccountSettingsScreen: React.FC<{ navigation: any }> = ({ navigatio
     try {
       setConfirmingEmail(true);
       const updated = await authApi.confirmEmailChange(normalizedNewEmail, otp);
-      await refreshUser();
+      updateUser(updated);
       setEmail(updated.email);
       setName(updated.name);
       setAvatarUri(updated.avatarUrl || null);
@@ -258,7 +237,7 @@ export const AccountSettingsScreen: React.FC<{ navigation: any }> = ({ navigatio
 
     try {
       setChangingPassword(true);
-      await authApi.changePassword({ currentPassword, newPassword });
+      await authApi.changePassword({ currentPassword, newPassword, signOutOthers: true });
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');

@@ -94,8 +94,10 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
     }),
     [t]
   );
-  const [events, setEvents] = useState<Event[]>([]);
-  const [chores, setChores] = useState<ChoreRotation[]>([]);
+  const initialWeek = format(startOfWeek(new Date(), { weekStartsOn: 1 }), 'yyyy-MM-dd');
+  const initialSnapshot = selectedHousehold ? getCached<CalendarSnapshot>(calendarKey(selectedHousehold._id, initialWeek)) : undefined;
+  const [events, setEvents] = useState<Event[]>(() => initialSnapshot?.events ?? []);
+  const [chores, setChores] = useState<ChoreRotation[]>(() => initialSnapshot?.chores ?? []);
   const [loading, setLoading] = useState(false);
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [viewMode, setViewMode] = useState<ViewMode>('upcoming');

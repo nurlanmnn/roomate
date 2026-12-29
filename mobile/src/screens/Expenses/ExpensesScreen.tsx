@@ -145,7 +145,12 @@ export const ExpensesScreen: React.FC<{ navigation: any; }> = ({ navigation }) =
     [colors]
   );
   const currency = useHouseholdCurrency();
-  const [summary, setSummary] = useState<{ householdId: string; data: HomeExpenseSummary; } | null>(null);
+  const initialPage = selectedHousehold ? getCached<ExpensesSnapshot>(expensesKey(selectedHousehold._id, false)) : undefined;
+  const [summary, setSummary] = useState<{ householdId: string; data: HomeExpenseSummary; } | null>(() => {
+    if (!selectedHousehold) return null;
+    const data = getCached<HomeExpenseSummary>(`expenses:${selectedHousehold._id}:summary`);
+    return data ? { householdId: selectedHousehold._id, data } : null;
+  });
   const [insightRange, setInsightRange] = useState<'week' | 'month' | 'year' | 'all'>('month');
   const summaryRequestRef = useRef(0);
   const loadSummary = useCallback(async (allowStale = false) => {
@@ -165,9 +170,9 @@ export const ExpensesScreen: React.FC<{ navigation: any; }> = ({ navigation }) =
     }
   }, [selectedHousehold?._id]);
   const moneySummary = summary?.householdId === selectedHousehold?._id ? summary?.data : undefined;
-  const [expenses, setExpenses] = useState<Expense[]>([]);
-  const [totalCount, setTotalCount] = useState(0);
-  const [balances, setBalances] = useState<PairwiseBalance[]>([]);
+  const [expenses, setExpenses] = useState<Expense[]>(() => initialPage?.expenses ?? []);
+  const [totalCount, setTotalCount] = useState(() => initialPage?.total ?? 0);
+  const [balances, setBalances] = useState<PairwiseBalance[]>(() => initialPage?.balances ?? []);
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [filters, setFilters] = useState<ExpenseFiltersType>({
@@ -185,8 +190,8 @@ export const ExpensesScreen: React.FC<{ navigation: any; }> = ({ navigation }) =
   const listRef = useRef<FlatList>(null);
   /** Mirror of expenses/totalCount so the delete handler can roll back without
    *  taking `expenses` as a dep (which would re-render every memoized row). */
-  const expensesRef = useRef<Expense[]>([]);
-  const totalCountRef = useRef(0);
+  const expensesRef = useRef<Expense[]>(expenses);
+  const totalCountRef = useRef(totalCount);
   /** Latest `loadData` — lets the focus effect call it without adding it as a
    *  dep and re-subscribing on every render. */
   const loadDataRef = useRef<((opts?: { allowStale?: boolean; }) => void) | undefined>(undefined);
@@ -195,7 +200,7 @@ export const ExpensesScreen: React.FC<{ navigation: any; }> = ({ navigation }) =
    * can show a loading skeleton the moment the mode flips (instead of briefly
    * filtering stale, paginated rows while the full fetch is in flight).
    */
-  const lastLoadedModeRef = useRef<boolean | null>(null);
+  const lastLoadedModeRef = useRef<boolean | null>(initialPage ? false : null);
   /**
    * Request-id guard — every `loadData` call bumps this counter and only the
    * newest response is allowed to write to state, so a slow in-flight

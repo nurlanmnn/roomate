@@ -41,8 +41,9 @@ export const HouseholdSelectScreen: React.FC<{ navigation: any }> = ({ navigatio
   const { t } = useLanguage();
   const styles = React.useMemo(() => createStyles(colors, insets.bottom), [colors, insets.bottom]);
   const [reduceMotion, setReduceMotion] = useState(true);
-  const [households, setHouseholds] = useState<Household[]>([]);
-  const [loading, setLoading] = useState(true);
+  const initialHouseholds = getCached<Household[]>('households:list');
+  const [households, setHouseholds] = useState<Household[]>(() => initialHouseholds ?? []);
+  const [loading, setLoading] = useState(!initialHouseholds);
   const [createModalVisible, setCreateModalVisible] = useState(false);
   const [joinModalVisible, setJoinModalVisible] = useState(false);
   const [householdName, setHouseholdName] = useState('');
