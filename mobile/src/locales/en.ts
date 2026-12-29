@@ -91,9 +91,9 @@ export default {
     notifications: 'Notifications',
     notificationsDescription: 'Choose which alerts you receive',
     appearance: 'Appearance',
-    darkMode: 'Dark mode',
-    darkModeEnabled: 'Dark mode enabled',
-    lightModeEnabled: 'Light mode enabled',
+    appearanceSystem: 'Same as phone',
+    appearanceLight: 'Light',
+    appearanceDark: 'Dark',
     language: 'Language',
     languageDescription: 'Choose your preferred language',
     actions: 'Actions',
@@ -311,6 +311,10 @@ export default {
 
   // Expenses
   expenses: {
+    amountEach: '%{amount} each',
+    whatFor: 'What for',
+    splitEquallyBetween: 'Split equally between',
+    you: 'You',
     title: 'Expenses',
     addExpense: 'Add expense',
     editExpense: 'Edit expense',
@@ -454,6 +458,8 @@ export default {
 
   // Calendar
   calendar: {
+    showMonth: 'Show month',
+    showWeek: 'Show week',
     title: 'Calendar',
     addEvent: 'Add event',
     editEvent: 'Edit event',
@@ -568,6 +574,8 @@ export default {
 
   // Shopping
   shopping: {
+    addBoughtAsExpense: 'Add bought items as an expense',
+    switchList: 'Switch list',
     quickAdd: 'Quick add',
     quickAddEmpty: 'Please enter your shopping list',
     quickAddParseError: 'Could not read any items from what you typed',

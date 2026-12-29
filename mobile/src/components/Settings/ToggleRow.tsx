@@ -6,8 +6,6 @@ import { useThemeColors } from '../../theme';
 
 interface ToggleRowProps {
   icon: keyof typeof Ionicons.glyphMap;
-  iconBackgroundColor: string;
-  iconColor: string;
   title: string;
   subtitle: string;
   value: boolean;
@@ -45,7 +43,7 @@ export const ToggleRow: React.FC<ToggleRowProps> = ({
             accessible={false}
             importantForAccessibility="no"
             trackColor={{ false: colors.border, true: colors.primary }}
-            thumbColor={colors.onEnamel}
+            thumbColor={colors.onPrimary}
             ios_backgroundColor={colors.border}
           />
         </View>

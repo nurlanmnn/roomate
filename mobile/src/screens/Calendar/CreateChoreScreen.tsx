@@ -21,10 +21,10 @@ import { FormTextInput } from '../../components/FormTextInput';
 import { AppText } from '../../components/AppText';
 import { Group } from '../../components/ui/Group';
 import { PrimaryButton } from '../../components/PrimaryButton';
-import { useThemeColors, useTheme, fontSizes, fontWeights, spacing, radii } from '../../theme';
+import { useThemeColors, useTheme, fontWeights, spacing } from '../../theme';
 import { Ionicons } from '@expo/vector-icons';
 import { startOfWeek, format } from 'date-fns';
-import { getDateFnsLocale } from '../../utils/dateLocales';
+import { getDateFnsLocale, shortDatePattern } from '../../utils/dateLocales';
 import { fromServerDay, toServerDay } from '../../utils/choreSchedule';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { invalidateCache } from '../../utils/queryCache';
@@ -208,12 +208,13 @@ export const CreateChoreScreen: React.FC<{ navigation: any; route: any }> = ({ n
                 {(['weekly', 'biweekly'] as const).map((value) => (
                   <TouchableOpacity
                     key={value}
-                    style={[styles.freqButton, frequency === value && styles.freqButtonActive]}
+                    style={styles.freqButton}
                     onPress={() => setFrequency(value)}
                     accessibilityRole="tab"
                     accessibilityState={{ selected: frequency === value }}
                   >
                     <AppText style={[styles.freqText, frequency === value && styles.freqTextActive]}>{t(`chores.${value}`)}</AppText>
+                    {frequency === value ? <Ionicons name="checkmark" size={20} color={colors.primary} /> : null}
                   </TouchableOpacity>
                 ))}
               </View>
@@ -235,13 +236,13 @@ export const CreateChoreScreen: React.FC<{ navigation: any; route: any }> = ({ n
                         accessibilityState={{ checked: isIncluded }}
                       >
                         <Ionicons
-                          name={isIncluded ? 'checkbox-outline' : 'square-outline'}
+                          name={isIncluded ? 'checkmark-circle-outline' : 'ellipse-outline'}
                           size={26}
                           color={isIncluded ? colors.primary : colors.textTertiary}
                         />
                       </TouchableOpacity>
                       {isIncluded ? <AppText style={styles.orderNumber}>{orderIndex + 1}.</AppText> : null}
-                      <AppText style={[styles.orderName, !isIncluded && styles.orderNameMuted]}>{member.name}</AppText>
+                      <AppText style={[styles.orderName, isIncluded ? styles.orderNameSelected : styles.orderNameMuted]}>{member.name}</AppText>
                       {isIncluded ? (
                         <View style={styles.orderActions}>
                           <TouchableOpacity
@@ -284,10 +285,10 @@ export const CreateChoreScreen: React.FC<{ navigation: any; route: any }> = ({ n
                     onPress={() => setShowDatePicker((prev) => !prev)}
                     accessibilityRole="button"
                     accessibilityState={{ expanded: showDatePicker }}
-                    accessibilityLabel={`${t('chores.startDate')}, ${format(startDate, 'EEEE, MMM d, yyyy', { locale: dateFnsLocale })}`}
+                    accessibilityLabel={`${t('chores.startDate')}, ${format(startDate, shortDatePattern(dateFnsLocale, { weekday: true, year: true }), { locale: dateFnsLocale })}`}
                   >
                     <Ionicons name="calendar-outline" size={22} color={colors.primary} />
-                    <AppText style={styles.dateButtonText}>{format(startDate, 'EEEE, MMM d, yyyy', { locale: dateFnsLocale })}</AppText>
+                    <AppText style={styles.dateButtonText}>{format(startDate, shortDatePattern(dateFnsLocale, { weekday: true, year: true }), { locale: dateFnsLocale })}</AppText>
                     <Ionicons name={showDatePicker ? 'chevron-up-outline' : 'chevron-down-outline'} size={18} color={colors.textTertiary} />
                   </TouchableOpacity>
                   {showDatePicker ? (
@@ -331,7 +332,7 @@ export const CreateChoreScreen: React.FC<{ navigation: any; route: any }> = ({ n
 };
 
 const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
+  container: { flex: 1, backgroundColor: colors.canvas },
   scrollView: { flex: 1 },
   scrollContent: { paddingTop: spacing.md, paddingBottom: spacing.xxl },
   label: {
@@ -340,43 +341,46 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
     color: colors.text,
     marginTop: spacing.xl,
     marginBottom: spacing.sm,
-    marginHorizontal: spacing.lg
+    marginHorizontal: spacing.xl
   },
   hint: {
-    fontSize: fontSizes.sm,
+    fontSize: 14,
     color: colors.textSecondary,
     marginBottom: spacing.sm,
-    marginHorizontal: spacing.lg
+    marginHorizontal: spacing.xl
   },
   frequencyRow: {
     flexDirection: 'row',
-    gap: spacing.xxs,
-    padding: spacing.xxs,
-    marginHorizontal: spacing.md,
-    borderRadius: radii.md,
-    backgroundColor: colors.surface
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+    marginHorizontal: spacing.xl,
   },
   freqButton: {
-    flex: 1,
+    flexGrow: 1,
+    flexBasis: 120,
     minHeight: 44,
     padding: spacing.sm,
-    borderRadius: radii.sm,
+    borderRadius: 24,
+    backgroundColor: colors.tint,
+    flexDirection: 'row',
+    gap: spacing.sm,
     alignItems: 'center',
     justifyContent: 'center'
   },
-  freqButtonActive: { backgroundColor: colors.primary },
   freqText: {
-    fontSize: fontSizes.md,
+    fontSize: 17,
     color: colors.textSecondary,
-    textAlign: 'center'
+    textAlign: 'center',
+    flexShrink: 1
   },
-  freqTextActive: { color: colors.onPrimary, fontWeight: fontWeights.semibold },
+  freqTextActive: { color: colors.text, fontWeight: fontWeights.semibold },
   orderRow: {
     flexDirection: 'row',
     alignItems: 'center',
     minHeight: 60,
     paddingVertical: spacing.xs,
-    paddingHorizontal: spacing.xs
+    paddingHorizontal: spacing.md,
+    gap: spacing.xxs
   },
   checkboxBtn: {
     width: 44,
@@ -385,16 +389,17 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
     justifyContent: 'center'
   },
   orderNumber: {
-    fontSize: fontSizes.md,
+    fontSize: 17,
     color: colors.textSecondary,
     marginRight: spacing.xs
   },
   orderName: {
     flex: 1,
     minWidth: 0,
-    fontSize: fontSizes.md,
+    fontSize: 17,
     color: colors.text
   },
+  orderNameSelected: { fontWeight: fontWeights.semibold },
   orderNameMuted: { color: colors.textSecondary },
   orderActions: { flexDirection: 'row', flexShrink: 0 },
   orderBtn: {
@@ -413,7 +418,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
   dateButtonText: {
     flex: 1,
     minWidth: 0,
-    fontSize: fontSizes.md,
+    fontSize: 17,
     color: colors.text
   },
   datePickerButton: {
@@ -424,11 +429,11 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
   },
   datePickerButtonText: {
     color: colors.primary,
-    fontSize: fontSizes.md,
+    fontSize: 17,
     fontWeight: fontWeights.semibold
   },
   mutedText: {
-    fontSize: fontSizes.sm,
+    fontSize: 14,
     color: colors.textSecondary,
     padding: spacing.md
   },
@@ -436,7 +441,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.sm,
-    marginHorizontal: spacing.md,
+    marginHorizontal: spacing.xl,
     marginTop: spacing.xl
   },
   footerButton: { flex: 1, minWidth: 120 },

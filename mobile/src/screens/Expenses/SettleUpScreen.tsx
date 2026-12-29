@@ -3,8 +3,7 @@ import { prepareReceipt } from '../../utils/preparePhoto';
 import React, { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import {
   AccessibilityInfo,
-  TextInput,
-  View,
+    View,
   StyleSheet,
   ScrollView,
   TouchableOpacity,
@@ -14,8 +13,7 @@ import {
   Image,
   Keyboard,
   RefreshControl,
-  ActivityIndicator,
-} from 'react-native';
+  ActivityIndicator } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SanctuaryScreenShell } from '../../components/sanctuary/SanctuaryScreenShell';
 import * as ImagePicker from 'expo-image-picker';
@@ -35,15 +33,14 @@ import { useHouseholdCurrency } from '../../utils/useHouseholdCurrency';
 import { dedupedFetch, getCached, invalidateCache } from '../../utils/queryCache';
 import {
   alertOpenSettingsForPhotoLibrary,
-  ensureMediaLibraryPermission,
-} from '../../utils/mediaLibraryPermission';
+  ensureMediaLibraryPermission } from '../../utils/mediaLibraryPermission';
 import { Avatar } from '../../components/ui/Avatar';
 import { AmountField } from '../../components/ui/AmountField';
 import { getCurrencyOption } from '../../constants/currencies';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { LoadFailed } from '../../components/ui/LoadFailed';
 import { Ionicons } from '@expo/vector-icons';
-import { useThemeColors, fontSizes, fontWeights, radii, spacing, fonts } from '../../theme';
+import { useThemeColors, fontSizes, fontWeights, radii, spacing } from '../../theme';
 import { useLanguage } from '../../context/LanguageContext';
 
 const RECEIPTS_WITH_PROOF_PAGE_SIZE = 5;
@@ -102,7 +99,7 @@ export const SettleUpScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
     balanceItem: { paddingBottom: spacing.xs },
     inlineActions: {
       flexDirection: 'row', flexWrap: 'wrap', gap: spacing.lg,
-      paddingLeft: spacing.md + 40 + spacing.sm, paddingRight: spacing.md, marginTop: -spacing.xs,
+      paddingLeft: spacing.md + 40 + spacing.sm, paddingRight: spacing.md, marginTop: -spacing.sm,
     },
     historyGroup: { marginTop: spacing.xl },
     actions: {
@@ -124,8 +121,8 @@ export const SettleUpScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
     },
     modalHeader: {
       flexDirection: 'row', alignItems: 'center', gap: spacing.sm,
-      paddingHorizontal: spacing.lg, paddingVertical: spacing.sm,
-      borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.borderLight,
+      paddingHorizontal: spacing.xl, paddingVertical: spacing.sm,
+      
     },
     modalTitle: { flex: 1, fontSize: 20, fontWeight: fontWeights.bold, color: colors.text },
     cancelButton: { minHeight: 44, justifyContent: 'center', maxWidth: '40%' },
@@ -136,13 +133,13 @@ export const SettleUpScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
     fieldLabel: { fontSize: fontSizes.sm, fontWeight: fontWeights.semibold, color: colors.textSecondary },
     currencyLabel: { fontSize: fontSizes.md, color: colors.textSecondary, marginTop: spacing.xs },
     amountInput: {
-      minHeight: 72, fontFamily: fonts.displayBold, fontSize: 48,
+      minHeight: 72, fontWeight: fontWeights.bold, fontSize: 48,
       fontVariant: ['tabular-nums'], color: colors.text, paddingVertical: spacing.xs,
     },
     modalActions: {
-      paddingHorizontal: spacing.md, paddingTop: spacing.sm,
+      paddingHorizontal: spacing.xl, paddingTop: spacing.sm,
       paddingBottom: Math.max(insets.bottom, spacing.md),
-      backgroundColor: colors.background, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.borderLight,
+      backgroundColor: colors.background,
     },
     proofImageContainer: { position: 'relative', height: 200, borderRadius: radii.md, overflow: 'hidden' },
     proofImage: { width: '100%', height: '100%', resizeMode: 'cover' },
@@ -165,7 +162,6 @@ export const SettleUpScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
       minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: spacing.sm,
       paddingVertical: spacing.sm, paddingHorizontal: spacing.md,
     },
-    forgiveAmountOptionSelected: { backgroundColor: colors.primaryUltraSoft },
     forgiveAmountOptionText: { flex: 1, minWidth: 0, fontSize: fontSizes.md, color: colors.text },
     forgiveWarning: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm, padding: spacing.lg },
     forgiveWarningText: { flex: 1, fontSize: fontSizes.sm, color: colors.textSecondary },
@@ -478,9 +474,8 @@ export const SettleUpScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
                   return (
                     <View key={`${balance.fromUserId}-${balance.toUserId}`} style={styles.balanceItem}>
                       <GroupRow title={toUserName} titleLines={0}
-                        subtitle={t('settleUp.youOwe')}
                         leading={<Avatar name={toUserName} uri={getUserAvatar(balance.toUserId)} size={40} />}
-                        trailing={<Amount value={balance.amount} currency={currency} direction="owe" size={22} fit
+                        trailing={<Amount value={balance.amount} currency={currency} color={colors.owe} weight="semibold" size={20} fit
                           accessibilityLabel={`${t('home.youOwe')} ${toUserName}: −${formatCurrency(balance.amount, currency)}`} />} />
                       <View style={styles.inlineActions}>
                         <InlineAction icon="checkmark-circle-outline" label={t('settleUp.markAsPaid')}
@@ -501,9 +496,9 @@ export const SettleUpScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
                     const fromUserName = getUserName(balance.fromUserId);
                     return (
                       <View key={`${balance.fromUserId}-${balance.toUserId}`} style={styles.balanceItem}>
-                        <GroupRow title={fromUserName} titleLines={0} subtitle={t('settleUp.owesYou')}
+                        <GroupRow title={fromUserName} titleLines={0}
                           leading={<Avatar name={fromUserName} uri={getUserAvatar(balance.fromUserId)} size={40} />}
-                          trailing={<Amount value={balance.amount} currency={currency} direction="owed" size={22} fit
+                          trailing={<Amount value={balance.amount} currency={currency} color={colors.owed} weight="semibold" size={20} fit
                             accessibilityLabel={`${fromUserName} ${t('settleUp.owesYou')}: +${formatCurrency(balance.amount, currency)}`} />} />
                         <View style={styles.inlineActions}>
                           <InlineAction icon="close-circle-outline" label={t('settleUp.forgiveDebt')}
@@ -622,20 +617,20 @@ export const SettleUpScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
                   <Group>
                     <TouchableOpacity accessibilityRole="radio"
                       accessibilityState={{ selected: forgiveAmount === selectedForgiveBalance.amount.toFixed(2), checked: forgiveAmount === selectedForgiveBalance.amount.toFixed(2) }}
-                      style={[styles.forgiveAmountOption, forgiveAmount === selectedForgiveBalance.amount.toFixed(2) && styles.forgiveAmountOptionSelected]}
+                      style={styles.forgiveAmountOption}
                       onPress={() => setForgiveAmount(selectedForgiveBalance.amount.toFixed(2))}>
                       <AppText style={styles.forgiveAmountOptionText}>{t('settleUp.fullAmount')}</AppText>
                       <Amount value={selectedForgiveBalance.amount} currency={currency} size={20} fit style={{ maxWidth: '45%', flexShrink: 1 }} />
-                      {forgiveAmount === selectedForgiveBalance.amount.toFixed(2) ? <Ionicons name="checkmark-circle-outline" size={22} color={colors.primary} /> : null}
+                      {forgiveAmount === selectedForgiveBalance.amount.toFixed(2) ? <Ionicons name="checkmark" size={22} color={colors.primary} /> : null}
                     </TouchableOpacity>
                     {selectedForgiveBalance.amount > 1 ? (
                       <TouchableOpacity accessibilityRole="radio"
                         accessibilityState={{ selected: forgiveAmount === (selectedForgiveBalance.amount / 2).toFixed(2), checked: forgiveAmount === (selectedForgiveBalance.amount / 2).toFixed(2) }}
-                        style={[styles.forgiveAmountOption, forgiveAmount === (selectedForgiveBalance.amount / 2).toFixed(2) && styles.forgiveAmountOptionSelected]}
+                        style={styles.forgiveAmountOption}
                         onPress={() => setForgiveAmount((selectedForgiveBalance.amount / 2).toFixed(2))}>
                         <AppText style={styles.forgiveAmountOptionText}>{t('settleUp.halfAmount')}</AppText>
                         <Amount value={selectedForgiveBalance.amount / 2} currency={currency} size={20} fit style={{ maxWidth: '45%', flexShrink: 1 }} />
-                        {forgiveAmount === (selectedForgiveBalance.amount / 2).toFixed(2) ? <Ionicons name="checkmark-circle-outline" size={22} color={colors.primary} /> : null}
+                        {forgiveAmount === (selectedForgiveBalance.amount / 2).toFixed(2) ? <Ionicons name="checkmark" size={22} color={colors.primary} /> : null}
                       </TouchableOpacity>
                     ) : null}
                   </Group>

@@ -23,9 +23,7 @@ export const HomeInviteCard: React.FC<HomeInviteCardProps> = ({ joinCode, househ
     () =>
       StyleSheet.create({
         card: {
-          backgroundColor: colors.surface,
-          borderRadius: radii.lg,
-          padding: spacing.md,
+          paddingVertical: spacing.sm,
           marginBottom: spacing.sm,
         },
         headerRow: {
@@ -50,7 +48,7 @@ export const HomeInviteCard: React.FC<HomeInviteCardProps> = ({ joinCode, househ
           alignSelf: 'flex-start',
           flexDirection: 'row',
           alignItems: 'center',
-          backgroundColor: colors.primaryUltraSoft,
+          backgroundColor: colors.tint,
           paddingHorizontal: spacing.md,
           paddingVertical: spacing.sm,
           borderRadius: radii.sm,
@@ -75,10 +73,8 @@ export const HomeInviteCard: React.FC<HomeInviteCardProps> = ({ joinCode, househ
           gap: spacing.xs,
           paddingVertical: spacing.md,
           paddingHorizontal: spacing.md,
-          borderRadius: radii.md,
-          borderWidth: 1.5,
-          borderColor: colors.border,
-          backgroundColor: colors.surface,
+          borderRadius: 24,
+          backgroundColor: colors.tint,
           minHeight: 48,
         },
         actionBtnPressed: {

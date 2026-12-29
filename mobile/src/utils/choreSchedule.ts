@@ -1,3 +1,5 @@
+import { enUS } from 'date-fns/locale';
+import { shortDatePattern } from './dateLocales';
 import { addDays, differenceInCalendarDays, format, startOfDay, startOfWeek } from 'date-fns';
 import type { Locale } from 'date-fns';
 import type { ChoreCompletion, ChoreRotation, ChoreRotationMember, PeriodOverride } from '../api/choresApi';
@@ -124,21 +126,24 @@ export const isChorePeriodOverdue = (chore: ChoreRotation, date: Date): boolean 
 export const formatChorePeriodRange = (
   start: Date,
   end: Date,
-  locale?: Locale
+  locale: Locale = enUS
 ): string => {
   const lastDay = addDays(end, -1);
   const sameMonth = start.getMonth() === lastDay.getMonth();
+  const pattern = shortDatePattern(locale);
   if (sameMonth) {
-    return `${format(start, 'MMM d', { locale })} – ${format(lastDay, 'd', { locale })}`;
+    return locale.code.startsWith('en')
+      ? `${format(start, pattern, { locale })} – ${format(lastDay, 'd', { locale })}`
+      : `${format(start, pattern.split(' ')[0], { locale })} – ${format(lastDay, pattern, { locale })}`;
   }
-  return `${format(start, 'MMM d', { locale })} – ${format(lastDay, 'MMM d', { locale })}`;
+  return `${format(start, pattern, { locale })} – ${format(lastDay, pattern, { locale })}`;
 };
 
 export const getUpcomingAssignees = (
   chore: ChoreRotation,
   fromDate: Date,
   count: number,
-  locale?: Locale
+  locale: Locale = enUS
 ): Array<{ periodStart: Date; label: string; assignee: ChoreRotationMember }> => {
   const results: Array<{ periodStart: Date; label: string; assignee: ChoreRotationMember }> = [];
   let cursor = new Date(fromDate);
@@ -152,7 +157,7 @@ export const getUpcomingAssignees = (
     const assignee = getChoreAssigneeAt(chore, cursor);
     const bounds = getChorePeriodBounds(chore, cursor);
     if (!assignee || !bounds) break;
-    const dateLabel = format(bounds.start, 'MMM d', { locale });
+    const dateLabel = format(bounds.start, shortDatePattern(locale), { locale });
     results.push({ periodStart: bounds.start, label: `${assignee.name} (${dateLabel})`, assignee });
     cursor = new Date(bounds.end);
   }

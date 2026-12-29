@@ -7,16 +7,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Settlement, settlementsApi } from '../../api/settlementsApi';
 import { AppText } from '../../components/AppText';
 import { SanctuaryScreenShell } from '../../components/sanctuary/SanctuaryScreenShell';
-import { Amount } from '../../components/ui/Amount';
+import { formatCurrency } from '../../utils/formatCurrency';
 import { Avatar } from '../../components/ui/Avatar';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { LoadFailed } from '../../components/ui/LoadFailed';
-import { ChipRow } from '../../components/ui/ChipRow';
 import { Group, GroupRow, SectionHeading } from '../../components/ui/Group';
 import { useAuth } from '../../context/AuthContext';
 import { useHousehold } from '../../context/HouseholdContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { fontSizes, fontWeights, radii, spacing, useThemeColors } from '../../theme';
+import { fontWeights, spacing, useThemeColors } from '../../theme';
 import { formatDate } from '../../utils/dateHelpers';
 import { getDateFnsLocale } from '../../utils/dateLocales';
 import { dedupedFetch, getCached } from '../../utils/queryCache';
@@ -24,7 +23,7 @@ import { useHouseholdCurrency } from '../../utils/useHouseholdCurrency';
 
 type DateFilter = 'all' | 'month' | '3months' | '6months' | 'year';
 
-const SETTLEMENTS_PAGE_SIZE = 5;
+const SETTLEMENTS_PAGE_SIZE = 30;
 
 type SettlementsSnapshot = {
   settlements: Settlement[];
@@ -72,7 +71,7 @@ export const SettlementHistoryScreen: React.FC<{ navigation: any; }> = () => {
       StyleSheet.create({
         container: {
           flex: 1,
-          backgroundColor: colors.background,
+          backgroundColor: colors.canvas,
         },
         scrollView: {
           flex: 1,
@@ -82,7 +81,7 @@ export const SettlementHistoryScreen: React.FC<{ navigation: any; }> = () => {
           paddingBottom: spacing.xxl,
         },
         householdLine: {
-          fontSize: fontSizes.md,
+          fontSize: 17,
           fontWeight: fontWeights.semibold,
           color: colors.text,
         },
@@ -94,13 +93,13 @@ export const SettlementHistoryScreen: React.FC<{ navigation: any; }> = () => {
           minHeight: 400,
         },
         loadingText: {
-          fontSize: fontSizes.md,
+          fontSize: 17,
           color: colors.textSecondary,
           textAlign: 'center',
           marginTop: spacing.xl,
         },
         cardPad: {
-          padding: spacing.lg,
+          padding: spacing.md,
         },
         settlementDetails: {
           gap: spacing.xs,
@@ -111,7 +110,7 @@ export const SettlementHistoryScreen: React.FC<{ navigation: any; }> = () => {
           gap: spacing.xs,
         },
         detailText: {
-          fontSize: fontSizes.sm,
+          fontSize: 14,
           color: colors.textSecondary,
           flex: 1,
         },
@@ -125,13 +124,13 @@ export const SettlementHistoryScreen: React.FC<{ navigation: any; }> = () => {
         },
         proofButtonText: {
           flexShrink: 1,
-          fontSize: fontSizes.sm,
+          fontSize: 14,
           color: colors.primary,
           fontWeight: fontWeights.medium,
         },
         proofModalOverlay: {
           flex: 1,
-          backgroundColor: colors.background,
+          backgroundColor: colors.canvas,
           justifyContent: 'center',
           alignItems: 'center',
         },
@@ -141,23 +140,49 @@ export const SettlementHistoryScreen: React.FC<{ navigation: any; }> = () => {
           alignItems: 'center',
           justifyContent: 'center',
           position: 'absolute',
-          right: spacing.lg,
+          right: spacing.xl,
           zIndex: 10,
           padding: spacing.xs,
-          backgroundColor: colors.surface,
-          borderRadius: radii.pill,
         },
         proofModalImage: {
           width: '90%',
           height: '80%',
         },
+        dayHeading: {
+          fontSize: 20,
+          fontWeight: fontWeights.bold,
+          color: colors.text,
+          paddingHorizontal: spacing.xl,
+          paddingTop: spacing.xl,
+          paddingBottom: spacing.sm,
+        },
+        filterRow: {
+          flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs,
+          paddingHorizontal: spacing.xl,
+        },
+        filter: {
+          minHeight: 44, borderRadius: 24, backgroundColor: colors.tint,
+          paddingHorizontal: spacing.md, paddingVertical: spacing.sm,
+          flexDirection: 'row', alignItems: 'center', gap: spacing.xs, maxWidth: '100%',
+        },
+        filterText: { fontSize: 15, color: colors.textSecondary, flexShrink: 1 },
+        selectedText: { fontWeight: fontWeights.semibold, color: colors.text },
+        amount: {
+          fontSize: 15, color: colors.textSecondary, textAlign: 'right',
+          fontVariant: ['tabular-nums'],
+        },
+        separator: {
+          height: StyleSheet.hairlineWidth, backgroundColor: colors.border,
+          marginHorizontal: spacing.md,
+        },
         loadMoreButton: {
+          minHeight: 44,
           alignItems: 'center',
           paddingVertical: spacing.md,
-          paddingHorizontal: spacing.lg,
+          paddingHorizontal: spacing.xl,
         },
         loadMoreText: {
-          fontSize: fontSizes.sm,
+          fontSize: 14,
           fontWeight: fontWeights.semibold,
           color: colors.primary,
         },
@@ -290,8 +315,8 @@ export const SettlementHistoryScreen: React.FC<{ navigation: any; }> = () => {
         </View>
 
         <View><SectionHeading title={t('settlementHistory.sectionPeriod')} />
-          <ChipRow
-            options={(['all', 'month', '3months', '6months', 'year'] as DateFilter[]).map((filter) => ({
+          <View style={styles.filterRow} accessibilityRole="tablist">
+            {(['all', 'month', '3months', '6months', 'year'] as DateFilter[]).map((filter) => ({
               value: filter,
               label:
                 filter === 'all'
@@ -303,10 +328,20 @@ export const SettlementHistoryScreen: React.FC<{ navigation: any; }> = () => {
                       : filter === '6months'
                         ? t('monthlyTrend.lastNMonths', { count: 6 })
                         : t('time.year'),
-            }))}
-            selected={dateFilter}
-            onSelect={setDateFilter}
-          />
+            })).map((option) => (
+              <TouchableOpacity
+                key={option.value}
+                style={styles.filter}
+                onPress={() => setDateFilter(option.value)}
+                accessibilityRole="tab"
+                accessibilityLabel={option.label}
+                accessibilityState={{ selected: dateFilter === option.value }}
+              >
+                <AppText style={[styles.filterText, dateFilter === option.value && styles.selectedText]}>{option.label}</AppText>
+                {dateFilter === option.value ? <Ionicons name="checkmark" size={18} color={colors.primary} /> : null}
+              </TouchableOpacity>
+            ))}
+          </View>
         </View>
 
         {loading ? (
@@ -334,8 +369,8 @@ export const SettlementHistoryScreen: React.FC<{ navigation: any; }> = () => {
           </View>
         ) : (
           <View><SectionHeading title={t('settlementHistory.sectionList')} />
-            <Group>
-              {visibleSettlements.map((settlement) => {
+            <View>
+              {visibleSettlements.map((settlement, index) => {
                 const fromUserId =
                   typeof settlement.fromUserId === 'object' && settlement.fromUserId !== null
                     ? settlement.fromUserId._id
@@ -358,51 +393,53 @@ export const SettlementHistoryScreen: React.FC<{ navigation: any; }> = () => {
 
                 const fromUserAvatar = fromUserId ? getUserAvatar(fromUserId) : undefined;
 
+                const dayLabel = formatDate(settlement.date, dateFnsLocale, relativeDayLabels);
+                const showDay = index === 0 || dayLabel !== formatDate(visibleSettlements[index - 1].date, dateFnsLocale, relativeDayLabels);
                 return (
                   <View key={settlement._id}>
-                    <GroupRow
-                      title={`${fromUserName} ${t('settlementHistory.paid')} ${toUserName}`}
-                      titleLines={0}
-                      leading={<Avatar name={fromUserName} uri={fromUserAvatar} size={32} />}
-                      trailing={<Amount value={settlement.amount} currency={currency} size={22} fit />}
-                    />
-                    <View style={{ paddingHorizontal: spacing.md, paddingBottom: spacing.md }}>
-                      <View style={styles.settlementDetails}>
-                        <View style={styles.detailRow}>
-                          <Ionicons name="calendar-outline" size={16} color={colors.textSecondary} />
-                          <AppText style={styles.detailText}>
-                            {formatDate(settlement.date, dateFnsLocale, relativeDayLabels)}
-                          </AppText>
+                    {showDay ? <AppText accessibilityRole="header" style={styles.dayHeading}>{dayLabel}</AppText> : null}
+                    <Group>
+                      <View>
+                        <GroupRow
+                          title={`${fromUserName} ${t('settlementHistory.paid')} ${toUserName}`}
+                          titleLines={0}
+                          leading={<Avatar name={fromUserName} uri={fromUserAvatar} size={32} />}
+                          trailing={<AppText style={styles.amount}>{formatCurrency(settlement.amount, currency)}</AppText>}
+                        />
+                        <View style={{ paddingHorizontal: spacing.md, paddingBottom: spacing.md }}>
+                          <View style={styles.settlementDetails}>
+                            {settlement.method ? (
+                              <View style={styles.detailRow}>
+                                <Ionicons name="card-outline" size={16} color={colors.textSecondary} />
+                                <AppText style={styles.detailText}>{settlement.method}</AppText>
+                              </View>
+                            ) : null}
+                            {settlement.note ? (
+                              <View style={styles.detailRow}>
+                                <Ionicons name="document-text-outline" size={16} color={colors.textSecondary} />
+                                <AppText style={styles.detailText}>{settlement.note}</AppText>
+                              </View>
+                            ) : null}
+                            {settlement.proofImageUrl ? (
+                              <TouchableOpacity
+                                accessibilityRole="button"
+                                style={styles.proofButton}
+                                onPress={() => setSelectedProofImage(settlement.proofImageUrl || null)}
+                                activeOpacity={0.75}
+                              >
+                                <Ionicons name="image-outline" size={16} color={colors.primary} />
+                                <AppText style={styles.proofButtonText}>{t('settlementHistory.viewProof')}</AppText>
+                              </TouchableOpacity>
+                            ) : null}
+                          </View>
                         </View>
-                        {settlement.method ? (
-                          <View style={styles.detailRow}>
-                            <Ionicons name="card-outline" size={16} color={colors.textSecondary} />
-                            <AppText style={styles.detailText}>{settlement.method}</AppText>
-                          </View>
-                        ) : null}
-                        {settlement.note ? (
-                          <View style={styles.detailRow}>
-                            <Ionicons name="document-text-outline" size={16} color={colors.textSecondary} />
-                            <AppText style={styles.detailText}>{settlement.note}</AppText>
-                          </View>
-                        ) : null}
-                        {settlement.proofImageUrl ? (
-                          <TouchableOpacity
-                            accessibilityRole="button"
-                            style={styles.proofButton}
-                            onPress={() => setSelectedProofImage(settlement.proofImageUrl || null)}
-                            activeOpacity={0.75}
-                          >
-                            <Ionicons name="image-outline" size={16} color={colors.primary} />
-                            <AppText style={styles.proofButtonText}>{t('settlementHistory.viewProof')}</AppText>
-                          </TouchableOpacity>
-                        ) : null}
+                        {index < visibleSettlements.length - 1 ? <View style={styles.separator} /> : null}
                       </View>
-                    </View>
+                    </Group>
                   </View>
                 );
               })}
-            </Group>
+            </View>
             {hasMoreSettlements ? (
               <TouchableOpacity
                 accessibilityRole="button"

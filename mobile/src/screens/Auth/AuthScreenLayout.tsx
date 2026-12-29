@@ -1,14 +1,12 @@
 import React from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText } from '../../components/AppText';
 import { SanctuaryScreenShell } from '../../components/sanctuary/SanctuaryScreenShell';
-import { EnamelHeader } from '../../components/ui/EnamelHeader';
+import { HeaderIconButton } from '../../components/ui/ScreenHeader';
 import { RoomateMark } from '../../components/ui/RoomateMark';
-import { Sheet } from '../../components/ui/Sheet';
 import { useLanguage } from '../../context/LanguageContext';
-import { fonts, fontSizes, fontWeights, spacing, useThemeColors } from '../../theme';
+import { fontSizes, fontWeights, spacing, useThemeColors } from '../../theme';
 
 type AuthScreenLayoutProps = {
   title?: string;
@@ -18,7 +16,7 @@ type AuthScreenLayoutProps = {
   children: React.ReactNode;
 };
 
-/** The auth flow shares one enamel plaque and a scrollable, keyboard-safe form ground. */
+/** The auth flow shares one scrollable, keyboard-safe page. */
 export const AuthScreenLayout: React.FC<AuthScreenLayoutProps> = ({
   title, subtitle, onBack, landing = false, children,
 }) => {
@@ -31,26 +29,35 @@ export const AuthScreenLayout: React.FC<AuthScreenLayoutProps> = ({
       <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}>
         <ScrollView style={styles.fill} contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
-          <EnamelHeader leading={
-            <View style={[styles.plaque, landing && styles.landingPlaque]}>
-              {landing ? <View style={styles.mark}><RoomateMark size={72} /></View> : null}
-              <AppText accessibilityRole="header" style={[styles.brand, { color: colors.onEnamel }]}>Roomate</AppText>
-              <AppText style={[styles.description, { color: colors.onEnamelSecondary }]}>{t('auth.appTagline')}</AppText>
-            </View>
-          } />
-          <Sheet>
-            <View style={[styles.content, { paddingBottom: insets.bottom + spacing.xl }]}>
+          {landing ? (
+            <>
+              <View style={[styles.brandBlock, { paddingTop: insets.top + 72 }]}>
+                <RoomateMark size={72} />
+                <AppText accessibilityRole="header" style={[styles.brand, { color: colors.text }]} maxFontSizeMultiplier={1.2}>Roomate</AppText>
+                <AppText style={[styles.description, { color: colors.textSecondary }]}>{t('auth.appTagline')}</AppText>
+              </View>
+              {/* The level from Home, lying flat. */}
+              <View style={[styles.levelLine, { backgroundColor: colors.primary }]}>
+                <View style={[styles.levelDot, { backgroundColor: colors.primary }]} />
+              </View>
+            </>
+          ) : null}
+          <View style={[
+            styles.content,
+            landing && { backgroundColor: colors.tint },
+            { paddingTop: landing ? spacing.xxl : insets.top + spacing.xs, paddingBottom: insets.bottom + spacing.xl },
+          ]}>
+            <View style={styles.column}>
               {onBack ? (
-                <Pressable onPress={onBack} accessibilityRole="button" style={styles.backButton}>
-                  <Ionicons name="arrow-back-outline" size={22} color={colors.primary} />
-                  <AppText style={[styles.backText, { color: colors.primary }]}>{t('common.back')}</AppText>
-                </Pressable>
+                <View style={styles.backButton}>
+                  <HeaderIconButton icon="chevron-back" onPress={onBack} accessibilityLabel={t('common.back')} />
+                </View>
               ) : null}
               {title ? <AppText accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{title}</AppText> : null}
               {subtitle ? <AppText style={[styles.subtitle, { color: colors.textSecondary }]}>{subtitle}</AppText> : null}
               {children}
             </View>
-          </Sheet>
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
     </SanctuaryScreenShell>
@@ -60,14 +67,14 @@ export const AuthScreenLayout: React.FC<AuthScreenLayoutProps> = ({
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   scrollContent: { flexGrow: 1 },
-  plaque: { paddingTop: spacing.lg, paddingBottom: spacing.lg },
-  landingPlaque: { paddingTop: spacing.xxxl, paddingBottom: spacing.xxxl },
-  mark: { marginBottom: spacing.lg },
-  brand: { fontFamily: fonts.displayExtrabold, fontSize: 52 },
-  description: { fontSize: fontSizes.md, marginTop: spacing.xs },
-  content: { width: '100%', maxWidth: 520, alignSelf: 'center', paddingHorizontal: spacing.lg, paddingTop: spacing.xl },
-  backButton: { minHeight: 44, minWidth: 44, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, alignSelf: 'flex-start', marginBottom: spacing.md },
-  backText: { fontSize: fontSizes.md, fontWeight: fontWeights.semibold, flexShrink: 1 },
-  title: { fontSize: 22, fontWeight: fontWeights.bold, marginBottom: spacing.xs },
-  subtitle: { fontSize: fontSizes.md, marginBottom: spacing.xl },
+  brandBlock: { paddingHorizontal: spacing.xl, paddingBottom: 72 },
+  brand: { fontSize: 48, lineHeight: 56, fontWeight: fontWeights.bold, letterSpacing: -1.6, marginTop: spacing.lg },
+  description: { fontSize: 17, lineHeight: 23, marginTop: spacing.xxs },
+  levelLine: { height: 2.5, alignItems: 'center', justifyContent: 'center', zIndex: 1 },
+  levelDot: { width: 10, height: 10, borderRadius: 5 },
+  content: { flexGrow: 1, paddingHorizontal: spacing.xl },
+  column: { width: '100%', maxWidth: 520, alignSelf: 'center' },
+  backButton: { alignSelf: 'flex-start', marginBottom: spacing.xl },
+  title: { fontSize: fontSizes.xxl, fontWeight: fontWeights.bold, letterSpacing: -0.5, marginBottom: spacing.xs },
+  subtitle: { fontSize: 17, lineHeight: 23, marginBottom: spacing.xl },
 });

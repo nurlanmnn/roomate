@@ -123,7 +123,7 @@ const MainNavigator = () => {
     <MainStack.Navigator
       initialRouteName={selectedHousehold ? 'Main' : 'HouseholdSelect'}
       screenOptions={{
-        // Plain native header on the porcelain ground: ink title, enamel-tinted controls.
+        // Plain native header on the ground: ink title, accent controls.
         contentStyle: { backgroundColor: colors.background },
         headerShadowVisible: false,
         headerStyle: { backgroundColor: colors.background },
@@ -153,6 +153,8 @@ const MainNavigator = () => {
           title: (route.params as { expense?: unknown } | undefined)?.expense
             ? t('expenses.editExpense')
             : t('expenses.addExpense'),
+          // The screen draws its own title row.
+          headerShown: false,
           presentation: 'modal',
           // Default native-stack dismiss is horizontal; vertical restores iOS sheet “pull down” feel.
           ...(Platform.OS === 'ios' ? { gestureDirection: 'vertical' as const } : {}),
@@ -169,7 +171,7 @@ const MainNavigator = () => {
       <MainStack.Screen
         name="ExpenseDetails"
         component={ExpenseDetailsScreen}
-        options={{ title: t('expenses.title') }}
+        options={{ title: t('home.spendingInsights') }}
       />
       <MainStack.Screen
         name="SettlementHistory"

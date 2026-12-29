@@ -2,7 +2,7 @@ import { getColors, colors as lightColors } from './colors';
 import { useTheme as useThemeContext } from '../context/ThemeContext';
 
 export { spacing, radii } from './spacing';
-export { fontSizes, fontWeights, lineHeights, fonts, DISPLAY_MAX_FONT_SCALE, displayTracking } from './typography';
+export { fontSizes, fontWeights, lineHeights, DISPLAY_MAX_FONT_SCALE } from './typography';
 export type { ThemeColors } from './colors';
 export { shadows } from './shadows';
 export {

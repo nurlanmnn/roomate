@@ -20,14 +20,14 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({
   const colors = useThemeColors();
   const label = (
     <>
-      {onToggle ? <Ionicons name={collapsed ? 'chevron-forward-outline' : 'chevron-down-outline'} size={22} color={colors.textSecondary} /> : null}
       <AppText accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
         {title}{count != null && count > 0 ? ` (${count})` : ''}
       </AppText>
+      {onToggle ? <Ionicons name={collapsed ? 'chevron-down' : 'chevron-up'} size={18} color={colors.textSecondary} /> : null}
     </>
   );
   return (
-    <View style={[styles.container, { paddingHorizontal: embedded ? 0 : spacing.lg }]}>
+    <View style={[styles.container, { paddingHorizontal: embedded ? 0 : spacing.xl }]}>
       {onToggle ? (
         <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: !collapsed }} style={styles.left} onPress={onToggle}>
           {label}

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Alert, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Expense } from '../api/expensesApi';
-import { getCategoryById, getCategoryByName, getExpenseCategoryLabel } from '../constants/expenseCategories';
+import { getExpenseCategoryLabel } from '../constants/expenseCategories';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { fontSizes, fontWeights, radii, spacing, useThemeColors } from '../theme';
@@ -11,9 +11,7 @@ import { useHouseholdCurrency } from '../utils/useHouseholdCurrency';
 import { AppText } from './AppText';
 import { SwipeableRow } from './SwipeableRow';
 import { Amount } from './ui/Amount';
-import { Ionicons } from '@expo/vector-icons';
 import { formatCurrency } from '../utils/formatCurrency';
-import { GroupRow } from './ui/Group';
 import { ListRow } from './ui/ListRow';
 import { format, parseISO } from 'date-fns';
 
@@ -89,38 +87,24 @@ const ExpenseCardInner: React.FC<ExpenseCardProps> = ({
 
   const styles = React.useMemo(() => StyleSheet.create({
     card: {
-      backgroundColor: colors.surface,
-      paddingVertical: spacing.xs,
-      borderRadius: 0,
-
-      borderWidth: 0,
-      borderColor: colors.border,
-
-    },
-    trailingRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: spacing.xs,
-      flexShrink: 1,
-      minWidth: 0,
-      maxWidth: '100%',
+      backgroundColor: colors.canvas,
     },
     trailingAmounts: {
       alignItems: 'flex-end',
       flexShrink: 1,
-      minWidth: 0,
-      maxWidth: '100%',
+      maxWidth: '50%',
     },
     effectText: {
-      fontSize: fontSizes.xs,
-      fontWeight: fontWeights.semibold,
+      fontSize: 14,
+      lineHeight: 19,
       textAlign: 'right',
-      maxWidth: '100%',
-      marginTop: spacing.xxs,
+      marginTop: 2,
     },
     details: {
-      paddingHorizontal: spacing.md,
-      paddingBottom: spacing.sm,
+      marginHorizontal: spacing.xl,
+      paddingBottom: spacing.md,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: colors.border,
     },
     detailLine: {
       fontSize: fontSizes.sm,
@@ -147,18 +131,18 @@ const ExpenseCardInner: React.FC<ExpenseCardProps> = ({
     deleteButton: {
       minHeight: 44,
       justifyContent: 'center',
-      paddingHorizontal: spacing.sm,
+      paddingHorizontal: spacing.md,
       paddingVertical: spacing.xs,
-      borderRadius: radii.sm,
+      borderRadius: radii.pill,
       backgroundColor: colors.dangerSoft,
     },
     editButton: {
       minHeight: 44,
       justifyContent: 'center',
-      paddingHorizontal: spacing.sm,
+      paddingHorizontal: spacing.md,
       paddingVertical: spacing.xs,
-      borderRadius: radii.sm,
-      backgroundColor: colors.surfaceAlt,
+      borderRadius: radii.pill,
+      backgroundColor: colors.tint,
     },
     deleteText: {
       fontSize: fontSizes.sm,
@@ -203,7 +187,6 @@ const ExpenseCardInner: React.FC<ExpenseCardProps> = ({
   const paidLine = paidById && paidById === user?._id
     ? t('home.youPaid', { amount: formatCurrency(expense.totalAmount, currency) })
     : t('home.personPaid', { name: paidByName, amount: formatCurrency(expense.totalAmount, currency) });
-  const category = getCategoryById(expense.category ?? '') ?? getCategoryByName(expense.category ?? '');
 
   return (
     <SwipeableRow
@@ -214,7 +197,7 @@ const ExpenseCardInner: React.FC<ExpenseCardProps> = ({
       leftActionIcon="trash-outline"
       rightActionIcon="cash-outline"
     >
-      <View style={[styles.card, plain && { backgroundColor: colors.canvas, paddingVertical: 0 }]}>
+      <View style={styles.card}>
         {plain ? (
           <ListRow
             title={expense.description}
@@ -222,7 +205,7 @@ const ExpenseCardInner: React.FC<ExpenseCardProps> = ({
             separator={!expanded}
             trailing={
               showsShare ? (
-                <Amount value={myShare} currency={currency} size={17} weight="semibold" plain fit style={{ maxWidth: '45%' }} />
+                <Amount value={myShare} currency={currency} size={17} weight="semibold" fit style={{ maxWidth: '45%' }} />
               ) : (
                 <AppText style={{ fontSize: fontSizes.sm, color: colors.textSecondary }}>{t('expenses.notInvolved')}</AppText>
               )
@@ -232,30 +215,23 @@ const ExpenseCardInner: React.FC<ExpenseCardProps> = ({
             accessibilityState={{ expanded }}
           />
         ) : (
-        <GroupRow
-          title={expense.description}
-          subtitle={`${t('expenses.paidBy')} ${paidByName}`}
-          icon={category?.icon ?? 'receipt-outline'}
-          trailing={
-            <View style={styles.trailingRow}>
+          <ListRow
+            title={expense.description}
+            subtitle={`${t('expenses.paidBy')} ${paidByName}`}
+            separator={!expanded}
+            trailing={
               <View style={styles.trailingAmounts}>
-                <Amount value={expense.totalAmount} currency={currency} size={20} fit style={{ maxWidth: '100%' }} />
-                {effect ? (
-                  <AppText style={[styles.effectText, { color: effect.color }]} numberOfLines={1}>
-                    {effect.text}
-                  </AppText>
-                ) : null}
+                <Amount value={expense.totalAmount} currency={currency} size={17} weight="semibold" fit style={{ maxWidth: '100%' }} />
+                {effect ? <AppText style={[styles.effectText, { color: effect.color }]}>{effect.text}</AppText> : null}
               </View>
-              <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.textTertiary} />
-            </View>
-          }
-          onPress={() => setExpanded((v) => !v)}
-          accessibilityLabel={`${expense.description}, ${t('expenses.paidBy')} ${paidByName}, ${formatCurrency(expense.totalAmount, currency)}${effect ? `, ${effect.text}` : ''}`}
-          accessibilityState={{ expanded }}
-        />
+            }
+            onPress={() => setExpanded((v) => !v)}
+            accessibilityLabel={`${expense.description}, ${t('expenses.paidBy')} ${paidByName}, ${formatCurrency(expense.totalAmount, currency)}${effect ? `, ${effect.text}` : ''}`}
+            accessibilityState={{ expanded }}
+          />
         )}
         {expanded ? (
-          <View style={[styles.details, plain && { marginHorizontal: spacing.xl, paddingHorizontal: 0, paddingBottom: spacing.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border }]}>
+          <View style={styles.details}>
             <AppText style={styles.detailLine}>
               {[
                 expense.category ? getExpenseCategoryLabel(t, expense.category) : null,

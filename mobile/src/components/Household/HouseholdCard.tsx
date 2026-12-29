@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import { AppText } from '../AppText';
 import { Avatar } from '../ui/Avatar';
-import { useThemeColors, fonts, fontSizes, fontWeights, radii, spacing, DISPLAY_MAX_FONT_SCALE } from '../../theme';
+import { useThemeColors, fontSizes, fontWeights, radii, spacing, DISPLAY_MAX_FONT_SCALE } from '../../theme';
 import { useLanguage } from '../../context/LanguageContext';
 import { Household } from '../../api/householdsApi';
 
@@ -16,18 +16,18 @@ interface HouseholdCardProps {
   memberCount: (params: { count: number }) => string;
 }
 
-/** The household's "house number": its initial in signage numerals on a small enamel plaque. */
+/** The household's "house number": its initial on a small tinted plaque. */
 export const HouseholdPlaque: React.FC<{ name: string; size?: number }> = ({ name, size = 44 }) => {
   const colors = useThemeColors();
   const initial = (name.trim().match(/[\p{L}\p{N}]/u)?.[0] ?? '?').toUpperCase();
   return (
     <View
-      style={[styles.plaque, { width: size, height: size, backgroundColor: colors.enamel }]}
+      style={[styles.plaque, { width: size, height: size, backgroundColor: colors.tabActive }]}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
       <AppText
-        style={[styles.plaqueText, { color: colors.onEnamel, fontSize: Math.round(size * 0.56) }]}
+        style={[styles.plaqueText, { color: colors.primary, fontSize: Math.round(size * 0.45) }]}
         maxFontSizeMultiplier={DISPLAY_MAX_FONT_SCALE}
       >
         {initial}
@@ -100,12 +100,12 @@ const PLAQUE_COLUMN = spacing.md + 44 + spacing.sm;
 
 const styles = StyleSheet.create({
   plaque: {
-    borderRadius: radii.sm,
+    borderRadius: radii.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
   plaqueText: {
-    fontFamily: fonts.displayExtrabold,
+    fontWeight: fontWeights.bold,
     includeFontPadding: false,
   },
   row: {

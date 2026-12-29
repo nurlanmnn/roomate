@@ -1,8 +1,8 @@
 import React from 'react';
-import { View, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { AppText } from '../AppText';
 import { Ionicons } from '@expo/vector-icons';
-import { useThemeColors, fontSizes, fontWeights, spacing, radii, shadows, lineHeights } from '../../theme';
+import { useThemeColors, fontSizes, fontWeights, spacing, lineHeights } from '../../theme';
 import { PrimaryButton } from '../PrimaryButton';
 
 interface EmptyStateProps {
@@ -29,13 +29,6 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
       justifyContent: 'center',
       paddingVertical: spacing.xxxl,
       paddingHorizontal: spacing.xl,
-      backgroundColor: colors.surface,
-      borderRadius: radii.lg,
-      marginHorizontal: spacing.md,
-      marginVertical: spacing.lg,
-      borderWidth: 1,
-      borderColor: colors.borderLight,
-      ...(shadows.sm as object),
     },
     minimalContainer: {
       alignItems: 'center',
@@ -44,10 +37,10 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
       paddingHorizontal: spacing.xl,
     },
     iconContainer: {
-      width: 96,
-      height: 96,
-      borderRadius: 48,
-      backgroundColor: colors.primaryUltraSoft,
+      width: 72,
+      height: 72,
+      borderRadius: 36,
+      backgroundColor: colors.tint,
       alignItems: 'center',
       justifyContent: 'center',
       marginBottom: spacing.lg,
@@ -77,11 +70,11 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
       paddingHorizontal: spacing.md,
     },
     minimalMessage: {
-      fontSize: fontSizes.sm,
+      fontSize: 16,
       color: colors.textSecondary,
       textAlign: 'center',
-      lineHeight: lineHeights.sm,
-      paddingHorizontal: spacing.lg,
+      lineHeight: 22,
+      paddingHorizontal: spacing.xs,
     },
     actionContainer: {
       width: '100%',
@@ -93,7 +86,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   if (variant === 'minimal') {
     return (
       <View style={styles.minimalContainer}>
-        <Ionicons name={icon} size={48} color={colors.textTertiary} />
+        <Ionicons name={icon} size={36} color={colors.textTertiary} />
         <AppText style={styles.minimalTitle}>{title}</AppText>
         <AppText style={styles.minimalMessage}>{message}</AppText>
         {actionLabel && onAction && (
@@ -108,7 +101,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   return (
     <View style={styles.container}>
       <View style={styles.iconContainer}>
-        <Ionicons name={icon} size={56} color={colors.primary} />
+        <Ionicons name={icon} size={32} color={colors.primary} />
       </View>
       <AppText style={styles.title}>{title}</AppText>
       <AppText style={styles.message}>{message}</AppText>

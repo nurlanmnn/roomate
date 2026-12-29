@@ -2,11 +2,9 @@ import React from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { GroupRow } from '../ui/Group';
 
-/** A navigation row in Settings. Colour props are kept for older callers and ignored. */
+/** A navigation row in Settings. */
 interface SettingsRowProps {
   icon: keyof typeof Ionicons.glyphMap;
-  iconBackgroundColor: string;
-  iconColor: string;
   title: string;
   subtitle?: string;
   onPress: () => void;

@@ -12,8 +12,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { AppText } from '../AppText';
-import { useTheme } from '../../context/ThemeContext';
-import { useThemeColors, fontSizes, fontWeights, radii, spacing } from '../../theme';
+import { useThemeColors, fontSizes, fontWeights, spacing } from '../../theme';
 
 type SectionHeadingProps = {
   title: string;
@@ -49,27 +48,21 @@ type GroupProps = {
   style?: ViewStyle;
 };
 
-/** Inset grouped list container. Children are `GroupRow`s; separators are drawn between them. */
+/** A run of rows set straight on the ground, no box. Children are `GroupRow`s; separators are drawn between them. */
 export const Group: React.FC<GroupProps> = ({ children, style }) => {
   const colors = useThemeColors();
-  const { theme } = useTheme();
   const rows = React.Children.toArray(children).filter(Boolean);
 
   return (
     <View
       style={[
         styles.group,
-        {
-          backgroundColor: colors.surface,
-          borderColor: colors.borderLight,
-          borderWidth: theme === 'dark' ? StyleSheet.hairlineWidth : 0,
-        },
         style,
       ]}
     >
       {rows.map((row, index) => (
         <React.Fragment key={(row as React.ReactElement).key ?? index}>
-          {index > 0 ? <View style={[styles.separator, { backgroundColor: colors.borderLight }]} /> : null}
+          {index > 0 ? <View style={[styles.separator, { backgroundColor: colors.border }]} /> : null}
           {row}
         </React.Fragment>
       ))}
@@ -287,7 +280,6 @@ const styles = StyleSheet.create({
   fieldLabel: {
     width: FIELD_LABEL_WIDTH,
     fontSize: fontSizes.md,
-    fontWeight: fontWeights.semibold,
     paddingVertical: spacing.sm,
   },
   fieldInput: {
@@ -306,7 +298,7 @@ const styles = StyleSheet.create({
   footer: {
     fontSize: fontSizes.sm - 1,
     lineHeight: 18,
-    paddingHorizontal: spacing.xl + spacing.xs,
+    paddingHorizontal: spacing.xl,
     paddingTop: spacing.xs,
   },
   disabled: {
@@ -316,7 +308,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-end',
     justifyContent: 'space-between',
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.xl,
     paddingTop: spacing.xl,
     paddingBottom: spacing.sm,
     gap: spacing.sm,
@@ -339,13 +331,12 @@ const styles = StyleSheet.create({
     fontWeight: fontWeights.medium,
   },
   group: {
-    marginHorizontal: spacing.md,
-    borderRadius: radii.lg,
-    overflow: 'hidden',
+    // Row padding (16) brings the text to the 24pt screen edge.
+    marginHorizontal: spacing.xs,
   },
   separator: {
     height: StyleSheet.hairlineWidth,
-    marginLeft: spacing.md,
+    marginHorizontal: spacing.md,
   },
   row: {
     flexDirection: 'row',
@@ -365,8 +356,8 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   rowTitle: {
-    fontSize: fontSizes.md,
-    fontWeight: fontWeights.semibold,
+    fontSize: 17,
+    lineHeight: 22,
   },
   rowSubtitle: {
     fontSize: fontSizes.sm - 1,

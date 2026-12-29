@@ -23,9 +23,9 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { LoadFailed } from '../../components/ui/LoadFailed';
 import { Group, SectionHeading } from '../../components/ui/Group';
 import { Ionicons } from '@expo/vector-icons';
-import { useThemeColors, fontSizes, fontWeights, spacing } from '../../theme';
+import { useThemeColors, fontWeights, spacing } from '../../theme';
 import { format, startOfWeek } from 'date-fns';
-import { getDateFnsLocale } from '../../utils/dateLocales';
+import { getDateFnsLocale, shortDatePattern } from '../../utils/dateLocales';
 import { getChorePeriodStart, getUpcomingAssignees, toServerDay } from '../../utils/choreSchedule';
 
 export const ChoreRotationScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
@@ -185,7 +185,7 @@ export const ChoreRotationScreen: React.FC<{ navigation: any }> = ({ navigation 
         keyboardDismissMode="on-drag"
         refreshControl={<RefreshControl refreshing={loading} onRefresh={loadChores} tintColor={colors.primary} />}
       >
-        <SectionHeading title={`${t('chores.thisWeek')} · ${format(weekStart, 'MMM d', { locale: dateFnsLocale })}`} />
+        <SectionHeading title={`${t('chores.thisWeek')} · ${format(weekStart, shortDatePattern(dateFnsLocale), { locale: dateFnsLocale })}`} />
 
         {loading && chores.length === 0 ? (
           <View style={{ paddingVertical: spacing.xxl, alignItems: 'center' }}>
@@ -208,45 +208,49 @@ export const ChoreRotationScreen: React.FC<{ navigation: any }> = ({ navigation 
               {chores.map((chore) => {
                 const upcoming = getUpcomingAssignees(chore, new Date(), 3, dateFnsLocale);
                 return (
-                  <Group key={chore._id} style={styles.choreCard}>
-                    <ChoreRotationRow
-                      chore={chore}
-                      user={user}
-                      referenceDate={new Date()}
-                      onToggleComplete={handleToggleChoreComplete}
-                      onGiveTo={handleGiveToChore}
-                      dateFnsLocale={dateFnsLocale}
-                      t={t}
-                      colors={colors}
-                      showPeriodRange
-                      showFrequency
-                      variant="compact"
-                      isLast
-                    />
-                    {upcoming.length > 0 && (
-                      <AppText style={styles.upcomingText}>
-                        {t('chores.upcoming', { list: upcoming.map((u) => u.label).join(', ') })}
-                      </AppText>
-                    )}
-                    <View style={styles.choreActions}>
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={`${t('common.edit')}: ${chore.name}`}
-                        onPress={() => navigation.navigate('CreateChore', { editingChore: chore })}
-                        style={({ pressed }) => [styles.choreAction, pressed && { opacity: 0.6 }]}
-                      >
-                        <Ionicons name="pencil-outline" size={18} color={colors.primary} />
-                        <AppText style={[styles.choreActionText, { color: colors.primary }]}>{t('common.edit')}</AppText>
-                      </Pressable>
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={`${t('common.delete')}: ${chore.name}`}
-                        onPress={() => handleDeleteChore(chore)}
-                        style={({ pressed }) => [styles.choreAction, pressed && { opacity: 0.6 }]}
-                      >
-                        <Ionicons name="trash-outline" size={18} color={colors.danger} />
-                        <AppText style={[styles.choreActionText, { color: colors.danger }]}>{t('common.delete')}</AppText>
-                      </Pressable>
+                  <Group key={chore._id} style={styles.choreGroup}>
+                    <View>
+                      <ChoreRotationRow
+                        style={{ paddingHorizontal: spacing.md }}
+                        chore={chore}
+                        user={user}
+                        referenceDate={new Date()}
+                        onToggleComplete={handleToggleChoreComplete}
+                        onGiveTo={handleGiveToChore}
+                        dateFnsLocale={dateFnsLocale}
+                        t={t}
+                        colors={colors}
+                        showPeriodRange
+                        showFrequency
+                        variant="compact"
+                        isLast
+                      />
+                      {upcoming.length > 0 && (
+                        <AppText style={styles.upcomingText}>
+                          {t('chores.upcoming', { list: upcoming.map((u) => u.label).join(', ') })}
+                        </AppText>
+                      )}
+                      <View style={styles.choreActions}>
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={`${t('common.edit')}: ${chore.name}`}
+                          onPress={() => navigation.navigate('CreateChore', { editingChore: chore })}
+                          style={({ pressed }) => [styles.choreAction, pressed && { opacity: 0.6 }]}
+                        >
+                          <Ionicons name="pencil-outline" size={18} color={colors.primary} />
+                          <AppText style={[styles.choreActionText, { color: colors.primary }]}>{t('common.edit')}</AppText>
+                        </Pressable>
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={`${t('common.delete')}: ${chore.name}`}
+                          onPress={() => handleDeleteChore(chore)}
+                          style={({ pressed }) => [styles.choreAction, pressed && { opacity: 0.6 }]}
+                        >
+                          <Ionicons name="trash-outline" size={18} color={colors.danger} />
+                          <AppText style={[styles.choreActionText, { color: colors.danger }]}>{t('common.delete')}</AppText>
+                        </Pressable>
+                      </View>
+                      <View style={styles.choreSeparator} />
                     </View>
                   </Group>
                 );
@@ -267,7 +271,7 @@ export const ChoreRotationScreen: React.FC<{ navigation: any }> = ({ navigation 
 };
 
 const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
+  container: { flex: 1, backgroundColor: colors.canvas },
   choreActions: {
     flexDirection: 'row',
     justifyContent: 'flex-end',
@@ -280,9 +284,9 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
     alignItems: 'center',
     gap: spacing.xxs,
     minHeight: 44,
-    paddingHorizontal: spacing.xs,
+    minWidth: 44,
   },
-  choreActionText: { fontSize: fontSizes.md - 1, fontWeight: fontWeights.semibold },
+  choreActionText: { flexShrink: 1, fontSize: 15, fontWeight: fontWeights.semibold },
   scrollView: { flex: 1 },
   emptyContainer: {
     flex: 1,
@@ -290,14 +294,15 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
     alignItems: 'center',
     padding: spacing.xxl
   },
-  emptyText: { fontSize: fontSizes.md, color: colors.textSecondary },
+  emptyText: { fontSize: 17, color: colors.textSecondary },
   choreList: { paddingTop: spacing.xs },
-  choreCard: { marginBottom: spacing.md },
+  choreGroup: { marginBottom: spacing.md },
+  choreSeparator: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border, marginHorizontal: spacing.md },
   upcomingText: {
-    fontSize: fontSizes.sm,
+    fontSize: 14,
     color: colors.textSecondary,
     paddingHorizontal: spacing.md,
     paddingTop: spacing.sm,
   },
-  addButtonWrap: { paddingHorizontal: spacing.md, paddingTop: spacing.md },
+  addButtonWrap: { paddingHorizontal: spacing.xl, paddingTop: spacing.md },
 });

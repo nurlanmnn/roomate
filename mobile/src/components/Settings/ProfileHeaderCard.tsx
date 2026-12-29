@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { AppText } from '../AppText';
 import { Avatar } from '../ui/Avatar';
 import { Group, GroupRow } from '../ui/Group';
-import { useThemeColors, fontSizes, spacing } from '../../theme';
+import { useThemeColors, spacing } from '../../theme';
 
 interface ProfileHeaderCardProps {
   name?: string;
@@ -14,7 +14,7 @@ interface ProfileHeaderCardProps {
   editHint: string;
 }
 
-/** Plain profile entry in the same inset group system as the settings below it. */
+/** Profile entry on the screen ground. */
 export const ProfileHeaderCard: React.FC<ProfileHeaderCardProps> = ({
   name,
   email,
@@ -48,8 +48,8 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
   },
   hint: {
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.xl,
     paddingTop: spacing.xs,
-    fontSize: fontSizes.sm,
+    fontSize: 14,
   },
 });

@@ -26,7 +26,6 @@ import { Avatar } from '../../components/ui/Avatar';
 import { ListRow } from '../../components/ui/ListRow';
 import { PressableScale } from '../../components/ui/PressableScale';
 import { PrimaryButton } from '../../components/PrimaryButton';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { formatCurrency } from '../../utils/formatCurrency';
 import { Group, SectionHeading } from '../../components/ui/Group';
@@ -38,7 +37,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { useHousehold } from '../../context/HouseholdContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { fontSizes, fontWeights, radii, spacing, TAB_BAR_HEIGHT, useThemeColors } from '../../theme';
+import { fontSizes, fontWeights, spacing, TAB_BAR_HEIGHT, useThemeColors } from '../../theme';
 import { fetchExpensesFullSnapshot } from '../../utils/balanceHistoryDataCache';
 import { getDateFnsLocale, toBcp47Locale } from '../../utils/dateLocales';
 import {
@@ -51,7 +50,7 @@ import {
 import { useHouseholdCurrency } from '../../utils/useHouseholdCurrency';
 
 /** Smaller first page = faster initial load; more “load more” as you scroll. */
-const EXPENSES_PAGE_SIZE = 5;
+const EXPENSES_PAGE_SIZE = 30;
 
 type ExpenseListRow =
   | { kind: 'groupHeader'; title: string; }
@@ -89,7 +88,6 @@ const screen = StyleSheet.create({
   monthTotal: { flexDirection: 'row', alignItems: 'center', gap: spacing.xxs },
   note: { fontSize: 15 },
   share: { textAlign: 'right', paddingHorizontal: spacing.xl },
-  fade: { position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 5 },
   statusBar: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10 },
 });
 
@@ -138,7 +136,7 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
           flexDirection: 'row',
           alignItems: 'flex-start',
           gap: spacing.sm,
-          padding: spacing.md,
+          paddingVertical: spacing.md,
         },
         hintText: {
           flex: 1,
@@ -148,21 +146,15 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
         },
         groupTitle: {
           fontSize: fontSizes.sm,
-          fontWeight: fontWeights.bold,
+          fontWeight: fontWeights.semibold,
           color: colors.textSecondary,
-          marginBottom: spacing.sm,
           marginTop: spacing.md,
         },
         groupHeaderContainer: {
-          paddingHorizontal: spacing.md,
-        },
-        listItemContainer: {
-          marginHorizontal: spacing.md,
-          backgroundColor: colors.surface,
-          overflow: 'hidden',
+          paddingHorizontal: spacing.xl,
         },
         expenseListPad: {
-          paddingHorizontal: spacing.md,
+          paddingHorizontal: spacing.xl,
           gap: 0,
         },
         listFooter: {
@@ -687,7 +679,7 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
   const currentUserId = user?._id;
 
   const renderItem: ListRenderItem<ExpenseListRow> = useCallback(
-    ({ item, index }) => {
+    ({ item }) => {
       if (item.kind === 'groupHeader') {
         if (!details) {
           return <AppText accessibilityRole="header" style={[screen.section, screen.month, { color: colors.text }]}>{item.title}</AppText>;
@@ -707,40 +699,20 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
         !!currentUserId &&
         ((creatorId && creatorId === currentUserId) ||
           (!creatorId && (expense as any).paidBy?._id === currentUserId));
-      if (!details) {
-        return (
-          <ExpenseCard
-            plain
-            expense={expense}
-            onDelete={handleDeleteExpense}
-            onQuickSettle={handleQuickSettle}
-            canDelete={canEdit}
-            canEdit={canEdit}
-            onEdit={handleEditExpense}
-          />
-        );
-      }
       return (
-        <View style={[
-          styles.listItemContainer,
-          (index === 0 || listRows[index - 1]?.kind === 'groupHeader') && { borderTopLeftRadius: radii.lg, borderTopRightRadius: radii.lg },
-          (index === listRows.length - 1 || listRows[index + 1]?.kind === 'groupHeader') && { borderBottomLeftRadius: radii.lg, borderBottomRightRadius: radii.lg },
-        ]}>
-          <ExpenseCard
-            expense={expense}
-            onDelete={handleDeleteExpense}
-            onQuickSettle={handleQuickSettle}
-            canDelete={canEdit}
-            canEdit={canEdit}
-            onEdit={handleEditExpense}
-          />
-          {listRows[index + 1]?.kind === 'expense' && <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.borderLight, marginLeft: spacing.md }} />}
-        </View>
+        <ExpenseCard
+          plain={!details}
+          expense={expense}
+          onDelete={handleDeleteExpense}
+          onQuickSettle={handleQuickSettle}
+          canDelete={canEdit}
+          canEdit={canEdit}
+          onEdit={handleEditExpense}
+        />
       );
     },
     [
       currentUserId,
-      listRows,
       colors,
       details,
       handleDeleteExpense,
@@ -748,7 +720,6 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
       handleEditExpense,
       styles.groupTitle,
       styles.groupHeaderContainer,
-      styles.listItemContainer,
     ]
   );
 
@@ -773,7 +744,6 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
     needsFullExpenseList && filteredAndSortedExpenses.length > displayedFilteredExpenses.length;
   const insights = (
     <>
-      <SectionHeading title={t('home.spendingInsights')} />
       {moneySummary ? (
         <SpendingChart
           byCategory={moneySummary.categoryTotals[insightRange]}
@@ -814,7 +784,7 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
                 leading={<Avatar name={name} uri={getUserAvatar(otherId)} size={40} />}
                 title={t(owedToMe ? 'home.owesYouPerson' : 'home.youOwePerson', { name })}
                 subtitle={since}
-                trailing={<Amount value={b.amount} currency={currency} size={17} weight="semibold" color={owedToMe ? colors.owed : colors.owe} plain fit style={{ maxWidth: '45%' }} />}
+                trailing={<Amount value={b.amount} currency={currency} size={17} weight="semibold" color={owedToMe ? colors.owed : colors.owe} fit style={{ maxWidth: '45%' }} />}
                 separator={i < mine.length - 1 || settledMembers.length > 0}
               />
             );
@@ -861,7 +831,7 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
     <>
       {insights}
       {showCategoryHint && (
-        <View style={{ paddingHorizontal: spacing.md, marginTop: spacing.md }}>
+        <View style={{ paddingHorizontal: spacing.xl, marginTop: spacing.md }}>
           <Group style={{ marginHorizontal: 0 }}>
             <View style={styles.hintCardInner}>
               <Ionicons name="information-circle-outline" size={22} color={colors.primary} />
@@ -873,7 +843,7 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
 
       <SectionHeading title={t('expenses.sectionList')} />
 
-      <View style={{ marginHorizontal: spacing.md, marginBottom: spacing.sm }}>
+      <View style={{ marginHorizontal: spacing.xl, marginBottom: spacing.sm }}>
         <ExpenseFilters
           filters={filters}
           onFiltersChange={setFilters}
@@ -913,15 +883,6 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
 
   return (
     <SanctuaryScreenShell edges={[]} innerStyle={styles.container}>
-        {/* Rows fade out before they reach the floating tab bar. */}
-        {details ? null : (
-          <LinearGradient
-            pointerEvents="none"
-            colors={[`${colors.canvas}00`, colors.canvas]}
-            locations={[0, 0.55]}
-            style={[screen.fade, { height: TAB_BAR_HEIGHT + 24 }]}
-          />
-        )}
         {/* Keeps the clock legible while the list scrolls under it. */}
         {details ? null : <View pointerEvents="none" style={[screen.statusBar, { height: insets.top, backgroundColor: colors.canvas }]} />}
         <FlatList

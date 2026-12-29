@@ -16,7 +16,6 @@ import { FormTextInput } from '../FormTextInput';
 import { PrimaryButton } from '../PrimaryButton';
 import { Ionicons } from '@expo/vector-icons';
 import { useThemeColors, fontSizes, fontWeights, spacing, radii } from '../../theme';
-import { Group } from '../ui/Group';
 import { HouseholdMember } from '../../api/householdsApi';
 import { UnitPickerModal } from './UnitPickerModal';
 
@@ -111,12 +110,12 @@ export const AddItemSheet: React.FC<AddItemSheetProps> = (props) => {
       backgroundColor: colors.shadowStrong,
     },
     sheet: {
-      backgroundColor: colors.background,
+      backgroundColor: colors.canvas,
       borderTopLeftRadius: radii.xl,
       borderTopRightRadius: radii.xl,
       maxHeight: '88%',
       paddingBottom: insets.bottom + spacing.lg,
-      paddingHorizontal: spacing.md,
+      paddingHorizontal: spacing.xl,
     },
     handle: {
       width: 36,
@@ -143,7 +142,7 @@ export const AddItemSheet: React.FC<AddItemSheetProps> = (props) => {
       width: 44,
       height: 44,
       borderRadius: radii.pill,
-      backgroundColor: colors.background,
+      backgroundColor: colors.canvas,
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -167,8 +166,6 @@ export const AddItemSheet: React.FC<AddItemSheetProps> = (props) => {
     },
     segmentRow: {
       flexDirection: 'row',
-      borderRadius: radii.lg,
-      backgroundColor: colors.background,
       padding: spacing.xxs,
     },
     segmentOption: {
@@ -180,10 +177,9 @@ export const AddItemSheet: React.FC<AddItemSheetProps> = (props) => {
       paddingVertical: spacing.sm,
       alignItems: 'center',
       justifyContent: 'center',
-      borderRadius: radii.md,
     },
     segmentOptionActive: {
-      backgroundColor: colors.surface,
+      backgroundColor: colors.tint,
     },
     segmentText: {
       textAlign: 'center',
@@ -204,21 +200,16 @@ export const AddItemSheet: React.FC<AddItemSheetProps> = (props) => {
       marginBottom: spacing.sm,
     },
     ownerChip: {
-      minHeight: 56,
+      minHeight: 60,
       flexDirection: 'row',
       alignItems: 'center',
       gap: spacing.xs,
       paddingVertical: spacing.sm,
-      paddingHorizontal: spacing.md,
-      backgroundColor: colors.surface,
-    },
-    ownerChipSelected: {
-      borderColor: colors.primary,
-      backgroundColor: colors.primaryUltraSoft,
+      paddingHorizontal: 0,
     },
     ownerChipText: {
       flex: 1,
-      fontSize: fontSizes.md,
+      fontSize: 17,
       color: colors.text,
     },
     ownerChipTextSelected: {
@@ -233,15 +224,13 @@ export const AddItemSheet: React.FC<AddItemSheetProps> = (props) => {
       justifyContent: 'space-between',
       marginTop: spacing.sm,
       paddingVertical: spacing.sm,
-      paddingHorizontal: spacing.md,
-      borderRadius: radii.md,
-      backgroundColor: colors.background,
-      borderWidth: 1,
-      borderColor: colors.borderLight,
+      paddingHorizontal: 0,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: colors.border,
     },
     unitRowText: {
       flex: 1,
-      fontSize: fontSizes.md,
+      fontSize: 17,
       color: colors.text,
     },
     buttonRow: {
@@ -348,13 +337,13 @@ export const AddItemSheet: React.FC<AddItemSheetProps> = (props) => {
               {!isShared && members.length > 0 && (
                 <View>
                   <AppText style={styles.ownerLabel}>{selectPersonLabel ?? assignedToLabel}</AppText>
-                  <Group style={{ marginHorizontal: 0 }}>
+                  <View>
                     {members.map((m) => (
                       <TouchableOpacity
                         accessibilityRole="radio"
                         accessibilityState={{ checked: ownerId === m._id }}
                         key={m._id}
-                        style={[styles.ownerChip, ownerId === m._id && styles.ownerChipSelected]}
+                        style={[styles.ownerChip]}
                         onPress={() => onOwnerSelect(m._id)}
                         activeOpacity={0.7}
                       >
@@ -364,7 +353,7 @@ export const AddItemSheet: React.FC<AddItemSheetProps> = (props) => {
                         {ownerId === m._id ? <Ionicons name="checkmark-outline" size={22} color={colors.primary} /> : null}
                       </TouchableOpacity>
                     ))}
-                  </Group>
+                  </View>
                 </View>
               )}
             </ScrollView>

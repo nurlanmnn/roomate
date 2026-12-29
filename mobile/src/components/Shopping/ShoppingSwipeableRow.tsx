@@ -159,13 +159,13 @@ export const ShoppingSwipeableRow: React.FC<ShoppingSwipeableRowProps> = ({
             style={[
               styles.actionLeft,
               {
-                backgroundColor: colors.dangerSoft,
+                backgroundColor: colors.tint,
                 opacity: leftOpacity,
               },
             ]}
           >
-            <Ionicons name="trash-outline" size={22} color={colors.danger} />
-            <AppText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.4} style={[styles.label, { color: colors.danger }]}>{t('common.delete')}</AppText>
+            <Ionicons name="trash-outline" size={22} color={colors.textSecondary} />
+            <AppText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.4} style={[styles.label, { color: colors.textSecondary }]}>{t('common.delete')}</AppText>
           </Animated.View>
         )}
         {onSwipeRight && (
@@ -173,7 +173,7 @@ export const ShoppingSwipeableRow: React.FC<ShoppingSwipeableRowProps> = ({
             style={[
               styles.actionRight,
               {
-                backgroundColor: colors.primaryUltraSoft,
+                backgroundColor: colors.tint,
                 opacity: rightOpacity,
               },
             ]}

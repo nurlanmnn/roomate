@@ -2,7 +2,7 @@ import React from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { AppText } from '../AppText';
 import { cleanAmountInput } from '../../utils/money';
-import { useThemeColors, fonts, fontSizes, spacing, DISPLAY_MAX_FONT_SCALE } from '../../theme';
+import { useThemeColors, fontSizes, fontWeights, spacing, DISPLAY_MAX_FONT_SCALE } from '../../theme';
 
 type AmountFieldProps = {
   value: string;
@@ -11,9 +11,12 @@ type AmountFieldProps = {
   currency: string;
   /** Currency sign set beside the figure, e.g. €. */
   symbol: string;
-  /** Spoken label, e.g. "Total amount". Shown as the caption above the figure. */
+  /** Spoken label, e.g. "Total amount". */
   label: string;
   autoFocus?: boolean;
+  hideCaption?: boolean;
+  /** Replaces the currency line with a share summary. */
+  supportingText?: string;
   /** Extra context after the currency code, e.g. the household name. */
   meta?: string;
   /** Owe / owed tint for a payment figure; neutral by default. */
@@ -24,8 +27,8 @@ type AmountFieldProps = {
 const sizeFor = (length: number) => (length <= 6 ? 64 : length <= 8 ? 52 : length <= 10 ? 42 : 34);
 
 /**
- * The money figure of an entry form: a centred signage-numeral input with the currency sign
- * beside it, the same voice as the key figure on the Home plaque. The whole block is the
+ * The money figure of an entry form: a centred input with the currency sign beside it,
+ * the same voice as the balance on Home. The whole block is the
  * tap target, so the keypad opens wherever the figure is touched.
  */
 export const AmountField: React.FC<AmountFieldProps> = ({
@@ -35,6 +38,8 @@ export const AmountField: React.FC<AmountFieldProps> = ({
   symbol,
   label,
   autoFocus,
+  hideCaption = false,
+  supportingText,
   meta,
   tone = 'neutral',
 }) => {
@@ -43,6 +48,8 @@ export const AmountField: React.FC<AmountFieldProps> = ({
   const size = sizeFor(Math.max(value.length, 4));
   const figureColor = tone === 'owe' ? colors.owe : tone === 'owed' ? colors.owed : colors.text;
   const empty = value.length === 0;
+  // iOS doesn't grow a TextInput reliably as digits are typed, so a hidden copy sets its width.
+  const [textWidth, setTextWidth] = React.useState(0);
 
   return (
     <Pressable
@@ -50,7 +57,7 @@ export const AmountField: React.FC<AmountFieldProps> = ({
       accessible={false}
       style={styles.block}
     >
-      <AppText style={[styles.caption, { color: colors.textSecondary }]}>{label}</AppText>
+      {!hideCaption ? <AppText style={[styles.caption, { color: colors.textSecondary }]}>{label}</AppText> : null}
       <View style={styles.figureRow}>
         <AppText
           style={[
@@ -73,10 +80,20 @@ export const AmountField: React.FC<AmountFieldProps> = ({
           autoFocus={autoFocus}
           accessibilityLabel={`${label} (${currency})`}
           maxFontSizeMultiplier={DISPLAY_MAX_FONT_SCALE}
-          style={[styles.input, { color: figureColor, fontSize: size, lineHeight: Math.round(size * 1.04) }]}
+          style={[styles.input, { color: figureColor, fontSize: size, width: textWidth ? textWidth + 12 : undefined }]}
         />
+        <View style={styles.measure} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <AppText
+            numberOfLines={1}
+            maxFontSizeMultiplier={DISPLAY_MAX_FONT_SCALE}
+            onLayout={(e) => setTextWidth(Math.ceil(e.nativeEvent.layout.width))}
+            style={[styles.input, styles.measureText, { fontSize: size }]}
+          >
+            {value || '0'}
+          </AppText>
+        </View>
       </View>
-      <AppText style={[styles.code, { color: colors.textSecondary }]}>{meta ? `${currency} · ${meta}` : currency}</AppText>
+      <AppText style={[styles.code, { color: colors.textSecondary }]}>{supportingText ?? (meta ? `${currency} · ${meta}` : currency)}</AppText>
     </Pressable>
   );
 };
@@ -84,7 +101,7 @@ export const AmountField: React.FC<AmountFieldProps> = ({
 const styles = StyleSheet.create({
   block: {
     alignItems: 'center',
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.xl,
     paddingTop: spacing.lg,
     paddingBottom: spacing.md,
   },
@@ -100,18 +117,22 @@ const styles = StyleSheet.create({
     marginTop: spacing.xxs,
   },
   symbol: {
-    fontFamily: fonts.displaySemibold,
+    fontWeight: fontWeights.semibold,
   },
   input: {
-    fontFamily: fonts.displayExtrabold,
+    fontWeight: fontWeights.bold,
+    letterSpacing: -1.5,
     fontVariant: ['tabular-nums'],
     textAlign: 'center',
     minWidth: 48,
+    minHeight: 44,
     maxWidth: '90%',
     paddingVertical: 0,
   },
+  measure: { position: 'absolute', left: 0, top: 0, width: 2000, alignItems: 'flex-start', opacity: 0 },
+  measureText: { minWidth: 0, maxWidth: undefined },
   code: {
-    fontSize: fontSizes.xs,
-    letterSpacing: 0.4,
+    fontSize: 14,
+    textAlign: 'center',
   },
 });

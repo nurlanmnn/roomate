@@ -12,8 +12,8 @@ type FormTextInputProps = Omit<TextInputProps, 'style' | 'onChangeText' | 'value
   error?: string;
   helperText?: string;
   /**
-   * boxed: a standalone field on the porcelain ground (auth, sheets, modals).
-   * inset: a row inside a `Group`; the group's white fill is the field, so it carries no border of its own.
+   * boxed: a standalone tinted field (auth, sheets, modals).
+   * inset: a row inside a `Group`; the row's hairline is its only frame.
    */
   variant?: 'boxed' | 'inset';
   /** Merged with the outer container (e.g. marginBottom: 0 for the last boxed field). */
@@ -22,7 +22,7 @@ type FormTextInputProps = Omit<TextInputProps, 'style' | 'onChangeText' | 'value
 
 /**
  * Labelled text field. The label sits above the value so long German and Turkish labels wrap
- * instead of truncating. Focus turns the frame (boxed) or the label (inset) cobalt; an error adds
+ * instead of truncating. Focus turns the frame (boxed) or the label (inset) the accent colour; an error adds
  * an icon and a message so it never relies on colour alone. Secure fields get a show/hide toggle.
  */
 export const FormTextInput = React.forwardRef<TextInput, FormTextInputProps>(function FormTextInput(
@@ -65,7 +65,7 @@ export const FormTextInput = React.forwardRef<TextInput, FormTextInputProps>(fun
     <View
       style={[
         inset ? styles.insetFrame : styles.boxFrame,
-        !inset && { backgroundColor: colors.surface, borderColor: frameColor },
+        !inset && { backgroundColor: colors.tint, borderColor: hasError || focused ? frameColor : colors.tint },
         !editable && styles.readOnly,
       ]}
     >
@@ -157,7 +157,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     minHeight: 52,
     borderWidth: 1.5,
-    borderRadius: radii.md,
+    borderRadius: radii.lg,
   },
   insetFrame: {
     flexDirection: 'row',

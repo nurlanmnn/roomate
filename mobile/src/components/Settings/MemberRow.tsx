@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { AppText } from '../AppText';
 import { Avatar } from '../ui/Avatar';
 import { useLanguage } from '../../context/LanguageContext';
-import { useThemeColors, fontSizes, fontWeights, spacing } from '../../theme';
+import { useThemeColors, fontWeights, spacing } from '../../theme';
 
 interface MemberRowProps {
   name: string;
@@ -76,14 +76,14 @@ const styles = StyleSheet.create({
     gap: spacing.xxs,
   },
   name: {
-    fontSize: fontSizes.md,
+    fontSize: 17,
     fontWeight: fontWeights.semibold,
   },
   email: {
-    fontSize: fontSizes.sm - 1,
+    fontSize: 14,
   },
   role: {
-    fontSize: fontSizes.sm,
+    fontSize: 15,
     flexShrink: 1,
   },
   remove: {

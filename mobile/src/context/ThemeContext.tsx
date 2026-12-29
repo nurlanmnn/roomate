@@ -1,54 +1,49 @@
-import React, { createContext, useContext, useState, useEffect, useMemo, useCallback, useRef, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, useMemo, useCallback, ReactNode } from 'react';
+import { Appearance, useColorScheme } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 
 type Theme = 'light' | 'dark';
+/** `system` follows the phone; the other two are the person's own choice. */
+export type ThemePreference = 'system' | Theme;
 
 interface ThemeContextType {
   theme: Theme;
-  setTheme: (theme: Theme) => void;
-  toggleTheme: () => void;
+  preference: ThemePreference;
+  setPreference: (preference: ThemePreference) => void;
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 const THEME_STORAGE_KEY = 'theme_mode';
+const STORE_OPTIONS = { keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK };
 
 export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [theme, setThemeState] = useState<Theme>('light');
-  const themeRef = useRef(theme);
+  const system = useColorScheme();
+  const [preference, setPreferenceState] = useState<ThemePreference>('system');
+  const theme: Theme = preference === 'system' ? (system === 'dark' ? 'dark' : 'light') : preference;
 
   useEffect(() => {
-    // Load saved theme preference
-    const loadTheme = async () => {
-      try {
-        const savedTheme = await SecureStore.getItemAsync(THEME_STORAGE_KEY, { keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK });
-        if (savedTheme === 'light' || savedTheme === 'dark') {
-          themeRef.current = savedTheme;
-          setThemeState(savedTheme);
-        }
-      } catch (error) {
-        if (__DEV__) console.error('Failed to load theme preference:', error);
-      }
-    };
-    loadTheme();
+    SecureStore.getItemAsync(THEME_STORAGE_KEY, STORE_OPTIONS)
+      .then((saved) => { if (saved === 'light' || saved === 'dark') setPreferenceState(saved); })
+      .catch((error) => { if (__DEV__) console.error('Failed to load theme preference:', error); });
   }, []);
 
-  const setTheme = useCallback(async (nextTheme: Theme) => {
-    themeRef.current = nextTheme;
-    setThemeState(nextTheme);
+  // Keyboards, alerts and date pickers take the same appearance as the app.
+  useEffect(() => {
+    Appearance.setColorScheme(preference === 'system' ? null : preference);
+  }, [preference]);
+
+  const setPreference = useCallback(async (next: ThemePreference) => {
+    setPreferenceState(next);
     try {
-      await SecureStore.setItemAsync(THEME_STORAGE_KEY, nextTheme, { keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK });
+      if (next === 'system') await SecureStore.deleteItemAsync(THEME_STORAGE_KEY, STORE_OPTIONS);
+      else await SecureStore.setItemAsync(THEME_STORAGE_KEY, next, STORE_OPTIONS);
     } catch (error) {
       if (__DEV__) console.error('Failed to save theme preference:', error);
     }
   }, []);
 
-  const toggleTheme = useCallback(() => {
-    const nextTheme: Theme = themeRef.current === 'light' ? 'dark' : 'light';
-    setTheme(nextTheme);
-  }, [setTheme]);
-
-  const value = useMemo(() => ({ theme, setTheme, toggleTheme }), [theme, setTheme, toggleTheme]);
+  const value = useMemo(() => ({ theme, preference, setPreference }), [theme, preference, setPreference]);
   return (
     <ThemeContext.Provider value={value}>
       {children}

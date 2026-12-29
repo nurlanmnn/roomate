@@ -16,7 +16,7 @@ import { AppText } from '../AppText';
 import { FormTextInput } from '../FormTextInput';
 import { PrimaryButton } from '../PrimaryButton';
 import { Ionicons } from '@expo/vector-icons';
-import { useThemeColors, fontSizes, fontWeights, spacing, radii } from '../../theme';
+import { useThemeColors, fontWeights, spacing, radii } from '../../theme';
 
 interface AddListSheetProps {
   visible: boolean;
@@ -54,12 +54,12 @@ export const AddListSheet: React.FC<AddListSheetProps> = ({
       backgroundColor: colors.shadowStrong,
     },
     sheet: {
-      backgroundColor: colors.background,
+      backgroundColor: colors.canvas,
       borderTopLeftRadius: radii.xl,
       borderTopRightRadius: radii.xl,
       paddingTop: spacing.md,
       paddingBottom: insets.bottom + spacing.lg,
-      paddingHorizontal: spacing.md,
+      paddingHorizontal: spacing.xl,
       maxHeight: '90%',
     },
     handle: {
@@ -86,7 +86,7 @@ export const AddListSheet: React.FC<AddListSheetProps> = ({
       width: 44,
       height: 44,
       borderRadius: radii.pill,
-      backgroundColor: colors.background,
+      backgroundColor: colors.canvas,
       alignItems: 'center',
       justifyContent: 'center',
     },

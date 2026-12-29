@@ -21,7 +21,7 @@ import { ChoreRotation } from '../../api/choresApi';
 import { FormTextInput } from '../../components/FormTextInput';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { Group, GroupRow } from '../../components/ui/Group';
-import { useThemeColors, useTheme, fontSizes, fontWeights, radii, spacing } from '../../theme';
+import { useThemeColors, useTheme, fontWeights, radii, spacing } from '../../theme';
 import { Ionicons } from '@expo/vector-icons';
 import { useLanguage } from '../../context/LanguageContext';
 import { invalidateCache, updateCached } from '../../utils/queryCache';
@@ -328,7 +328,7 @@ export const CreateEventScreen: React.FC<{ navigation: any; route: any }> = ({ n
 
             {activeSheet === 'type' ? (
               <ScrollView contentContainerStyle={styles.typeList}>
-                <Group style={{ marginHorizontal: 0 }}>
+                <Group>
                   {EVENT_TYPES.map((eventType) => {
                     const selected = type === eventType.id;
                     return (
@@ -336,17 +336,17 @@ export const CreateEventScreen: React.FC<{ navigation: any; route: any }> = ({ n
                         accessibilityRole="radio"
                         accessibilityState={{ checked: selected }}
                         key={eventType.id}
-                        style={[styles.typeRow, selected && styles.typeRowActive]}
+                        style={styles.typeRow}
                         onPress={() => {
                           setType(eventType.id);
                           setActiveSheet(null);
                         }}
                       >
-                        <View style={[styles.typeIcon, selected && styles.typeIconActive]}>
+                        <View style={styles.typeIcon}>
                           <Ionicons
                             name={eventType.icon as any}
                             size={20}
-                            color={selected ? colors.primary : colors.textSecondary}
+                            color={colors.textSecondary}
                           />
                         </View>
                         <AppText style={[styles.typeText, selected && styles.typeTextActive]}>
@@ -364,7 +364,7 @@ export const CreateEventScreen: React.FC<{ navigation: any; route: any }> = ({ n
               <View style={styles.pickerBody}>
                 <View style={styles.segment}>
                   <TouchableOpacity
-                    style={[styles.segmentOption, pickerPart === 'date' && styles.segmentOptionActive]}
+                    style={styles.segmentOption}
                     accessibilityRole="tab"
                     accessibilityState={{ selected: pickerPart === 'date' }}
                     onPress={() => setPickerPart('date')}
@@ -372,9 +372,10 @@ export const CreateEventScreen: React.FC<{ navigation: any; route: any }> = ({ n
                     <AppText style={[styles.segmentText, pickerPart === 'date' && styles.segmentTextActive]}>
                       {t('events.date')}
                     </AppText>
+                    {pickerPart === 'date' ? <Ionicons name="checkmark" size={18} color={colors.primary} /> : null}
                   </TouchableOpacity>
                   <TouchableOpacity
-                    style={[styles.segmentOption, pickerPart === 'time' && styles.segmentOptionActive]}
+                    style={styles.segmentOption}
                     accessibilityRole="tab"
                     accessibilityState={{ selected: pickerPart === 'time' }}
                     onPress={() => setPickerPart('time')}
@@ -382,6 +383,7 @@ export const CreateEventScreen: React.FC<{ navigation: any; route: any }> = ({ n
                     <AppText style={[styles.segmentText, pickerPart === 'time' && styles.segmentTextActive]}>
                       {t('events.time')}
                     </AppText>
+                    {pickerPart === 'time' ? <Ionicons name="checkmark" size={18} color={colors.primary} /> : null}
                   </TouchableOpacity>
                 </View>
 
@@ -398,7 +400,7 @@ export const CreateEventScreen: React.FC<{ navigation: any; route: any }> = ({ n
                   mode={pickerPart}
                   display={Platform.OS === 'ios' ? 'spinner' : 'default'}
                   themeVariant={theme}
-                  onChange={(event, selectedValue) => {
+                  onChange={(_, selectedValue) => {
                     if (!selectedValue) return;
                     if (activeSheet === 'end') {
                       if (pickerPart === 'date') {
@@ -440,14 +442,14 @@ export const CreateEventScreen: React.FC<{ navigation: any; route: any }> = ({ n
 };
 
 const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
+  container: { flex: 1, backgroundColor: colors.canvas },
   keyboardAvoid: { flex: 1 },
   scrollView: { flex: 1 },
   scrollContent: { paddingBottom: spacing.xl },
   householdName: {
-    fontSize: fontSizes.sm,
+    fontSize: 14,
     color: colors.textSecondary,
-    marginHorizontal: spacing.lg,
+    marginHorizontal: spacing.xl,
     marginTop: spacing.md
   },
   emptyContainer: {
@@ -456,16 +458,16 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
     justifyContent: 'center',
     padding: spacing.xxl
   },
-  emptyText: { fontSize: fontSizes.md, color: colors.textSecondary },
+  emptyText: { fontSize: 17, color: colors.textSecondary },
   group: { marginTop: spacing.md },
   inputCard: { marginTop: spacing.md },
   actions: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.sm,
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: spacing.xl,
     paddingTop: spacing.md,
-    backgroundColor: colors.background
+    backgroundColor: colors.canvas
   },
   actionButton: { flex: 1, minWidth: 120 },
   sheetBackdrop: {
@@ -475,7 +477,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
   },
   sheet: {
     maxHeight: '86%',
-    backgroundColor: colors.background,
+    backgroundColor: colors.canvas,
     borderTopLeftRadius: radii.xl,
     borderTopRightRadius: radii.xl,
     paddingBottom: spacing.xl,
@@ -494,7 +496,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.sm,
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.xl,
     paddingVertical: spacing.sm
   },
   sheetTitle: {
@@ -506,60 +508,55 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
   closeButton: {
     width: 44,
     height: 44,
-    borderRadius: radii.pill,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.surface
   },
-  typeList: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
+  typeList: { paddingVertical: spacing.sm },
   typeRow: {
-    minHeight: 56,
+    minHeight: 60,
     flexDirection: 'row',
     alignItems: 'center',
-    padding: spacing.sm,
-    backgroundColor: colors.surface
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    gap: spacing.sm,
   },
-  typeRowActive: { backgroundColor: colors.primaryUltraSoft },
   typeIcon: {
-    width: 36,
+    width: 24,
     height: 36,
-    borderRadius: radii.sm,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: spacing.sm,
-    backgroundColor: colors.background
   },
-  typeIconActive: { backgroundColor: colors.surface },
   typeText: {
     flex: 1,
-    fontSize: fontSizes.md,
+    fontSize: 17,
     color: colors.text
   },
-  typeTextActive: { color: colors.primary, fontWeight: fontWeights.semibold },
-  pickerBody: { paddingHorizontal: spacing.md, paddingTop: spacing.md },
+  typeTextActive: { fontWeight: fontWeights.semibold },
+  pickerBody: { paddingHorizontal: spacing.xl, paddingTop: spacing.md },
   segment: {
     flexDirection: 'row',
     padding: spacing.xxs,
-    borderRadius: radii.md,
-    backgroundColor: colors.surface,
+    borderRadius: 24,
+    backgroundColor: colors.tint,
     marginBottom: spacing.sm
   },
   segmentOption: {
     flex: 1,
+    flexDirection: 'row',
+    gap: spacing.xs,
     minHeight: 44,
     padding: spacing.xs,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: radii.sm
   },
-  segmentOptionActive: { backgroundColor: colors.primary },
   segmentText: {
-    fontSize: fontSizes.md,
+    fontSize: 17,
     fontWeight: fontWeights.medium,
     color: colors.textSecondary,
-    textAlign: 'center'
+    textAlign: 'center',
+    flexShrink: 1
   },
-  segmentTextActive: { color: colors.onPrimary, fontWeight: fontWeights.semibold },
+  segmentTextActive: { color: colors.text, fontWeight: fontWeights.semibold },
   clearEndButton: {
     minHeight: 44,
     alignItems: 'center',
@@ -568,7 +565,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
   },
   clearEndText: {
     color: colors.danger,
-    fontSize: fontSizes.sm,
+    fontSize: 14,
     fontWeight: fontWeights.semibold
   },
 });

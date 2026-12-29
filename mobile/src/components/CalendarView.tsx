@@ -1,341 +1,172 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { View, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
-import { AppText } from './AppText';
-import { useThemeColors, fontSizes, fontWeights, spacing, radii } from '../theme';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { View, StyleSheet, TouchableOpacity, ScrollView, PanResponder, useWindowDimensions, type AccessibilityActionEvent } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useLanguage } from '../context/LanguageContext';
 import {
-  format,
-  startOfMonth,
-  endOfMonth,
-  startOfWeek,
-  endOfWeek,
-  addDays,
-  addMonths,
-  subMonths,
-  isSameMonth,
-  isSameDay,
-  isToday,
-  parseISO,
+  format, startOfMonth, endOfMonth, startOfWeek, endOfWeek, addDays,
+  addMonths, subMonths, isSameMonth, isSameDay, isToday, parseISO,
 } from 'date-fns';
+import { AppText } from './AppText';
+import { useThemeColors, fontWeights, spacing } from '../theme';
+import { useLanguage } from '../context/LanguageContext';
 import { getDateFnsLocale } from '../utils/dateLocales';
 
 interface CalendarViewProps {
   selectedDate: Date;
   onSelectDate: (date: Date) => void;
-  eventDates: string[]; // Array of ISO date strings that have events
-  /** ISO date strings (yyyy-MM-dd or full ISO) where the current user is on chore duty. */
-  choreDates?: string[];
+  eventDates: string[];
   onAddEvent?: (date: Date) => void;
-  /** When true, sits inside a grouped list without outer margins. */
   embedded?: boolean;
+  mode?: 'week' | 'month';
+  visibleMonth?: Date;
+  onChangeMonth?: (date: Date) => void;
 }
 
 export const CalendarView: React.FC<CalendarViewProps> = ({
-  selectedDate,
-  onSelectDate,
-  eventDates,
-  choreDates = [],
-  onAddEvent,
-  embedded = false,
+  selectedDate, onSelectDate, eventDates, onAddEvent,
+  embedded = false, mode = 'month', visibleMonth, onChangeMonth,
 }) => {
   const colors = useThemeColors();
+  const { width } = useWindowDimensions();
   const { t, language } = useLanguage();
-  const [currentMonth, setCurrentMonth] = useState(new Date());
-  // The header's Today action brings its selected day back into view.
-  useEffect(() => { if (isToday(selectedDate)) setCurrentMonth(selectedDate); }, [selectedDate]);
-  const [gridWidth, setGridWidth] = useState(7 * 44);
   const dateFnsLocale = useMemo(() => getDateFnsLocale(language), [language]);
+  const [localMonth, setLocalMonth] = useState(selectedDate);
+  const [gridWidth, setGridWidth] = useState(7 * 44);
+  const currentMonth = visibleMonth ?? localMonth;
+  const isWeek = mode === 'week';
+  const weekPadding = Math.min(spacing.xl, Math.max(0, (width - 7 * 44) / 2));
 
-  const styles = useMemo(
-    () =>
-      StyleSheet.create({
-        container: {
-          backgroundColor: colors.surface,
-          borderRadius: radii.lg,
-          padding: spacing.md,
-          marginHorizontal: spacing.md,
-          marginBottom: spacing.md,
-        },
-        containerEmbedded: {
-          backgroundColor: colors.surface,
-          marginHorizontal: 0,
-          marginBottom: 0,
-          borderWidth: 0,
-          paddingHorizontal: spacing.xxs,
-          paddingVertical: spacing.xs,
-        },
-        header: {
-          flexDirection: 'row',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          marginBottom: spacing.md,
-          paddingHorizontal: spacing.xs,
-        },
-        monthTitle: {
-          flex: 1,
-          textAlign: 'center',
-          fontSize: 20,
-          fontWeight: fontWeights.bold,
-          color: colors.text,
-        },
-        navButton: {
-          minWidth: 44,
-          minHeight: 44,
-          alignItems: 'center',
-          justifyContent: 'center',
-          borderRadius: radii.pill,
-          backgroundColor: colors.surfaceAlt,
-        },
-        weekDays: {
-          flexDirection: 'row',
-          justifyContent: 'space-around',
-          marginBottom: spacing.sm,
-        },
-        weekDayText: {
-          flexShrink: 1,
-          width: '14.285714%',
-          textAlign: 'center',
-          fontSize: fontSizes.sm,
-          fontWeight: fontWeights.semibold,
-          color: colors.textSecondary,
-        },
-        daysGrid: {
-          flexDirection: 'row',
-          flexWrap: 'wrap',
-          justifyContent: 'flex-start',
-        },
-        dayCell: {
-          width: '14.285714%',
-          minHeight: 44,
-          alignItems: 'center',
-          justifyContent: 'center',
-          marginBottom: spacing.xxs,
-        },
-        dayButton: {
-          width: '100%',
-          minHeight: 48,
-          paddingVertical: spacing.xs,
-          alignItems: 'center',
-          justifyContent: 'center',
-          borderRadius: radii.pill,
-        },
-        dayButtonSelected: {
-          backgroundColor: colors.enamel,
-        },
-        dayButtonToday: {
-          borderWidth: 2,
-          borderColor: colors.primary,
-        },
-        dayText: {
-          fontSize: fontSizes.md,
-          fontWeight: fontWeights.medium,
-          color: colors.text,
-        },
-        dayTextOtherMonth: {
-          color: colors.textTertiary,
-        },
-        dayTextSelected: {
-          color: colors.onEnamel,
-          fontWeight: fontWeights.bold,
-        },
-        dayTextToday: {
-          color: colors.primary,
-          fontWeight: fontWeights.bold,
-        },
-        dotsRow: {
-          position: 'absolute',
-          bottom: spacing.xxs,
-          flexDirection: 'row',
-          gap: spacing.xxs,
-        },
-        eventDot: {
-          width: 5,
-          height: 5,
-          borderRadius: radii.pill,
-          backgroundColor: colors.primary,
-        },
-        eventDotSelected: {
-          backgroundColor: colors.onEnamel,
-        },
-        choreDot: {
-          width: 7,
-          height: 7,
-          borderWidth: 1,
-          borderColor: colors.textSecondary,
-          borderRadius: radii.pill,
-          backgroundColor: colors.marigold,
-        },
-        choreDotSelected: {
-          backgroundColor: colors.marigold,
-        },
+  useEffect(() => { setLocalMonth(selectedDate); }, [selectedDate]);
 
-      }),
-    [colors]
-  );
+  const dateSet = (dates: string[]) => new Set(dates.flatMap((date) => {
+    const parsed = parseISO(date);
+    return Number.isNaN(parsed.getTime()) ? [] : [format(parsed, 'yyyy-MM-dd')];
+  }));
+  const eventDatesSet = useMemo(() => dateSet(eventDates), [eventDates]);
 
-  const containerStyles = [styles.container, embedded && styles.containerEmbedded];
+  const weekStart = startOfWeek(selectedDate, { weekStartsOn: 1 });
+  const days = useMemo(() => {
+    const start = startOfWeek(isWeek ? selectedDate : startOfMonth(currentMonth), { weekStartsOn: 1 });
+    const end = isWeek ? addDays(start, 6) : endOfWeek(endOfMonth(currentMonth), { weekStartsOn: 1 });
+    const result: Date[] = [];
+    for (let day = start; day <= end; day = addDays(day, 1)) result.push(day);
+    return result;
+  }, [isWeek, selectedDate, currentMonth]);
 
-  // Build event dates set for quick lookup
-  const eventDatesSet = useMemo(() => {
-    const set = new Set<string>();
-    eventDates.forEach((dateStr) => {
-      const d = parseISO(dateStr);
-      set.add(format(d, 'yyyy-MM-dd'));
-    });
-    return set;
-  }, [eventDates]);
+  const moveWeek = useCallback((direction: number) => {
+    onSelectDate(addDays(selectedDate, direction * 7));
+  }, [selectedDate, onSelectDate]);
+  const panResponder = useMemo(() => PanResponder.create({
+    onMoveShouldSetPanResponder: (_, gesture) => isWeek && Math.abs(gesture.dx) > 20 && Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.5,
+    onPanResponderRelease: (_, gesture) => {
+      if (Math.abs(gesture.dx) > 40) moveWeek(gesture.dx < 0 ? 1 : -1);
+    },
+  }), [isWeek, moveWeek]);
 
-  const choreDatesSet = useMemo(() => {
-    const set = new Set<string>();
-    choreDates.forEach((dateStr) => {
-      // Accept either yyyy-MM-dd or a full ISO string.
-      const d = /^\d{4}-\d{2}-\d{2}$/.test(dateStr)
-        ? parseISO(`${dateStr}T00:00:00`)
-        : parseISO(dateStr);
-      if (!Number.isNaN(d.getTime())) set.add(format(d, 'yyyy-MM-dd'));
-    });
-    return set;
-  }, [choreDates]);
-
-  // Generate calendar days
-  const calendarDays = useMemo(() => {
-    const monthStart = startOfMonth(currentMonth);
-    const monthEnd = endOfMonth(monthStart);
-    const startDate = startOfWeek(monthStart, { weekStartsOn: 0 }); // Sunday
-    const endDate = endOfWeek(monthEnd, { weekStartsOn: 0 });
-
-    const days: Date[] = [];
-    let day = startDate;
-    while (day <= endDate) {
-      days.push(day);
-      day = addDays(day, 1);
-    }
-    return days;
-  }, [currentMonth]);
-
-  const goToPrevMonth = () => setCurrentMonth(subMonths(currentMonth, 1));
-  const goToNextMonth = () => setCurrentMonth(addMonths(currentMonth, 1));
-
-  const handleDayPress = (day: Date) => {
-    onSelectDate(day);
+  const changeMonth = (date: Date) => {
+    setLocalMonth(date);
+    onChangeMonth?.(date);
   };
-
-  const handleDayLongPress = (day: Date) => {
-    onAddEvent?.(day);
-  };
-
-  const weekDays = [
-    t('weekDays.sun'),
-    t('weekDays.mon'),
-    t('weekDays.tue'),
-    t('weekDays.wed'),
-    t('weekDays.thu'),
-    t('weekDays.fri'),
-    t('weekDays.sat'),
+  const weekActions = [
+    { name: 'previousWeek', label: `${t('common.back')}, ${format(addDays(weekStart, -7), 'PP', { locale: dateFnsLocale })}` },
+    { name: 'nextWeek', label: `${t('common.next')}, ${format(addDays(weekStart, 7), 'PP', { locale: dateFnsLocale })}` },
   ];
+  const handleWeekAction = (event: AccessibilityActionEvent) => {
+    if (event.nativeEvent.actionName === 'previousWeek') moveWeek(-1);
+    if (event.nativeEvent.actionName === 'nextWeek') moveWeek(1);
+  };
 
   return (
-    <View style={containerStyles}>
-      {/* Header with month navigation */}
-      <View style={styles.header}>
-        <TouchableOpacity
-          style={styles.navButton}
-          onPress={goToPrevMonth}
-          accessibilityRole="button"
-          accessibilityLabel={format(subMonths(currentMonth, 1), 'MMMM yyyy', { locale: dateFnsLocale })}
-        >
-          <Ionicons name="chevron-back-outline" size={20} color={colors.text} />
-        </TouchableOpacity>
-        <AppText style={styles.monthTitle}>
-          {format(currentMonth, 'MMMM yyyy', { locale: dateFnsLocale })}
-        </AppText>
-        <TouchableOpacity
-          style={styles.navButton}
-          onPress={goToNextMonth}
-          accessibilityRole="button"
-          accessibilityLabel={format(addMonths(currentMonth, 1), 'MMMM yyyy', { locale: dateFnsLocale })}
-        >
-          <Ionicons name="chevron-forward-outline" size={20} color={colors.text} />
-        </TouchableOpacity>
-      </View>
-
-      <View onLayout={(event) => setGridWidth(Math.max(7 * 44, event.nativeEvent.layout.width))}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+    <View style={[styles.container, isWeek && { paddingHorizontal: weekPadding }, !embedded && styles.standalone]}>
+      {!isWeek ? (
+        <View style={styles.header}>
+          <TouchableOpacity
+            style={styles.navButton}
+            onPress={() => changeMonth(subMonths(currentMonth, 1))}
+            accessibilityRole="button"
+            accessibilityLabel={format(subMonths(currentMonth, 1), 'LLLL yyyy', { locale: dateFnsLocale })}
+          >
+            <Ionicons name="chevron-back-outline" size={20} color={colors.textSecondary} />
+          </TouchableOpacity>
+          <AppText style={[styles.monthTitle, { color: colors.text }]}>
+            {format(currentMonth, 'LLLL yyyy', { locale: dateFnsLocale })}
+          </AppText>
+          <TouchableOpacity
+            style={styles.navButton}
+            onPress={() => changeMonth(addMonths(currentMonth, 1))}
+            accessibilityRole="button"
+            accessibilityLabel={format(addMonths(currentMonth, 1), 'LLLL yyyy', { locale: dateFnsLocale })}
+          >
+            <Ionicons name="chevron-forward-outline" size={20} color={colors.textSecondary} />
+          </TouchableOpacity>
+        </View>
+      ) : null}
+      <View
+        onLayout={(event) => setGridWidth(Math.max(7 * 44, event.nativeEvent.layout.width))}
+        {...(isWeek ? panResponder.panHandlers : {})}
+        accessibilityActions={isWeek ? weekActions : undefined}
+        onAccessibilityAction={isWeek ? handleWeekAction : undefined}
+      >
+        <ScrollView horizontal scrollEnabled={!isWeek} showsHorizontalScrollIndicator={false}>
           <View style={{ width: gridWidth }}>
-            {/* Week day headers */}
-            <View style={styles.weekDays}>
-              {weekDays.map((day) => (
-                <AppText key={day} style={styles.weekDayText}>
-                  {day}
-                </AppText>
-              ))}
-            </View>
-
-            {/* Days grid */}
+            {!isWeek ? (
+              <View style={styles.weekDays}>
+                {days.slice(0, 7).map((day) => (
+                  <AppText key={day.toISOString()} style={[styles.weekday, styles.column, { color: colors.textSecondary }]} numberOfLines={1} adjustsFontSizeToFit>
+                    {format(day, 'EEE', { locale: dateFnsLocale })}
+                  </AppText>
+                ))}
+              </View>
+            ) : null}
             <View style={styles.daysGrid}>
-              {calendarDays.map((day, index) => {
-                const dayKey = format(day, 'yyyy-MM-dd');
-                const isCurrentMonth = isSameMonth(day, currentMonth);
-                const isSelected = isSameDay(day, selectedDate);
-                const isDayToday = isToday(day);
-                const hasEvent = eventDatesSet.has(dayKey);
-                const hasChore = choreDatesSet.has(dayKey);
-
+              {days.map((day) => {
+                const key = format(day, 'yyyy-MM-dd');
+                const selected = isSameDay(day, selectedDate);
+                const today = isToday(day);
+                const hasEvent = eventDatesSet.has(key);
                 return (
-                  <View key={index} style={styles.dayCell}>
-                    <TouchableOpacity
-                      style={[
-                        styles.dayButton,
-                        isSelected && styles.dayButtonSelected,
-                        isDayToday && !isSelected && styles.dayButtonToday,
-                      ]}
-                      onPress={() => handleDayPress(day)}
-                      onLongPress={() => handleDayLongPress(day)}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: isSelected }}
-                      accessibilityLabel={[
-                        format(day, 'PPPP', { locale: dateFnsLocale }),
-                        isDayToday ? t('calendar.today') : '',
-                        hasEvent ? t('home.events') : '',
-                        hasChore ? t('chores.yourTurn') : '',
-                      ].filter(Boolean).join(', ')}
-                      accessibilityHint={onAddEvent ? t('calendar.longPressToAdd') : undefined}
-                      hitSlop={{ left: 2, right: 2 }}
-                      delayLongPress={300}
-                    >
+                  <TouchableOpacity
+                    key={key}
+                    style={[styles.column, styles.dayButton]}
+                    onPress={() => onSelectDate(day)}
+                    onLongPress={() => onAddEvent?.(day)}
+                    delayLongPress={300}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    accessibilityLabel={[
+                      format(day, 'PPPP', { locale: dateFnsLocale }),
+                      today ? t('calendar.today') : '',
+                      hasEvent ? t('home.events') : '',
+                    ].filter(Boolean).join(', ')}
+                    accessibilityHint={onAddEvent ? t('calendar.longPressToAdd') : undefined}
+                    accessibilityActions={[
+                      ...(isWeek ? weekActions : []),
+                      ...(onAddEvent ? [{ name: 'longpress', label: t('calendar.addEvent') }] : []),
+                    ]}
+                    onAccessibilityAction={(event) => {
+                      if (event.nativeEvent.actionName === 'longpress') onAddEvent?.(day);
+                      else if (isWeek) handleWeekAction(event);
+                    }}
+                  >
+                    {isWeek ? (
+                      <AppText style={[styles.weekday, { color: colors.textSecondary }]} numberOfLines={1} adjustsFontSizeToFit>
+                        {format(day, 'EEE', { locale: dateFnsLocale })}
+                      </AppText>
+                    ) : null}
+                    <View style={[styles.dayCircle, selected && { backgroundColor: colors.primary }]}>
                       <AppText
-                        style={[
-                          styles.dayText,
-                          !isCurrentMonth && styles.dayTextOtherMonth,
-                          isSelected && styles.dayTextSelected,
-                          isDayToday && !isSelected && styles.dayTextToday,
-                        ]}
+                        maxFontSizeMultiplier={1.3}
+                        style={[styles.dayText, {
+                          color: selected ? colors.onPrimary : today ? colors.primary : !isWeek && !isSameMonth(day, currentMonth) ? colors.textSecondary : colors.text,
+                          fontWeight: selected || today ? fontWeights.bold : fontWeights.regular,
+                        }]}
                       >
                         {format(day, 'd')}
                       </AppText>
-                      {(hasEvent || hasChore) && (
-                        <View style={styles.dotsRow}>
-                          {hasEvent && (
-                            <View
-                              style={[
-                                styles.eventDot,
-                                isSelected && styles.eventDotSelected,
-                              ]}
-                            />
-                          )}
-                          {hasChore && (
-                            <View
-                              style={[
-                                styles.choreDot,
-                                isSelected && styles.choreDotSelected,
-                              ]}
-                            />
-                          )}
-                        </View>
-                      )}
-                    </TouchableOpacity>
-                  </View>
+                    </View>
+                    <View style={styles.dotsRow}>
+                      {hasEvent ? <View style={[styles.dot, { backgroundColor: colors.primary }]} /> : null}
+                    </View>
+                  </TouchableOpacity>
                 );
               })}
             </View>
@@ -345,3 +176,20 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
     </View>
   );
 };
+
+const styles = StyleSheet.create({
+  container: { paddingHorizontal: spacing.xl, paddingVertical: spacing.xs },
+  standalone: { marginBottom: spacing.md },
+  header: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.xs },
+  monthTitle: { flex: 1, textAlign: 'center', fontSize: 20, fontWeight: fontWeights.bold },
+  navButton: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  weekDays: { flexDirection: 'row', marginBottom: spacing.xxs },
+  weekday: { fontSize: 13, textAlign: 'center', width: '100%', paddingHorizontal: 1 },
+  column: { width: '14.285714%' },
+  daysGrid: { flexDirection: 'row', flexWrap: 'wrap' },
+  dayButton: { minHeight: 52, alignItems: 'center', justifyContent: 'center', paddingVertical: 2 },
+  dayCircle: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  dayText: { fontSize: 18 },
+  dotsRow: { flexDirection: 'row', gap: 3, height: 8, alignItems: 'center', justifyContent: 'center' },
+  dot: { width: 5, height: 5, borderRadius: 3 },
+});

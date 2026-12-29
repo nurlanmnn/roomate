@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { AccessibilityInfo, Alert, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { AccessibilityInfo, Alert, AlertButton, Platform, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 import { SanctuaryScreenShell } from '../../components/sanctuary/SanctuaryScreenShell';
 import { Ionicons } from '@expo/vector-icons';
@@ -10,17 +10,23 @@ import { Avatar } from '../../components/ui/Avatar';
 import { SettingsSection } from '../../components/Settings/SettingsSection';
 import { SettingsGroupCard } from '../../components/Settings/SettingsGroupCard';
 import { SettingsRow } from '../../components/Settings/SettingsRow';
-import { ToggleRow } from '../../components/Settings/ToggleRow';
+import type { ThemePreference } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
 import { useHousehold } from '../../context/HouseholdContext';
 import { useLanguage, LANGUAGES } from '../../context/LanguageContext';
 import type { LanguageCode } from '../../context/LanguageContext';
 import { useFocusEffect } from '@react-navigation/native';
-import { fontSizes, fontWeights, spacing, useTheme, useThemeColors } from '../../theme';
+import { fontWeights, spacing, useTheme, useThemeColors } from '../../theme';
 import { getPrivacyPolicyUrl } from '../../api/apiClient';
 
 /** Canonical hosted policy (works when dev API URL is unreachable from the device, e.g. Expo Go + localhost). */
 const PRIVACY_POLICY_PRODUCTION_URL = 'https://roomate-api.vercel.app/legal/privacy';
+
+const APPEARANCE_LABEL: Record<ThemePreference, string> = {
+  system: 'settings.appearanceSystem',
+  light: 'settings.appearanceLight',
+  dark: 'settings.appearanceDark',
+};
 
 type SettingsScreenProps = {
   navigation: any;
@@ -31,7 +37,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation, rout
   const { user, logout } = useAuth();
   const { selectedHousehold } = useHousehold();
   const colors = useThemeColors();
-  const { theme, setTheme } = useTheme();
+  const { theme, preference, setPreference } = useTheme();
   const { language, changeLanguage, t } = useLanguage();
 
   const [showLanguageModal, setShowLanguageModal] = useState(false);
@@ -54,6 +60,16 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation, rout
   const showHouseholdOptions = !!selectedHousehold && !fromHouseholdSelect;
 
   const currentLanguage = LANGUAGES.find((lang) => lang.code === language);
+
+  const chooseAppearance = () => {
+    const options: AlertButton[] = (['system', 'light', 'dark'] as const).map((value) => ({
+      text: t(APPEARANCE_LABEL[value]),
+      onPress: () => setPreference(value),
+    }));
+    // Android shows at most three buttons; there a tap outside cancels.
+    if (Platform.OS === 'ios') options.push({ text: t('common.cancel'), style: 'cancel' });
+    Alert.alert(t('settings.appearance'), undefined, options, { cancelable: true });
+  };
 
   const handleLanguageSelect = async (code: LanguageCode) => {
     await changeLanguage(code);
@@ -97,19 +113,19 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation, rout
 
   const styles = React.useMemo(
     () => StyleSheet.create({
-      container: { flex: 1, backgroundColor: colors.background },
+      container: { flex: 1, backgroundColor: colors.canvas },
       scrollView: { flex: 1 },
       scrollContent: { paddingTop: spacing.md, paddingBottom: spacing.xl },
       profileGroup: { marginTop: spacing.md },
-      languageValue: { fontSize: fontSizes.md, color: colors.textSecondary, textAlign: 'right' },
+      languageValue: { fontSize: 15, color: colors.textSecondary, textAlign: 'right' },
       modalContent: {
-        paddingTop: spacing.sm,
+        backgroundColor: colors.canvas,        paddingTop: spacing.sm,
         paddingBottom: spacing.xxl,
         maxHeight: '80%',
       },
       modalHeader: {
         flexDirection: 'row', alignItems: 'center',
-        paddingHorizontal: spacing.lg, paddingBottom: spacing.sm, gap: spacing.sm,
+        paddingHorizontal: spacing.xl, paddingBottom: spacing.sm, gap: spacing.sm,
       },
       modalTitle: { flex: 1, fontSize: 20, fontWeight: fontWeights.bold, color: colors.text },
       closeButton: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
@@ -117,10 +133,9 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation, rout
         flexDirection: 'row', alignItems: 'center', minHeight: 60,
         paddingVertical: spacing.sm, paddingHorizontal: spacing.md, gap: spacing.sm,
       },
-      languageOptionSelected: { backgroundColor: colors.primaryUltraSoft },
       languageInfo: { flex: 1, minWidth: 0 },
-      languageName: { fontSize: fontSizes.md, fontWeight: fontWeights.semibold, color: colors.text },
-      languageNativeName: { fontSize: fontSizes.sm, color: colors.textSecondary, marginTop: spacing.xxs },
+      languageName: { fontSize: 17, color: colors.text },
+      languageNativeName: { fontSize: 14, color: colors.textSecondary, marginTop: spacing.xxs },
     }),
     [colors]
   );
@@ -149,8 +164,6 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation, rout
           <SettingsGroupCard>
             <SettingsRow
               icon="person-outline"
-              iconBackgroundColor={colors.primaryUltraSoft}
-              iconColor={colors.primary}
               title={t('settings.accountSettings')}
               onPress={() => navigation.navigate('AccountSettings')}
               isLast={!showHouseholdOptions}
@@ -158,8 +171,6 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation, rout
             {showHouseholdOptions && (
               <SettingsRow
                 icon="home-outline"
-                iconBackgroundColor={colors.accentUltraSoft}
-                iconColor={colors.accent}
                 title={t('settings.householdSettings')}
                 onPress={() => navigation.navigate('HouseholdSettings')}
                 isLast
@@ -172,19 +183,16 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation, rout
           <SettingsGroupCard>
             <SettingsRow
               icon="notifications-outline"
-              iconBackgroundColor={colors.primaryUltraSoft}
-              iconColor={colors.primary}
               title={t('settings.notifications')}
               onPress={() => navigation.navigate('NotificationSettings')}
             />
-            <ToggleRow
+            <GroupRow
               icon={theme === 'dark' ? 'moon-outline' : 'sunny-outline'}
-              iconBackgroundColor={colors.accentUltraSoft}
-              iconColor={colors.accent}
-              title={t('settings.darkMode')}
-              subtitle=""
-              value={theme === 'dark'}
-              onValueChange={(isDark) => setTheme(isDark ? 'dark' : 'light')}
+              title={t('settings.appearance')}
+              titleLines={0}
+              trailing={<AppText style={styles.languageValue}>{t(APPEARANCE_LABEL[preference])}</AppText>}
+              onPress={chooseAppearance}
+              chevron
             />
             <GroupRow
               icon="language-outline"
@@ -203,8 +211,6 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation, rout
           <SettingsGroupCard>
             <SettingsRow
               icon="document-text-outline"
-              iconBackgroundColor={colors.primaryUltraSoft}
-              iconColor={colors.primary}
               title={t('settings.privacyPolicy')}
               onPress={openPrivacyPolicy}
               isLast
@@ -247,12 +253,12 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation, rout
                     accessibilityRole="radio"
                     accessibilityLabel={`${lang.name}, ${lang.nativeName}`}
                     accessibilityState={{ checked: language === lang.code, selected: language === lang.code }}
-                    style={[styles.languageOption, language === lang.code && styles.languageOptionSelected]}
+                    style={styles.languageOption}
                     onPress={() => handleLanguageSelect(lang.code)}
                     activeOpacity={0.7}
                   >
                     <View style={styles.languageInfo}>
-                      <AppText style={styles.languageName}>{lang.name}</AppText>
+                      <AppText style={[styles.languageName, language === lang.code && { fontWeight: fontWeights.semibold }]}>{lang.name}</AppText>
                       <AppText style={styles.languageNativeName}>{lang.nativeName}</AppText>
                     </View>
                     {language === lang.code && (

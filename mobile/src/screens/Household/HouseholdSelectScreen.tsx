@@ -27,10 +27,9 @@ import { FormTextInput } from '../../components/FormTextInput';
 import { HouseholdCard } from '../../components/Household/HouseholdCard';
 import { CurrencyPicker } from '../../components/CurrencyPicker';
 import { guessDefaultCurrencyFromLocale } from '../../constants/currencies';
-import { useThemeColors, fonts, fontSizes, fontWeights, radii, spacing } from '../../theme';
+import { useThemeColors, fontSizes, fontWeights, radii, spacing } from '../../theme';
 import { AppText } from '../../components/AppText';
-import { EnamelHeader, HeaderIconButton } from '../../components/ui/EnamelHeader';
-import { Sheet } from '../../components/ui/Sheet';
+import { HeaderIconButton, ScreenHeader } from '../../components/ui/ScreenHeader';
 import { Group, GroupRow, SectionHeading } from '../../components/ui/Group';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { LoadFailed } from '../../components/ui/LoadFailed';
@@ -156,16 +155,14 @@ export const HouseholdSelectScreen: React.FC<{ navigation: any }> = ({ navigatio
 
   return (
     <SanctuaryScreenShell edges={[]} innerStyle={styles.safeArea}>
-      <EnamelHeader
-        leading={<View>
-          <AppText accessibilityRole="header" style={styles.title}>{t('household.selectHousehold')}</AppText>
-          <AppText style={styles.subtitle}>{t('household.selectSubtitle')}</AppText>
-        </View>}
+      <ScreenHeader
+        title={t('household.selectHousehold')}
+        subtitle={t('household.selectSubtitle')}
         right={<HeaderIconButton icon="settings-outline"
           accessibilityLabel={t('settings.title')}
           onPress={() => navigation.navigate('Settings', { fromHouseholdSelect: true })} />}
       />
-      <Sheet>
+      <View style={{ flex: 1 }}>
         <ScrollView
           style={styles.scrollView}
           contentContainerStyle={styles.scrollContent}
@@ -176,7 +173,7 @@ export const HouseholdSelectScreen: React.FC<{ navigation: any }> = ({ navigatio
           {households.length > 0 ? (
             <View style={styles.section}>
               <SectionHeading title={t('household.yourHouseholds')} style={styles.sectionHeading} />
-              <Group style={styles.householdGroup}>
+              <Group>
               {households.map((household) => (
                 <HouseholdCard
                   key={household._id}
@@ -204,7 +201,7 @@ export const HouseholdSelectScreen: React.FC<{ navigation: any }> = ({ navigatio
           {/* Actions section */}
           <View style={styles.actionsSection}>
             <SectionHeading title={t('household.createOrJoinSection')} style={styles.sectionHeading} />
-            <Group style={styles.householdGroup}>
+            <Group>
               <GroupRow title={t('household.createHousehold')} action titleLines={0}
                 trailing={<Ionicons name="add" size={22} color={colors.primary} />}
                 onPress={() => setCreateModalVisible(true)} />
@@ -214,7 +211,7 @@ export const HouseholdSelectScreen: React.FC<{ navigation: any }> = ({ navigatio
             </Group>
           </View>
         </ScrollView>
-      </Sheet>
+      </View>
 
       {/* Create Modal */}
       <Modal
@@ -364,13 +361,10 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>, insetBottom: nu
   safeArea: { flex: 1 },
   scrollView: { flex: 1 },
   scrollContent: { flexGrow: 1, paddingTop: spacing.xl, paddingBottom: Math.max(spacing.xl, insetBottom + spacing.lg) },
-  title: { fontFamily: fonts.displayExtrabold, fontSize: 34, color: colors.onEnamel },
-  subtitle: { fontSize: fontSizes.sm, color: colors.onEnamelSecondary, marginTop: spacing.xs },
-  section: { paddingHorizontal: spacing.md, marginBottom: spacing.lg },
-  sectionHeading: { paddingTop: 0, paddingHorizontal: spacing.xxs },
+  section: { marginBottom: spacing.lg },
+  sectionHeading: { paddingTop: 0 },
   loadingBlock: { paddingVertical: spacing.xxxl, alignItems: 'center', justifyContent: 'center' },
-  actionsSection: { paddingHorizontal: spacing.md, marginTop: spacing.md },
-  householdGroup: { marginHorizontal: 0 },
+  actionsSection: { marginTop: spacing.md },
   modalOverlay: { flex: 1, backgroundColor: colors.shadowStrong, justifyContent: 'flex-end' },
   modalKeyboard: { width: '100%', maxHeight: '95%' },
   modalScroll: { flexGrow: 0 },

@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useThemeColors, fontSizes, radii, spacing } from '../../theme';
+import { useThemeColors, fontSizes, spacing } from '../../theme';
 
 type SearchBarProps = Omit<TextInputProps, 'style' | 'value' | 'onChangeText'> & {
   value: string;
@@ -10,7 +10,7 @@ type SearchBarProps = Omit<TextInputProps, 'style' | 'value' | 'onChangeText'> &
   style?: ViewStyle;
 };
 
-/** White search field with a 1pt hairline frame that turns cobalt while focused. */
+/** Soft tinted search field; its frame turns the accent colour while focused. */
 export const SearchBar: React.FC<SearchBarProps> = ({
   value,
   onChangeText,
@@ -27,7 +27,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
     <View
       style={[
         styles.container,
-        { backgroundColor: colors.surface, borderColor: focused ? colors.primary : colors.border },
+        { backgroundColor: colors.tint, borderColor: focused ? colors.primary : colors.tint },
         style,
       ]}
     >
@@ -66,8 +66,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.sm,
     minHeight: 44,
-    borderWidth: 1,
-    borderRadius: radii.lg,
+    borderWidth: 1.5,
+    borderRadius: 24,
     paddingLeft: spacing.md,
     paddingRight: spacing.xs,
   },

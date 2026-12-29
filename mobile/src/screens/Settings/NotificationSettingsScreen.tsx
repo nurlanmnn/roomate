@@ -22,7 +22,7 @@ import {
   registerPushTokenWithBackend,
   requestPermission,
 } from '../../utils/notifications';
-import { fontSizes, spacing, useThemeColors } from '../../theme';
+import { spacing, useThemeColors } from '../../theme';
 
 type PermissionState = 'granted' | 'denied' | 'undetermined' | 'unavailable';
 
@@ -120,16 +120,16 @@ export const NotificationSettingsScreen: React.FC<{ navigation: any }> = () => {
 
   const styles = React.useMemo(
     () => StyleSheet.create({
-      container: { flex: 1 },
+      container: { flex: 1, backgroundColor: colors.canvas },
       scrollView: { flex: 1 },
       scrollContent: { paddingTop: spacing.md, paddingBottom: spacing.xl },
       headerSubtitle: {
-        fontSize: fontSizes.sm, color: colors.textSecondary,
-        paddingHorizontal: spacing.lg, marginBottom: spacing.md,
+        fontSize: 14, color: colors.textSecondary,
+        paddingHorizontal: spacing.xl, marginBottom: spacing.md,
       },
       sectionHint: {
-        fontSize: fontSizes.sm, color: colors.textSecondary,
-        marginBottom: spacing.sm, marginHorizontal: spacing.lg,
+        fontSize: 14, color: colors.textSecondary,
+        marginBottom: spacing.sm, marginHorizontal: spacing.xl,
       },
       groupSpacing: { marginTop: spacing.md },
     }),
@@ -202,8 +202,6 @@ export const NotificationSettingsScreen: React.FC<{ navigation: any }> = () => {
           <SettingsGroupCard>
             <ToggleRow
               icon="notifications-outline"
-              iconBackgroundColor={colors.primaryUltraSoft}
-              iconColor={colors.primary}
               title={t('notificationsScreen.masterTitle')}
               subtitle={t('notificationsScreen.masterSubtitle')}
               value={masterOn}
@@ -218,8 +216,6 @@ export const NotificationSettingsScreen: React.FC<{ navigation: any }> = () => {
           <SettingsGroupCard>
             <ToggleRow
               icon="cash-outline"
-              iconBackgroundColor={colors.primaryUltraSoft}
-              iconColor={colors.primary}
               title={t('notificationsScreen.expensesTitle')}
               subtitle={t('notificationsScreen.expensesSubtitle')}
               value={masterOn && prefs.expenses !== false}
@@ -227,8 +223,6 @@ export const NotificationSettingsScreen: React.FC<{ navigation: any }> = () => {
             />
             <ToggleRow
               icon="calendar-outline"
-              iconBackgroundColor={colors.primaryUltraSoft}
-              iconColor={colors.primary}
               title={t('notificationsScreen.calendarTitle')}
               subtitle={t('notificationsScreen.calendarSubtitle')}
               value={masterOn && prefs.calendar !== false}
@@ -236,8 +230,6 @@ export const NotificationSettingsScreen: React.FC<{ navigation: any }> = () => {
             />
             <ToggleRow
               icon="alarm-outline"
-              iconBackgroundColor={colors.primaryUltraSoft}
-              iconColor={colors.primary}
               title={t('notificationsScreen.debtsTitle')}
               subtitle={t('notificationsScreen.debtsSubtitle')}
               value={masterOn && prefs.debts !== false}
@@ -245,8 +237,6 @@ export const NotificationSettingsScreen: React.FC<{ navigation: any }> = () => {
             />
             <ToggleRow
               icon="home-outline"
-              iconBackgroundColor={colors.primaryUltraSoft}
-              iconColor={colors.primary}
               title={t('notificationsScreen.householdTitle')}
               subtitle={t('notificationsScreen.householdSubtitle')}
               value={masterOn && prefs.household !== false}

@@ -22,7 +22,7 @@ import { authApi } from '../../api/authApi';
 import { Avatar } from '../../components/ui/Avatar';
 import { Group, GroupRow, FieldRow, GroupFooter, SectionHeading } from '../../components/ui/Group';
 import { DeleteAccountModal } from '../../components/Settings/DeleteAccountModal';
-import { useThemeColors, fontSizes, fontWeights, radii, spacing } from '../../theme';
+import { useThemeColors, fontWeights, radii, spacing } from '../../theme';
 import {
   alertOpenSettingsForPhotoLibrary,
   ensureMediaLibraryPermission,
@@ -324,7 +324,7 @@ export const AccountSettingsScreen: React.FC<{ navigation: any }> = ({ navigatio
                 <Avatar name={name || user?.name} uri={displayAvatar || undefined} size={88} />
               )}
               <View style={styles.avatarFab}>
-                <Ionicons name="camera-outline" size={18} color={colors.onPrimary} />
+                <Ionicons name="camera-outline" size={18} color={colors.primary} />
               </View>
             </View>
           </Pressable>
@@ -498,7 +498,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) =>
   StyleSheet.create({
     container: {
       flex: 1,
-      backgroundColor: colors.background,
+      backgroundColor: colors.canvas,
     },
     flex: { flex: 1 },
     headerButton: {
@@ -508,13 +508,13 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) =>
       justifyContent: 'center',
     },
     headerButtonText: {
-      fontSize: fontSizes.md,
+      fontSize: 17,
       fontWeight: fontWeights.semibold,
     },
     identityBlock: {
-      alignItems: 'center',
+      alignItems: 'flex-start',
       paddingTop: spacing.lg,
-      paddingHorizontal: spacing.lg,
+      paddingHorizontal: spacing.xl,
     },
     avatarTouch: {
       minWidth: 44,
@@ -534,17 +534,15 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) =>
       bottom: 0,
       width: 32,
       height: 32,
-      borderRadius: radii.pill,
-      backgroundColor: colors.primary,
+      borderRadius: 16,
+      backgroundColor: colors.canvas,
       alignItems: 'center',
       justifyContent: 'center',
-      borderWidth: 3,
-      borderColor: colors.background,
     },
     photoLinks: {
       flexDirection: 'row',
       flexWrap: 'wrap',
-      justifyContent: 'center',
+      justifyContent: 'flex-start',
       gap: spacing.lg,
       marginTop: spacing.xs,
     },
@@ -554,9 +552,9 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) =>
       justifyContent: 'center',
     },
     photoLinkText: {
-      fontSize: fontSizes.md - 1,
+      fontSize: 15,
       fontWeight: fontWeights.semibold,
-      textAlign: 'center',
+      textAlign: 'left',
     },
     profileGroup: {
       marginTop: spacing.sm,

@@ -24,7 +24,7 @@ module.exports = () => {
       version: '2.0.0',
       orientation: 'portrait',
       icon: './assets/icon.png',
-      userInterfaceStyle: 'light',
+      userInterfaceStyle: 'automatic',
       splash: {
         image: './assets/splash-icon.png',
         backgroundColor: '#1D3BA8',

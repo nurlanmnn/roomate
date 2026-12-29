@@ -1,12 +1,32 @@
 import { getCurrencyOption } from '../constants/currencies';
 
 /**
- * Formatters are keyed by `${locale}|${currency}|${variant}`. `Intl.NumberFormat`
+ * Formatters are keyed by `${currency}|${variant}`. `Intl.NumberFormat`
  * construction on Hermes is non-trivial, so we avoid rebuilding it for the
  * common case of long expense lists re-rendering.
  */
 type FormatterVariant = 'standard' | 'compact';
 const formatterCache = new Map<string, Intl.NumberFormat>();
+
+let currencyLocale: string | undefined;
+
+/**
+ * Money follows the app's language and the phone's region. The runtime's own default is not
+ * enough: the bundle only declares English, so a French phone reports `en-FR` and prints
+ * "€99,33" instead of "99,33 €".
+ */
+export const setCurrencyLanguage = (language: string): void => {
+  let next: string = language;
+  try {
+    const region = new Intl.NumberFormat().resolvedOptions().locale.match(/-([A-Z]{2}|\d{3})\b/)?.[1];
+    if (region) next = `${language}-${region}`;
+  } catch {
+    /* keep the bare language */
+  }
+  if (next === currencyLocale) return;
+  currencyLocale = next;
+  formatterCache.clear();
+};
 
 const getFormatter = (
   currency: string,
@@ -24,9 +44,7 @@ const getFormatter = (
       (options as any).notation = 'compact';
       options.maximumFractionDigits = 1;
     }
-    // `undefined` locale asks Intl to use the device default — numbers stay in
-    // the user's native format (e.g. `1.234,56 €` on a German device).
-    const fmt = new Intl.NumberFormat(undefined, options);
+    const fmt = new Intl.NumberFormat(currencyLocale, options);
     formatterCache.set(key, fmt);
     return fmt;
   } catch {

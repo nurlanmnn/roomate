@@ -1,11 +1,12 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PressableScale } from '../components/ui/PressableScale';
 import { useLanguage } from '../context/LanguageContext';
-import { spacing, TAB_BAR_SIZE, useThemeColors } from '../theme';
+import { spacing, TAB_BAR_HEIGHT, TAB_BAR_SIZE, useThemeColors } from '../theme';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
@@ -16,8 +17,10 @@ const ICONS: Record<string, { on: IconName; off: IconName }> = {
   Calendar: { on: 'calendar', off: 'calendar-outline' },
 };
 
-/** Tabs whose add button is the floating one. Shopping and Calendar still carry their own. */
-const ADDS_EXPENSE = ['Home', 'Expenses'];
+const ADD_LABEL: Record<string, string> = {
+  Shopping: 'shopping.addItem',
+  Calendar: 'calendar.addEvent',
+};
 
 /** Four tabs in a floating pill, with the add button beside it. Screens scroll underneath. */
 export const FloatingTabBar: React.FC<BottomTabBarProps> = ({ state, descriptors, navigation }) => {
@@ -26,7 +29,13 @@ export const FloatingTabBar: React.FC<BottomTabBarProps> = ({ state, descriptors
   const insets = useSafeAreaInsets();
   const current = state.routes[state.index].name;
 
+  // Home's lower half is tinted; the other tabs sit on the plain ground.
+  const ground = current === 'Home' ? colors.tint : colors.canvas;
+
   return (
+    <>
+    {/* Rows fade out before they reach the bar. */}
+    <LinearGradient pointerEvents="none" colors={[`${ground}00`, ground]} locations={[0, 0.55]} style={styles.fade} />
     <View pointerEvents="box-none" style={[styles.wrap, { bottom: Math.max(insets.bottom - 6, spacing.md) }]}>
       <View style={[styles.pill, styles.shadow, { backgroundColor: colors.tabBar }]} accessibilityRole="tablist">
         {state.routes.map((route, index) => {
@@ -51,21 +60,25 @@ export const FloatingTabBar: React.FC<BottomTabBarProps> = ({ state, descriptors
           );
         })}
       </View>
-      {ADDS_EXPENSE.includes(current) ? (
         <PressableScale
           accessibilityRole="button"
-          accessibilityLabel={t('expenses.addExpense')}
-          onPress={() => navigation.getParent()?.navigate('CreateExpense')}
+          accessibilityLabel={t(ADD_LABEL[current] ?? 'expenses.addExpense')}
+          onPress={() => {
+            // Shopping and Calendar know their open list and selected day, so they add for themselves.
+            if (ADD_LABEL[current]) navigation.emit({ type: 'tabAdd' as 'tabPress', target: state.routes[state.index].key, canPreventDefault: true });
+            else navigation.getParent()?.navigate('CreateExpense');
+          }}
           style={[styles.add, styles.shadow, { backgroundColor: colors.primary }]}
         >
           <Ionicons name="add" size={30} color={colors.onPrimary} />
         </PressableScale>
-      ) : null}
     </View>
+    </>
   );
 };
 
 const styles = StyleSheet.create({
+  fade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: TAB_BAR_HEIGHT + 16 },
   wrap: {
     position: 'absolute',
     left: spacing.xl,

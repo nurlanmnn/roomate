@@ -34,3 +34,13 @@ export function toBcp47Locale(code: LanguageCode): string {
       return 'en-US';
   }
 }
+
+/** date-fns pattern for a short date in the order each language uses: "Dec 28", "28. Dez.", "28 déc.". */
+export function shortDatePattern(locale: Locale, parts: { year?: boolean; weekday?: boolean } = {}): string {
+  const code = locale.code.slice(0, 2);
+  const year = parts.year ? ' yyyy' : '';
+  if (code === 'en') return `${parts.weekday ? 'EEEE, ' : ''}MMM d${parts.year ? ', yyyy' : ''}`;
+  if (code === 'tr') return `d MMM${year}${parts.weekday ? ' EEEE' : ''}`;
+  if (code === 'de') return `${parts.weekday ? 'EEEE, ' : ''}d. MMM${year}`;
+  return `${parts.weekday ? 'EEEE ' : ''}d MMM${year}`;
+}

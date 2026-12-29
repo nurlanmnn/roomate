@@ -1,8 +1,8 @@
-import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { StyleSheet, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 import { useLanguage } from '../context/LanguageContext';
 import { fontSizes, fontWeights, radii, spacing, useThemeColors } from '../theme';
+import { toBcp47Locale } from '../utils/dateLocales';
 import { useHouseholdCurrency } from '../utils/useHouseholdCurrency';
 import { AppText } from './AppText';
 import { DonutChart } from './DonutChart';
@@ -44,11 +44,11 @@ export const SpendingChart: React.FC<SpendingChartProps> = ({
 }) => {
   const colors = useThemeColors();
   const { width: screenWidth } = useWindowDimensions();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const categoryColors = [colors.primary, colors.accent, colors.marigold, colors.teal, colors.success, colors.warning, colors.danger];
   const getCategoryColor = (index: number) => categoryColors[index % categoryColors.length];
   const currency = useHouseholdCurrency();
-  const cardInnerWidth = screenWidth - spacing.md * 4;
+  const cardInnerWidth = screenWidth - spacing.xl * 2;
   const pieSize = Math.min(240, Math.max(120, cardInnerWidth - spacing.lg));
   const rangeOptions: { key: 'week' | 'month' | 'year' | 'all'; label: string; }[] = [
     { key: 'week', label: t('time.week') },
@@ -56,8 +56,26 @@ export const SpendingChart: React.FC<SpendingChartProps> = ({
     { key: 'year', label: t('time.year') },
     { key: 'all', label: t('time.all') },
   ];
-  // Prepare pie chart data (top 5 categories)
-  const topCategories = byCategory.slice(0, 5);
+  // Five largest categories; anything beyond them is grouped so the slices always add up to the total.
+  const topCategories = React.useMemo(() => {
+    if (byCategory.length <= 6) return byCategory;
+    const isOther = (cat: CategorySpending) => cat.category.toLowerCase() === 'other';
+    const named = byCategory.filter((cat) => !isOther(cat));
+    const rest = [...named.slice(5), ...byCategory.filter(isOther)];
+    return [
+      ...named.slice(0, 5),
+      rest.reduce(
+        (sum, cat) => ({
+          category: 'other',
+          amount: sum.amount + cat.amount,
+          percentage: sum.percentage + cat.percentage,
+          count: sum.count + cat.count,
+        }),
+        { category: 'other', amount: 0, percentage: 0, count: 0 }
+      ),
+    ];
+  }, [byCategory]);
+  const percent = new Intl.NumberFormat(toBcp47Locale(language), { style: 'percent', maximumFractionDigits: 0 });
   const donutData = React.useMemo(
     () =>
       topCategories.map((cat, index) => {
@@ -75,7 +93,8 @@ export const SpendingChart: React.FC<SpendingChartProps> = ({
 
   const styles = React.useMemo(() => StyleSheet.create({
     container: {
-      padding: spacing.md,
+      paddingHorizontal: spacing.xl,
+      paddingTop: spacing.xs,
     },
     emptyContainer: {
       padding: spacing.xl,
@@ -87,14 +106,6 @@ export const SpendingChart: React.FC<SpendingChartProps> = ({
     },
     chartSection: {
       marginBottom: spacing.xl,
-      backgroundColor: colors.surface,
-      borderRadius: radii.lg,
-      padding: spacing.lg,
-      paddingTop: spacing.lg,
-      paddingBottom: spacing.lg,
-      borderWidth: 0,
-      borderColor: colors.borderLight,
-
     },
     rangeRow: {
       flexWrap: 'wrap',
@@ -111,17 +122,13 @@ export const SpendingChart: React.FC<SpendingChartProps> = ({
       justifyContent: 'center',
       paddingHorizontal: spacing.sm,
       paddingVertical: spacing.xs,
-      borderRadius: radii.sm,
-      borderWidth: 0,
-      borderColor: colors.borderLight,
-      backgroundColor: colors.surface,
+      borderRadius: 22,
     },
     rangeChipActive: {
-      backgroundColor: colors.primarySoft,
-      borderColor: colors.primary,
+      backgroundColor: colors.tint,
     },
     rangeChipText: {
-      fontSize: fontSizes.xs,
+      fontSize: fontSizes.sm,
       color: colors.textSecondary,
       fontWeight: fontWeights.medium,
     },
@@ -143,11 +150,13 @@ export const SpendingChart: React.FC<SpendingChartProps> = ({
       marginTop: spacing.sm,
     },
     categoryItem: {
-      minHeight: 44,
+      minHeight: 52,
       flexDirection: 'row',
       alignItems: 'center',
-      marginBottom: spacing.xs,
-      gap: spacing.xs,
+      gap: spacing.sm,
+      paddingVertical: spacing.xs,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: colors.borderLight,
     },
     colorDot: {
       width: 12,
@@ -158,29 +167,22 @@ export const SpendingChart: React.FC<SpendingChartProps> = ({
       flex: 1,
       minWidth: 0,
       flexShrink: 1,
-      fontSize: fontSizes.sm,
+      fontSize: 17,
       color: colors.text,
-      fontWeight: fontWeights.medium,
     },
     categoryRight: {
-      maxWidth: '48%',
-      flexDirection: 'column',
-      alignItems: 'flex-end',
-      gap: spacing.xs,
+      maxWidth: '55%',
+      flexDirection: 'row',
+      alignItems: 'baseline',
+      gap: spacing.sm,
       flexShrink: 0,
     },
     categoryPercentage: {
-      fontSize: fontSizes.xs,
+      fontSize: fontSizes.sm,
       color: colors.textSecondary,
     },
     predictionContainer: {
-      backgroundColor: colors.tealUltraSoft,
-      borderRadius: radii.lg,
-      padding: spacing.lg,
-      alignItems: 'center',
-      borderWidth: 0,
-      borderColor: colors.tealSoft,
-
+      paddingVertical: spacing.md,
     },
     predictionTitle: {
       fontSize: fontSizes.sm,
@@ -232,7 +234,6 @@ export const SpendingChart: React.FC<SpendingChartProps> = ({
                 >
                   {opt.label}
                 </AppText>
-                {active && <Ionicons name="checkmark-outline" size={16} color={colors.primary} />}
               </TouchableOpacity>
             );
           })}
@@ -266,8 +267,8 @@ export const SpendingChart: React.FC<SpendingChartProps> = ({
                       {displayName}
                     </AppText>
                     <View style={styles.categoryRight}>
-                      <Amount value={cat.amount} currency={currency} size={20} fit />
-                      <AppText style={styles.categoryPercentage}>({cat.percentage.toFixed(1)}%)</AppText>
+                      <AppText style={styles.categoryPercentage}>{percent.format(cat.percentage / 100)}</AppText>
+                      <Amount value={cat.amount} currency={currency} size={17} fit />
                     </View>
                   </View>
                 );

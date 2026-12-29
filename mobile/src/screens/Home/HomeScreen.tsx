@@ -24,7 +24,7 @@ import { Avatar } from '../../components/ui/Avatar';
 import { LoadingSkeleton } from '../../components/LoadingSkeleton';
 import { formatCurrency } from '../../utils/formatCurrency';
 import { getChoreAssigneeAt, isPeriodCompleted } from '../../utils/choreSchedule';
-import { getDateFnsLocale, toBcp47Locale } from '../../utils/dateLocales';
+import { getDateFnsLocale, toBcp47Locale, shortDatePattern } from '../../utils/dateLocales';
 import { useHouseholdCurrency } from '../../utils/useHouseholdCurrency';
 import { useThemeColors, fontSizes, fontWeights, spacing, radii, TAB_BAR_HEIGHT, DISPLAY_MAX_FONT_SCALE } from '../../theme';
 import { differenceInCalendarDays, format, parseISO } from 'date-fns';
@@ -297,7 +297,7 @@ export const HomeScreen: React.FC = () => {
     const time = date.toLocaleTimeString(toBcp47Locale(language), { hour: 'numeric', minute: '2-digit' });
     if (days >= 0 && days <= 1) return `${days === 0 ? relativeDays.today : relativeDays.tomorrow} ${time}`;
     if (days > 1 && days < 7) return `${format(date, 'EEE', { locale: dateLocale })} ${time}`;
-    return format(date, 'd MMM', { locale: dateLocale });
+    return format(date, shortDatePattern(dateLocale), { locale: dateLocale });
   };
   const showSetup = dashboardLoadOk && !hasData;
 
@@ -371,7 +371,7 @@ export const HomeScreen: React.FC = () => {
                     {t('home.settledHero')}
                   </AppText>
                 ) : (
-                  <Amount value={Math.abs(net)} currency={currency} size={60} plain fit />
+                  <Amount value={Math.abs(net)} currency={currency} size={60} fit />
                 )}
               </View>
               <Level people={levelPeople} settledPeople={settledPeople} currency={currency} />
