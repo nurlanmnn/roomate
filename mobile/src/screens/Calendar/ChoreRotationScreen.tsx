@@ -25,7 +25,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useThemeColors, fontSizes, fontWeights, spacing } from '../../theme';
 import { format, startOfWeek } from 'date-fns';
 import { getDateFnsLocale } from '../../utils/dateLocales';
-import { getChorePeriodStart, getUpcomingAssignees } from '../../utils/choreSchedule';
+import { getChorePeriodStart, getUpcomingAssignees, toServerDay } from '../../utils/choreSchedule';
 
 export const ChoreRotationScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const { selectedHousehold } = useHousehold();
@@ -82,7 +82,7 @@ export const ChoreRotationScreen: React.FC<{ navigation: any }> = ({ navigation 
       const otherMembers = chore.rotationOrder.filter((m) => m._id !== user._id);
       if (otherMembers.length === 0) return;
 
-      const periodStartIso = periodStart.toISOString();
+      const periodStartIso = toServerDay(periodStart);
 
       Alert.alert(
         t('chores.giveTo'),

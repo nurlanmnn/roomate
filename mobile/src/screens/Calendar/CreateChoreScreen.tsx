@@ -25,6 +25,7 @@ import { useThemeColors, useTheme, fontSizes, fontWeights, spacing, radii } from
 import { Ionicons } from '@expo/vector-icons';
 import { startOfWeek, format } from 'date-fns';
 import { getDateFnsLocale } from '../../utils/dateLocales';
+import { fromServerDay, toServerDay } from '../../utils/choreSchedule';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { invalidateCache } from '../../utils/queryCache';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -96,7 +97,7 @@ export const CreateChoreScreen: React.FC<{ navigation: any; route: any }> = ({ n
       setName(editingChore.name);
       setFrequency(editingChore.frequency);
       setRotationOrder(editingChore.rotationOrder as unknown as HouseholdMember[]);
-      setStartDate(new Date(editingChore.startDate));
+      setStartDate(fromServerDay(editingChore.startDate));
     }
   }, [editingChore]);
 
@@ -140,7 +141,7 @@ export const CreateChoreScreen: React.FC<{ navigation: any; route: any }> = ({ n
         name: name.trim(),
         rotationOrder: rotationOrder.map((m) => m._id),
         frequency,
-        startDate: startDate.toISOString(),
+        startDate: toServerDay(startDate),
       };
 
       if (isEditing) {

@@ -54,6 +54,7 @@ import {
   getChorePeriodBounds,
   getChoreCompletionForDate,
   getChorePeriodStart,
+  toServerDay,
   isPeriodCompleted,
 } from '../../utils/choreSchedule';
 
@@ -239,7 +240,7 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
       const otherMembers = chore.rotationOrder.filter((m) => m._id !== user._id);
       if (otherMembers.length === 0) return;
 
-      const periodStartIso = periodStart.toISOString();
+      const periodStartIso = toServerDay(periodStart);
 
       Alert.alert(
         t('chores.giveTo'),

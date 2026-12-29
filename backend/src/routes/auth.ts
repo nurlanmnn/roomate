@@ -753,6 +753,8 @@ router.post('/push-token', authMiddleware, async (req: Request, res: Response) =
 
     const { pushToken } = pushTokenSchema.parse(req.body);
 
+    // A phone belongs to whoever signed in last; otherwise it keeps getting the previous person's alerts.
+    await User.updateMany({ pushToken, _id: { $ne: userId } }, { $unset: { pushToken: 1 } });
     await User.findByIdAndUpdate(userId, { pushToken });
 
     res.json({ success: true });

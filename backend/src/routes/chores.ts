@@ -5,6 +5,7 @@ import { ChoreRotation } from '../models/ChoreRotation';
 import { authMiddleware } from '../middleware/auth';
 import { checkHouseholdMember } from '../utils/householdAccess';
 import { isoDateSchema, objectIdSchema, trimmedString } from '../utils/validation';
+import { calendarDay, periodIndexFor, periodStartFor, rotationAnchor, serverToday } from '../utils/choreDates';
 import { USER_SUMMARY_SELECT } from '../utils/mediaLinks';
 
 const router = express.Router();
@@ -41,48 +42,9 @@ const choresScheduleQuerySchema = z.object({
   to: isoDateSchema.optional(),
 });
 
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
-
-/** Monday 00:00 of the calendar week containing `startDate`. */
-function getRotationAnchor(startDate: Date): Date {
-  const d = new Date(startDate);
-  d.setHours(0, 0, 0, 0);
-  const day = d.getDay(); // 0=Sun, 1=Mon...
-  const diff = day === 0 ? -6 : 1 - day;
-  d.setDate(d.getDate() + diff);
-  return d;
-}
-
-// Helper: get assignee index for a given date
 function getAssigneeIndexForDate(chore: { startDate: Date; frequency: string; rotationOrder: mongoose.Types.ObjectId[] }, date: Date): number {
-  const start = getRotationAnchor(chore.startDate);
-  const d = new Date(date);
-  d.setHours(0, 0, 0, 0);
-  const daysSinceStart = Math.floor((d.getTime() - start.getTime()) / MS_PER_DAY);
-  const periodDays = chore.frequency === 'biweekly' ? 14 : 7;
-  // When `date` falls before the rotation's start date, the raw periodIndex
-  // is negative and JS's modulo wraps backwards (e.g. -1 % 3 === -1, which
-  // would then point at the LAST person in the rotation). Clamp to 0 so the
-  // UI shows whoever is first in the rotation as the upcoming assignee —
-  // matches the behaviour of the /schedule endpoint below.
-  const periodIndex = Math.max(0, Math.floor(daysSinceStart / periodDays));
   const order = chore.rotationOrder || [];
-  if (order.length === 0) return -1;
-  const index = periodIndex % order.length;
-  return index;
-}
-
-/** Midnight of the first day of the rotation period containing `date`. */
-function getPeriodStartForDate(chore: { startDate: Date; frequency: string }, date: Date): Date {
-  const start = getRotationAnchor(chore.startDate);
-  const d = new Date(date);
-  d.setHours(0, 0, 0, 0);
-  const periodDays = chore.frequency === 'biweekly' ? 14 : 7;
-  const daysSinceStart = Math.floor((d.getTime() - start.getTime()) / MS_PER_DAY);
-  // Mirror the assignee clamp: treat pre-start dates as period 0 so the UI's
-  // "this week" toggle still targets a consistent period record.
-  const periodIndex = Math.max(0, Math.floor(daysSinceStart / periodDays));
-  return new Date(start.getTime() + periodIndex * periodDays * MS_PER_DAY);
+  return order.length === 0 ? -1 : periodIndexFor(chore, date) % order.length;
 }
 
 /** True when `completions` contains a record for the exact `periodStart` date. */
@@ -130,7 +92,7 @@ router.get('/household/:householdId', authMiddleware, async (req: Request, res: 
       .sort({ createdAt: 1 })
       .lean();
 
-    const refDate = week ?? new Date();
+    const refDate = week ? calendarDay(week) : serverToday();
     const memberIds = access.household.members;
 
     const list = chores.map((chore) => mapChoreToListItem(chore, refDate, memberIds));
@@ -158,8 +120,8 @@ router.get('/household/:householdId/schedule', authMiddleware, async (req: Reque
       return res.status(access.status).json({ error: access.error });
     }
 
-    const fromDate = from ?? new Date();
-    const toDate = to ?? new Date(fromDate.getTime() + 28 * 24 * 60 * 60 * 1000);
+    const fromDate = from ? calendarDay(from) : serverToday();
+    const toDate = to ? calendarDay(to) : new Date(fromDate.getTime() + 28 * 24 * 60 * 60 * 1000);
     const fromTime = fromDate.getTime();
     const toTime = toDate.getTime();
     const msPerDay = 24 * 60 * 60 * 1000;
@@ -175,7 +137,7 @@ router.get('/household/:householdId/schedule', authMiddleware, async (req: Reque
       const order = chore.rotationOrder as unknown as { _id: mongoose.Types.ObjectId; name: string }[];
       const ids = order.map((u) => u._id);
       const pDays = chore.frequency === 'biweekly' ? 14 : 7;
-      const start = getRotationAnchor(chore.startDate);
+      const start = rotationAnchor(chore.startDate);
       const startTime = start.getTime();
       // periodIndex such that period overlaps [from, to]
       let periodIndex = Math.floor((fromTime - startTime) / msPerDay / pDays);
@@ -231,8 +193,7 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
       return res.status(400).json({ error: rotationError });
     }
 
-    const startDate = new Date(data.startDate);
-    startDate.setHours(0, 0, 0, 0);
+    const startDate = calendarDay(data.startDate);
 
     const chore = new ChoreRotation({
       householdId: data.householdId,
@@ -281,9 +242,7 @@ router.patch('/:id', authMiddleware, async (req: Request, res: Response) => {
     }
     if (data.frequency !== undefined) chore.frequency = data.frequency;
     if (data.startDate !== undefined) {
-      const start = new Date(data.startDate);
-      start.setHours(0, 0, 0, 0);
-      chore.startDate = start;
+      chore.startDate = calendarDay(data.startDate);
     }
     await chore.save();
     await chore.populate('rotationOrder', USER_SUMMARY_SELECT);
@@ -337,7 +296,7 @@ function resolveAssigneeForPeriod(
   refDate: Date,
   populatedOrder: PopulatedRotationMember[]
 ): PopulatedRotationMember | null {
-  const periodStart = getPeriodStartForDate(
+  const periodStart = periodStartFor(
     { startDate: chore.startDate, frequency: chore.frequency },
     refDate
   );
@@ -388,7 +347,7 @@ function mapChoreToListItem(
     refDate,
     rotationOrder
   );
-  const currentPeriodStart = getPeriodStartForDate(
+  const currentPeriodStart = periodStartFor(
     { startDate: chore.startDate, frequency: chore.frequency },
     refDate
   );
@@ -445,8 +404,8 @@ async function toggleChoreCompletion(
     }
     const userIdObj = new mongoose.Types.ObjectId(userId);
 
-    const refDate = periodStartInput ? new Date(periodStartInput) : new Date();
-    const periodStart = getPeriodStartForDate(
+    const refDate = periodStartInput ? calendarDay(periodStartInput) : serverToday();
+    const periodStart = periodStartFor(
       { startDate: chore.startDate, frequency: chore.frequency },
       refDate
     );
@@ -472,7 +431,7 @@ async function toggleChoreCompletion(
     await chore.save();
     await chore.populate('rotationOrder', USER_SUMMARY_SELECT);
 
-    res.json(mapChoreToListItem(chore, new Date(), access.household.members));
+    res.json(mapChoreToListItem(chore, serverToday(), access.household.members));
   } catch (error) {
     if (error instanceof z.ZodError) {
       return res.status(400).json({ error: 'Invalid input', details: error.errors });
@@ -511,9 +470,9 @@ router.post('/:id/override', authMiddleware, async (req: Request, res: Response)
       return res.status(400).json({ error: 'Assignee is not a member of this household' });
     }
 
-    const periodStart = getPeriodStartForDate(
+    const periodStart = periodStartFor(
       { startDate: chore.startDate, frequency: chore.frequency },
-      new Date(periodStartInput)
+      calendarDay(periodStartInput)
     );
     const periodTime = periodStart.getTime();
 
@@ -536,7 +495,7 @@ router.post('/:id/override', authMiddleware, async (req: Request, res: Response)
     await chore.save();
     await chore.populate('rotationOrder', USER_SUMMARY_SELECT);
 
-    res.json(mapChoreToListItem(chore, new Date(), access.household.members));
+    res.json(mapChoreToListItem(chore, serverToday(), access.household.members));
   } catch (error) {
     if (error instanceof z.ZodError) {
       return res.status(400).json({ error: 'Invalid input', details: error.errors });
@@ -563,9 +522,9 @@ router.delete('/:id/override', authMiddleware, async (req: Request, res: Respons
       return res.status(access.status).json({ error: access.error });
     }
 
-    const periodStart = getPeriodStartForDate(
+    const periodStart = periodStartFor(
       { startDate: chore.startDate, frequency: chore.frequency },
-      new Date(periodStartInput)
+      calendarDay(periodStartInput)
     );
     const periodTime = periodStart.getTime();
 
@@ -576,7 +535,7 @@ router.delete('/:id/override', authMiddleware, async (req: Request, res: Respons
     await chore.save();
     await chore.populate('rotationOrder', USER_SUMMARY_SELECT);
 
-    res.json(mapChoreToListItem(chore, new Date(), access.household.members));
+    res.json(mapChoreToListItem(chore, serverToday(), access.household.members));
   } catch (error) {
     if (error instanceof z.ZodError) {
       return res.status(400).json({ error: 'Invalid input', details: error.errors });

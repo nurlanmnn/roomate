@@ -20,6 +20,7 @@ import { Avatar } from '../../components/ui/Avatar';
 import { LoadingSkeleton } from '../../components/LoadingSkeleton';
 import { formatCurrency } from '../../utils/formatCurrency';
 import { formatDate } from '../../utils/dateHelpers';
+import { getChoreAssigneeAt, isPeriodCompleted } from '../../utils/choreSchedule';
 import { getDateFnsLocale } from '../../utils/dateLocales';
 import { useHouseholdCurrency } from '../../utils/useHouseholdCurrency';
 import { useThemeColors, fonts, fontSizes, fontWeights, spacing, radii, TAB_BAR_HEIGHT, DISPLAY_MAX_FONT_SCALE } from '../../theme';
@@ -101,7 +102,7 @@ export const HomeScreen: React.FC = () => {
   const loadChores = React.useCallback((hid: string) => {
     const cached = getCached<ChoreRotation[]>(`home:chores:${hid}`);
     if (cached) setChores(cached);
-    dedupedFetch(`home:chores:${hid}`, () => choresApi.getChores(hid), { staleTime: DEFAULT_STALE_TIME_MS })
+    dedupedFetch(`home:chores:${hid}`, () => choresApi.getChores(hid, format(new Date(), 'yyyy-MM-dd')), { staleTime: DEFAULT_STALE_TIME_MS })
       .then((data) => {
         if (prevHouseholdIdRef.current === hid) setChores(Array.isArray(data) ? data : []);
       })
@@ -272,7 +273,7 @@ export const HomeScreen: React.FC = () => {
   );
 
   const myChores = user
-    ? chores.filter((c) => c.currentAssignee?._id === user._id && !c.currentPeriodCompleted)
+    ? chores.filter((c) => getChoreAssigneeAt(c, new Date())?._id === user._id && !isPeriodCompleted(c, new Date()))
     : [];
   const nextEvents = events.slice(0, HOME_EVENTS_SHOWN);
   const relativeDays = { today: t('time.today'), tomorrow: t('time.tomorrow'), yesterday: t('time.yesterday') };
