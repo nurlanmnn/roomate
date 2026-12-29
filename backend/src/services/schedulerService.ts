@@ -144,7 +144,7 @@ class SchedulerService {
    */
   private async sendDebtReminders(): Promise<void> {
     try {
-      const households = await Household.find({}).select('members name').lean();
+      const households = await Household.find({}).select('members name currency').lean();
       if (households.length === 0) return;
 
       const householdIds = households.map((h) => h._id);
@@ -183,6 +183,7 @@ class SchedulerService {
         amount: number;
         householdId: string;
         householdName: string;
+        currency?: string;
       }[] = [];
 
       for (const household of households) {
@@ -205,6 +206,7 @@ class SchedulerService {
             amount: balance.amount,
             householdId: id,
             householdName: household.name,
+            currency: household.currency,
           });
         }
       }
@@ -228,16 +230,18 @@ class SchedulerService {
         const toName = creditorNameById.get(candidate.toUserId);
         if (!toName) continue;
 
-        await notificationService.notifyDebtReminder(
+        const sent = await notificationService.notifyDebtReminder(
           candidate.fromUserId,
           toName,
           candidate.amount,
           false, // debtor side only
           candidate.householdId,
-          candidate.householdName
+          candidate.householdName,
+          candidate.currency
         );
 
-        await recordSent(candidate.key);
+        // An undelivered reminder is tried again on the next run.
+        if (sent) await recordSent(candidate.key);
       }
     } catch (error) {
       console.error('Debt reminder error:', error);

@@ -25,6 +25,8 @@ export interface CreateSettlementData {
   method?: string;
   note?: string;
   date: string;
+  /** Writing off a debt owed to you; the server refuses more than is owed right now. */
+  forgive?: boolean;
   proofImageUrl?: string;
 }
 

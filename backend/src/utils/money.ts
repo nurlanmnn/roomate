@@ -49,3 +49,9 @@ export function resolveShares(
   }
   return { ok: true, shares };
 }
+
+/** Amount as shown in push notifications, in the household's own currency. */
+export const formatMoney = (amount: number, currency = 'USD'): string =>
+  new Intl.NumberFormat('en-US', {
+    style: 'currency', currency, currencyDisplay: 'narrowSymbol',
+  }).format(amount);

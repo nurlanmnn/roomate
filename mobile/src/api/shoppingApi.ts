@@ -51,9 +51,10 @@ export interface CreateShoppingItemData {
 
 export interface UpdateShoppingItemData {
   name?: string;
-  quantity?: number;
-  weight?: number;
-  weightUnit?: WeightUnit;
+  /** null clears the value; leaving it out keeps it. */
+  quantity?: number | null;
+  weight?: number | null;
+  weightUnit?: WeightUnit | null;
   category?: string;
   isShared?: boolean;
   ownerId?: string;

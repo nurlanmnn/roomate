@@ -151,6 +151,12 @@ router.put('/:id', authMiddleware, async (req: Request, res: Response) => {
       return res.status(403).json({ error: 'Only the creator can edit this event' });
     }
 
+    // Someone who has left no longer has a say in the household's calendar
+    const access = await checkHouseholdMember(event.householdId, userId);
+    if (!access.ok) {
+      return res.status(access.status).json({ error: access.error });
+    }
+
     const data = createEventSchema.parse(req.body);
 
     // Update the event
@@ -209,6 +215,12 @@ router.delete('/:id', authMiddleware, async (req: Request, res: Response) => {
     // Only creator can delete
     if (event.createdBy?.toString() !== userId) {
       return res.status(403).json({ error: 'Only the creator can delete this event' });
+    }
+
+    // Someone who has left no longer has a say in the household's calendar
+    const access = await checkHouseholdMember(event.householdId, userId);
+    if (!access.ok) {
+      return res.status(access.status).json({ error: access.error });
     }
 
     await Event.deleteOne({ _id: event._id });

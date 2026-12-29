@@ -127,15 +127,17 @@ router.get('/household/:householdId/schedule', authMiddleware, async (req: Reque
     const msPerDay = 24 * 60 * 60 * 1000;
 
     const chores = await ChoreRotation.find({ householdId })
-      .populate('rotationOrder', 'name')
+      .populate('rotationOrder', USER_SUMMARY_SELECT)
       .sort({ createdAt: 1 })
       .lean();
 
+    const memberIds = new Set(access.household.members.map(String));
     const assignments: { choreId: string; choreName: string; assigneeId: string; assigneeName: string; periodStart: string; periodEnd: string }[] = [];
 
     for (const chore of chores) {
-      const order = chore.rotationOrder as unknown as { _id: mongoose.Types.ObjectId; name: string }[];
-      const ids = order.map((u) => u._id);
+      const order = (chore.rotationOrder as unknown as PopulatedRotationMember[])
+        .filter((u) => memberIds.has(u._id.toString()));
+      if (order.length === 0) continue;
       const pDays = chore.frequency === 'biweekly' ? 14 : 7;
       const start = rotationAnchor(chore.startDate);
       const startTime = start.getTime();
@@ -305,7 +307,8 @@ function resolveAssigneeForPeriod(
     const member = populatedOrder.find(
       (u) => u._id.toString() === override.assigneeId.toString()
     );
-    return member ?? null;
+    // Falls back to the normal turn if that person has since left.
+    if (member) return member;
   }
   const index =
     chore.rotationOrder.length > 0
@@ -468,6 +471,9 @@ router.post('/:id/override', authMiddleware, async (req: Request, res: Response)
     const memberSet = new Set(access.household.members.map((m) => m.toString()));
     if (!memberSet.has(assigneeId)) {
       return res.status(400).json({ error: 'Assignee is not a member of this household' });
+    }
+    if (!chore.rotationOrder.some((m) => m.toString() === assigneeId)) {
+      return res.status(400).json({ error: 'Assignee is not part of this chore rotation' });
     }
 
     const periodStart = periodStartFor(

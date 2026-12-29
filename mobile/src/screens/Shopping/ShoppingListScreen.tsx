@@ -394,9 +394,9 @@ export const ShoppingListScreen: React.FC = () => {
     try {
       await shoppingApi.updateShoppingItem(editingItem._id, {
         name: editItemName.trim(),
-        quantity: editItemQuantity ? parseInt(editItemQuantity, 10) : undefined,
-        weight: editItemWeight ? parseInt(editItemWeight, 10) : undefined,
-        weightUnit: editItemWeightUnit || undefined,
+        quantity: editItemQuantity ? parseInt(editItemQuantity, 10) : null,
+        weight: editItemWeight ? parseInt(editItemWeight, 10) : null,
+        weightUnit: editItemWeightUnit || null,
         isShared: editItemIsShared,
         ownerId: editItemIsShared ? undefined : editItemOwnerId,
       });

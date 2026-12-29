@@ -3,6 +3,7 @@ import { User } from '../models/User';
 import { Household } from '../models/Household';
 import { config } from '../config/env';
 import mongoose from 'mongoose';
+import { formatMoney } from '../utils/money';
 
 interface ExpoPushMessage {
   to: string;
@@ -315,13 +316,14 @@ class NotificationService {
     description: string,
     amount: number,
     householdId: string,
-    householdName: string
+    householdName: string,
+    currency?: string
   ): Promise<void> {
     await this.sendToHouseholdMembers(householdMemberIds, creatorId, {
       type: 'expense_added',
       category: 'expenses',
       title: 'New Expense Added',
-      body: `${creatorName} added "${description}" for $${amount.toFixed(2)}`,
+      body: `${creatorName} added "${description}" for ${formatMoney(amount, currency)}`,
       householdName,
       householdId,
       data: { householdId },
@@ -334,14 +336,15 @@ class NotificationService {
     amount: number,
     isOwed: boolean,
     householdId: string,
-    householdName: string
-  ): Promise<void> {
+    householdName: string,
+    currency?: string
+  ): Promise<boolean> {
     const title = 'Debt Reminder';
     const body = isOwed
-      ? `${otherUserName} owes you $${amount.toFixed(2)}`
-      : `You owe ${otherUserName} $${amount.toFixed(2)}`;
+      ? `${otherUserName} owes you ${formatMoney(amount, currency)}`
+      : `You owe ${otherUserName} ${formatMoney(amount, currency)}`;
 
-    await this.sendToUser(userId, {
+    return this.sendToUser(userId, {
       type: 'debt_reminder',
       category: 'debts',
       title,

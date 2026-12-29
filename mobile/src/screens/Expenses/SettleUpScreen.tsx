@@ -426,6 +426,7 @@ export const SettleUpScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
         fromUserId: selectedForgiveBalance.fromUserId,
         toUserId: selectedForgiveBalance.toUserId,
         amount: amountToForgive,
+        forgive: true,
         method: t('settleUp.forgiven'),
         note: amountToForgive < selectedForgiveBalance.amount 
           ? `${t('settleUp.partialDebtForgiven')} (${formatCurrency(amountToForgive, currency)} / ${formatCurrency(selectedForgiveBalance.amount, currency)})`

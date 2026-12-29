@@ -49,16 +49,32 @@ const buildOtpToken = (data: {
 const matchesOtp = (token: { otpHash?: string; otp?: string }, otp: string): boolean =>
   token.otpHash === hashOtp(otp) || token.otp === otp;
 
-const registerFailedOtpAttempt = async (token: InstanceType<typeof EmailVerificationToken>) => {
-  token.attempts += 1;
-  if (token.attempts >= token.maxAttempts) {
-    await EmailVerificationToken.deleteOne({ _id: token._id });
-    return false;
+/**
+ * Counts the attempt in the database before comparing, so guesses sent at the same moment each
+ * use one up. The code is deleted once the attempts run out.
+ */
+const checkOtp = async (
+  token: InstanceType<typeof EmailVerificationToken>,
+  otp: string
+): Promise<'ok' | 'retry' | 'locked'> => {
+  const counted = await EmailVerificationToken.findOneAndUpdate(
+    { _id: token._id, attempts: { $lt: token.maxAttempts } },
+    { $inc: { attempts: 1 } },
+    { new: true }
+  );
+  if (!counted) return 'locked';
+  if (matchesOtp(counted, otp)) {
+    // Used up here, so the same code sent twice at once only works once.
+    return (await EmailVerificationToken.findOneAndDelete({ _id: token._id })) ? 'ok' : 'locked';
   }
-
-  await token.save();
-  return true;
+  if (counted.attempts < counted.maxAttempts) return 'retry';
+  await EmailVerificationToken.deleteOne({ _id: token._id });
+  return 'locked';
 };
+
+// bcrypt ignores everything past 72 bytes, so a longer password would only be partly checked.
+const passwordTooLong = (password: string): boolean => Buffer.byteLength(password) > 72;
+const PASSWORD_TOO_LONG = { error: 'Password is too long. Use 72 characters or fewer.' };
 
 const signupSchema = z.object({
   name: trimmedString(1, 80),
@@ -118,6 +134,7 @@ const resetPasswordSchema = z.object({
 router.post('/signup', signupRateLimiter, async (req: Request, res: Response) => {
   try {
     const { name, email, password } = signupSchema.parse(req.body);
+    if (passwordTooLong(password)) return res.status(400).json(PASSWORD_TOO_LONG);
 
     // Check if email already exists
     const existingUser = await User.findOne({ email }).select('-avatarUrl -pushToken');
@@ -421,8 +438,9 @@ router.post('/confirm-email-change', authMiddleware, async (req: Request, res: R
       return res.status(410).json({ error: 'OTP has expired' });
     }
 
-    if (!matchesOtp(verificationToken, otp)) {
-      const canRetry = await registerFailedOtpAttempt(verificationToken);
+    const attempt = await checkOtp(verificationToken, otp);
+    if (attempt !== 'ok') {
+      const canRetry = attempt === 'retry';
       return res.status(400).json({
         error: canRetry ? 'Invalid OTP' : 'Too many invalid attempts. Request a new code.',
       });
@@ -439,8 +457,6 @@ router.post('/confirm-email-change', authMiddleware, async (req: Request, res: R
     user.email = newEmail;
     user.isEmailVerified = true;
     await user.save();
-
-    await EmailVerificationToken.deleteOne({ _id: verificationToken._id });
 
     res.json({
       _id: user._id,
@@ -467,6 +483,7 @@ router.post('/change-password', authMiddleware, async (req: Request, res: Respon
     }
 
     const data = changePasswordSchema.parse(req.body);
+    if (passwordTooLong(data.newPassword)) return res.status(400).json(PASSWORD_TOO_LONG);
 
     const user = await User.findById(userId).select('-avatarUrl -pushToken');
     if (!user) {
@@ -575,8 +592,9 @@ router.post('/verify-email', otpRateLimiter, async (req: Request, res: Response)
       return res.status(410).json({ error: 'OTP has expired' });
     }
 
-    if (!matchesOtp(verificationToken, otp)) {
-      const canRetry = await registerFailedOtpAttempt(verificationToken);
+    const attempt = await checkOtp(verificationToken, otp);
+    if (attempt !== 'ok') {
+      const canRetry = attempt === 'retry';
       return res.status(400).json({
         error: canRetry ? 'Invalid OTP' : 'Too many invalid attempts. Request a new code.',
       });
@@ -585,9 +603,6 @@ router.post('/verify-email', otpRateLimiter, async (req: Request, res: Response)
     // Update user
     user.isEmailVerified = true;
     await user.save();
-
-    // Delete OTP
-    await EmailVerificationToken.deleteOne({ _id: verificationToken._id });
 
     res.json({ success: true });
   } catch (error) {
@@ -693,6 +708,7 @@ router.post('/forgot-password', otpRateLimiter, async (req: Request, res: Respon
 router.post('/reset-password', otpRateLimiter, async (req: Request, res: Response) => {
   try {
     const { email, otp, newPassword } = resetPasswordSchema.parse(req.body);
+    if (passwordTooLong(newPassword)) return res.status(400).json(PASSWORD_TOO_LONG);
 
     const user = await User.findOne({ email }).select('-avatarUrl -pushToken');
     if (!user) {
@@ -713,8 +729,9 @@ router.post('/reset-password', otpRateLimiter, async (req: Request, res: Respons
       return res.status(410).json({ error: 'Reset code has expired' });
     }
 
-    if (!matchesOtp(verificationToken, otp)) {
-      const canRetry = await registerFailedOtpAttempt(verificationToken);
+    const attempt = await checkOtp(verificationToken, otp);
+    if (attempt !== 'ok') {
+      const canRetry = attempt === 'retry';
       return res.status(400).json({
         error: canRetry ? 'Invalid or expired reset code' : 'Too many invalid attempts. Request a new reset code.',
       });
@@ -724,8 +741,6 @@ router.post('/reset-password', otpRateLimiter, async (req: Request, res: Respons
     user.sessionsValidAfter = sessionRevocationTime(user.sessionsValidAfter);
     await user.save();
     invalidateSessionCache(user._id.toString());
-
-    await EmailVerificationToken.deleteOne({ _id: verificationToken._id });
 
     res.json({ success: true });
   } catch (error) {

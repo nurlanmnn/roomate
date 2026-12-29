@@ -13,7 +13,7 @@ import { runInBackground } from '../utils/background';
 import mongoose from 'mongoose';
 import { isoDateSchema, objectIdSchema, optionalTrimmedString, trimmedString } from '../utils/validation';
 import { USER_SUMMARY_SELECT } from '../utils/mediaLinks';
-import { resolveShares, roundMoney } from '../utils/money';
+import { resolveShares, roundMoney, toCents } from '../utils/money';
 
 const router = express.Router();
 
@@ -264,7 +264,9 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
         totalAmount: roundMoney(data.totalAmount),
         paidBy: data.paidBy,
       });
-      if (!existing) {
+      const splitKey = (shares: { userId: unknown; amount: number }[]) =>
+        shares.map((s) => `${s.userId}:${toCents(s.amount)}`).sort().join();
+      if (!existing || splitKey(existing.shares) !== splitKey(resolved.shares)) {
         return res.status(409).json({ error: 'This expense was already saved with different details' });
       }
       expense = existing;
@@ -290,7 +292,8 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
         data.description,
         data.totalAmount,
         data.householdId,
-        household.name
+        household.name,
+        household.currency
       ),
       'Notification'
     );

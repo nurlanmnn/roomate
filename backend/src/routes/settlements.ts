@@ -1,10 +1,12 @@
 import express, { Request, Response } from 'express';
 import { z } from 'zod';
 import { Settlement } from '../models/Settlement';
+import { Expense } from '../models/Expense';
 import { authMiddleware } from '../middleware/auth';
 import { checkHouseholdMember } from '../utils/householdAccess';
 import { isoDateSchema, objectIdSchema, optionalTrimmedString } from '../utils/validation';
 import { roundMoney } from '../utils/money';
+import { computeBalancesWithSince } from '../utils/balancesAggregate';
 import { USER_SUMMARY_SELECT } from '../utils/mediaLinks';
 import { config } from '../config/env';
 import { mediaOrigin } from '../middleware/mediaJson';
@@ -22,6 +24,8 @@ const createSettlementSchema = z.object({
   method: optionalTrimmedString(120),
   note: optionalTrimmedString(2000),
   date: isoDateSchema,
+  /** The person owed is writing the debt off, so it can never exceed what is owed right now. */
+  forgive: z.boolean().optional(),
   proofImageUrl: z.string().trim().max(1000000).optional(), // Accept data URLs (base64 images can be large)
 });
 
@@ -122,13 +126,15 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
     }
     const household = access.household;
 
-    // Validate fromUserId and toUserId are members and different
+    // Both people must be members, or have left with expenses here that may still need settling
     const memberIds = household.members.map(m => m.toString());
-    if (!memberIds.includes(data.fromUserId)) {
-      return res.status(400).json({ error: 'fromUserId must be a member of the household' });
-    }
-    if (!memberIds.includes(data.toUserId)) {
-      return res.status(400).json({ error: 'toUserId must be a member of the household' });
+    for (const field of ['fromUserId', 'toUserId'] as const) {
+      const id = data[field];
+      if (!memberIds.includes(id) && !(await Expense.exists({
+        householdId: data.householdId, $or: [{ paidBy: id }, { 'shares.userId': id }],
+      }))) {
+        return res.status(400).json({ error: `${field} must be a member of the household` });
+      }
     }
     if (data.fromUserId === data.toUserId) {
       return res.status(400).json({ error: 'fromUserId and toUserId must be different' });
@@ -137,6 +143,22 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
     // Payments are recorded by the people involved, never on someone else's behalf.
     if (userId !== data.fromUserId && userId !== data.toUserId) {
       return res.status(403).json({ error: 'You can only record payments you made or received' });
+    }
+
+    if (data.forgive) {
+      if (userId !== data.toUserId) {
+        return res.status(403).json({ error: 'Only the person owed can forgive a debt' });
+      }
+      // A retry of one that already went through is answered below.
+      const isRetry = !!data.clientId && !!(await Settlement.exists({ _id: data.clientId }));
+      if (!isRetry) {
+        const owed = (await computeBalancesWithSince(data.householdId)).find(
+          (b) => b.fromUserId === data.fromUserId && b.toUserId === data.toUserId
+        )?.amount ?? 0;
+        if (data.amount > owed) {
+          return res.status(409).json({ error: 'This debt has changed since you opened it. Please check the new balance.' });
+        }
+      }
     }
 
     // Create settlement

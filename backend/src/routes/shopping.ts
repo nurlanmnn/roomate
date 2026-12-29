@@ -271,7 +271,9 @@ const createShoppingItemSchema = z.object({
 
 const updateShoppingItemSchema = z.object({
   name: trimmedString(1, 120).optional(),
+  // null clears the stored value
   quantity: z.union([
+    z.null(),
     z.number().int().positive(),
     z.string().transform((val) => {
       if (!val || val.trim() === '') return undefined;
@@ -282,6 +284,7 @@ const updateShoppingItemSchema = z.object({
     z.undefined(),
   ]).optional(),
   weight: z.union([
+    z.null(),
     z.number().positive(),
     z.string().transform((val) => {
       if (!val || val.trim() === '') return undefined;
@@ -297,10 +300,10 @@ const updateShoppingItemSchema = z.object({
     }),
     z.undefined(),
   ]).optional().refine((val) => {
-    // Final check: ensure value is either undefined or a valid positive number
-    return val === undefined || (typeof val === 'number' && !isNaN(val) && val > 0);
+    // Final check: ensure value is empty or a valid positive number
+    return val === undefined || val === null || (typeof val === 'number' && !isNaN(val) && val > 0);
   }, { message: 'Weight must be a positive number' }),
-  weightUnit: z.enum(['lbs', 'kg', 'g', 'oz', 'liter', 'ml', 'fl oz', 'cup', 'pint', 'quart', 'gallon']).optional().or(z.undefined()),
+  weightUnit: z.enum(['lbs', 'kg', 'g', 'oz', 'liter', 'ml', 'fl oz', 'cup', 'pint', 'quart', 'gallon']).nullable().optional(),
   category: optionalTrimmedString(80),
   isShared: z.boolean().optional(),
   ownerId: z
@@ -388,6 +391,10 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
       return res.status(400).json({ error: 'ownerId is required when isShared is false' });
     }
 
+    if (data.ownerId && !access.household.members.some((m) => m.toString() === data.ownerId)) {
+      return res.status(400).json({ error: 'Owner must be a member of the household' });
+    }
+
     // Create item
     const item = new ShoppingItem({
       householdId: new mongoose.Types.ObjectId(data.householdId),
@@ -429,14 +436,6 @@ router.patch('/:id', authMiddleware, async (req: Request, res: Response) => {
 
     const data = updateShoppingItemSchema.parse(req.body);
 
-    // Additional validation: ensure weight is never a string that looks like a unit
-    if (data.weight !== undefined) {
-      // Ensure weight is a valid number
-      if (typeof data.weight !== 'number' || isNaN(data.weight) || data.weight <= 0) {
-        data.weight = undefined;
-      }
-    }
-
     const { id } = itemIdParamsSchema.parse(req.params);
     const item = await ShoppingItem.findById(id);
     if (!item) {
@@ -449,22 +448,20 @@ router.patch('/:id', authMiddleware, async (req: Request, res: Response) => {
       return res.status(access.status).json({ error: access.error });
     }
 
+    if (data.ownerId && !access.household.members.some((m) => m.toString() === data.ownerId)) {
+      return res.status(400).json({ error: 'Owner must be a member of the household' });
+    }
+
     // Update fields
     if (data.name !== undefined) item.name = data.name;
     if (data.quantity !== undefined) {
-      item.quantity = data.quantity === null || data.quantity === undefined ? undefined : data.quantity;
+      item.quantity = data.quantity ?? undefined;
     }
     if (data.weight !== undefined) {
-      // Ensure weight is a valid number, not a string or invalid value
-      if (typeof data.weight === 'number' && !isNaN(data.weight) && data.weight > 0) {
-        item.weight = data.weight;
-      } else {
-        // If weight is invalid, set to undefined to clear it
-        item.weight = undefined;
-      }
+      item.weight = data.weight ?? undefined;
     }
     if (data.weightUnit !== undefined) {
-      item.weightUnit = data.weightUnit;
+      item.weightUnit = data.weightUnit ?? undefined;
     }
     if (data.category !== undefined) item.category = data.category;
     if (data.isShared !== undefined) item.isShared = data.isShared;
