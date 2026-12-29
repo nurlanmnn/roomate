@@ -24,7 +24,7 @@ function rowsToCategorySpending(
       percentage: totalAmount > 0 ? (r.amount / totalAmount) * 100 : 0,
       count: r.count,
     }))
-    .sort((a, b) => b.amount - a.amount);
+    .sort((a, b) => b.amount - a.amount || a.category.localeCompare(b.category));
 }
 
 export interface HomeExpenseSummary {

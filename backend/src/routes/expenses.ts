@@ -12,6 +12,7 @@ import { notificationService } from '../services/notificationService';
 import { runInBackground } from '../utils/background';
 import mongoose from 'mongoose';
 import { isoDateSchema, objectIdSchema, optionalTrimmedString, trimmedString } from '../utils/validation';
+import { USER_SUMMARY_SELECT } from '../utils/mediaLinks';
 
 const router = express.Router();
 
@@ -90,9 +91,9 @@ router.get('/household/:householdId', authMiddleware, async (req: Request, res: 
       const offset = skip ?? 0;
       const [items, total] = await Promise.all([
         Expense.find(filter)
-          .populate('createdBy', 'name email avatarUrl')
-          .populate('paidBy', 'name email avatarUrl')
-          .populate('participants', 'name email avatarUrl')
+          .populate('createdBy', USER_SUMMARY_SELECT)
+          .populate('paidBy', USER_SUMMARY_SELECT)
+          .populate('participants', USER_SUMMARY_SELECT)
           .sort({ date: -1 })
           .skip(offset)
           .limit(take)
@@ -105,9 +106,9 @@ router.get('/household/:householdId', authMiddleware, async (req: Request, res: 
     }
 
     const expenses = await Expense.find(filter)
-      .populate('createdBy', 'name email avatarUrl')
-      .populate('paidBy', 'name email avatarUrl')
-      .populate('participants', 'name email avatarUrl')
+      .populate('createdBy', USER_SUMMARY_SELECT)
+      .populate('paidBy', USER_SUMMARY_SELECT)
+      .populate('participants', USER_SUMMARY_SELECT)
       .sort({ date: -1 })
       .limit(DEFAULT_UNPAGINATED_CAP)
       .lean()
@@ -266,12 +267,16 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
     });
     await expense.save();
 
-    await expense.populate('createdBy', 'name email avatarUrl');
-    await expense.populate('paidBy', 'name email avatarUrl');
-    await expense.populate('participants', 'name email avatarUrl');
+    const [, creator] = await Promise.all([
+      expense.populate([
+        { path: 'createdBy', select: USER_SUMMARY_SELECT },
+        { path: 'paidBy', select: USER_SUMMARY_SELECT },
+        { path: 'participants', select: USER_SUMMARY_SELECT },
+      ]),
+      User.findById(userId).select('name').lean(),
+    ]);
 
     // Send notification to household members
-    const creator = await User.findById(userId);
     if (creator) {
       runInBackground(
       notificationService.notifyExpenseAdded(
@@ -414,9 +419,11 @@ router.put('/:id', authMiddleware, async (req: Request, res: Response) => {
 
     await expense.save();
 
-    await expense.populate('createdBy', 'name email avatarUrl');
-    await expense.populate('paidBy', 'name email avatarUrl');
-    await expense.populate('participants', 'name email avatarUrl');
+    await expense.populate([
+      { path: 'createdBy', select: USER_SUMMARY_SELECT },
+      { path: 'paidBy', select: USER_SUMMARY_SELECT },
+      { path: 'participants', select: USER_SUMMARY_SELECT },
+    ]);
 
     res.json(expense);
   } catch (error) {

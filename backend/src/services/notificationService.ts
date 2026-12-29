@@ -1,3 +1,4 @@
+import { safeError } from '../utils/safeError';
 import { User } from '../models/User';
 import { Household } from '../models/Household';
 import { config } from '../config/env';
@@ -63,7 +64,7 @@ class NotificationService {
   async sendToUser(userId: string, payload: NotificationPayload): Promise<boolean> {
     if (!config.notificationsEnabled) return false;
     try {
-      const user = await User.findById(userId);
+      const user = await User.findById(userId).select('pushToken notificationPreferences').lean();
       if (!user?.pushToken) {
         console.log(`No push token for user ${userId}`);
         return false;
@@ -88,7 +89,7 @@ class NotificationService {
       const users = await User.find({
         _id: { $in: userIds },
         pushToken: { $exists: true, $ne: null },
-      });
+      }).select('pushToken notificationPreferences').lean();
 
       const allowedUsers = users.filter((u) => this.userAllowsCategory(u, payload.category));
 
@@ -192,7 +193,7 @@ class NotificationService {
   /** Parse Expo push API response; logs and returns whether send was accepted. */
   private logExpoPushResult(body: unknown, context: string): boolean {
     const err = (msg: string, extra?: unknown) =>
-      console.error(`[push] ${context}: ${msg}`, extra ?? '');
+      console.error(`[push] ${context}: ${msg}`, extra === undefined ? '' : safeError(extra));
 
     if (!body || typeof body !== 'object') {
       err('empty or invalid response body', body);
@@ -224,7 +225,7 @@ class NotificationService {
     payload: NotificationPayload
   ): Promise<boolean> {
     if (!this.isExpoPushToken(token)) {
-      console.log(`Invalid Expo push token: ${token}`);
+      console.log('Invalid Expo push token');
       return false;
     }
 
@@ -242,12 +243,12 @@ class NotificationService {
       try {
         parsed = JSON.parse(text) as unknown;
       } catch {
-        console.error('[push] Non-JSON Expo response', response.status, text.slice(0, 400));
+        console.error('[push] Non-JSON Expo response', response.status, safeError(text.slice(0, 400)));
         return false;
       }
 
       if (!response.ok) {
-        console.error('[push] HTTP error', response.status, text.slice(0, 500));
+        console.error('[push] HTTP error', response.status, safeError(text.slice(0, 500)));
       }
 
       return this.logExpoPushResult(parsed, 'single');
@@ -280,11 +281,11 @@ class NotificationService {
         try {
           parsed = JSON.parse(text) as unknown;
         } catch {
-          console.error('[push] batch non-JSON', response.status, text.slice(0, 400));
+          console.error('[push] batch non-JSON', response.status, safeError(text.slice(0, 400)));
           continue;
         }
         if (!response.ok) {
-          console.error('[push] batch HTTP', response.status, text.slice(0, 500));
+          console.error('[push] batch HTTP', response.status, safeError(text.slice(0, 500)));
         }
         this.logExpoPushResult(parsed, 'batch');
       } catch (error) {

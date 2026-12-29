@@ -116,5 +116,10 @@ export async function computeBalancesWithSince(
     }
   }
 
+  // $group has no fixed order; keep rows from swapping places between refreshes.
+  balances.sort((a, b) =>
+    b.amount - a.amount ||
+    a.fromUserId.localeCompare(b.fromUserId) ||
+    a.toUserId.localeCompare(b.toUserId));
   return balances;
 }

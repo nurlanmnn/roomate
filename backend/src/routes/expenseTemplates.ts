@@ -5,6 +5,7 @@ import { Household } from '../models/Household';
 import { authMiddleware } from '../middleware/auth';
 import mongoose from 'mongoose';
 import { objectIdSchema, optionalTrimmedString, trimmedString } from '../utils/validation';
+import { USER_SUMMARY_SELECT } from '../utils/mediaLinks';
 
 const router = express.Router();
 
@@ -58,7 +59,7 @@ router.get('/', authMiddleware, async (req: Request, res: Response) => {
     }
 
     const templates = await ExpenseTemplate.find(query)
-      .populate('defaultParticipants', 'name email avatarUrl')
+      .populate('defaultParticipants', USER_SUMMARY_SELECT)
       .sort({ updatedAt: -1 })
       .lean();
 
@@ -82,7 +83,7 @@ router.get('/:id', authMiddleware, async (req: Request, res: Response) => {
 
     const { id } = templateIdParamsSchema.parse(req.params);
     const template = await ExpenseTemplate.findById(id)
-      .populate('defaultParticipants', 'name email avatarUrl');
+      .populate('defaultParticipants', USER_SUMMARY_SELECT);
 
     if (!template) {
       return res.status(404).json({ error: 'Template not found' });
@@ -162,7 +163,7 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
     });
 
     await template.save();
-    await template.populate('defaultParticipants', 'name email avatarUrl');
+    await template.populate('defaultParticipants', USER_SUMMARY_SELECT);
 
     res.status(201).json(template);
   } catch (error) {
@@ -237,7 +238,7 @@ router.patch('/:id', authMiddleware, async (req: Request, res: Response) => {
 
     Object.assign(template, data);
     await template.save();
-    await template.populate('defaultParticipants', 'name email avatarUrl');
+    await template.populate('defaultParticipants', USER_SUMMARY_SELECT);
 
     res.json(template);
   } catch (error) {

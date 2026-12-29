@@ -4,10 +4,12 @@ import { Event } from '../models/Event';
 import { Household } from '../models/Household';
 import { User } from '../models/User';
 import { authMiddleware } from '../middleware/auth';
+import { eventsQuery, getEventsPage } from '../utils/householdReads';
 import { checkHouseholdMember } from '../utils/householdAccess';
 import { notificationService } from '../services/notificationService';
 import { runInBackground } from '../utils/background';
 import { isoDateSchema, objectIdSchema, optionalTrimmedString, trimmedString } from '../utils/validation';
+import { USER_SUMMARY_SELECT } from '../utils/mediaLinks';
 
 const router = express.Router();
 
@@ -54,34 +56,13 @@ router.get('/household/:householdId', authMiddleware, async (req: Request, res: 
     }
 
     const { limit, skip, upcoming } = query.data;
-    const usePagination = limit !== undefined;
-    const upcomingOnly =
-      upcoming === '1' || upcoming === 'true';
-
-    const filter: Record<string, unknown> = { householdId };
-    if (upcomingOnly) {
-      filter.date = { $gte: new Date() };
-    }
-
-    const base = Event.find(filter)
-      .populate('createdBy', 'name email avatarUrl')
-      .sort({ date: 1 });
-
-    if (usePagination) {
-      const take = limit ?? 100;
-      const offset = skip ?? 0;
-      const [items, total] = await Promise.all([
-        base.clone().skip(offset).limit(take).lean().exec(),
-        Event.countDocuments(filter),
-      ]);
-      res.json({ items, total });
+    const upcomingOnly = upcoming === '1' || upcoming === 'true';
+    if (limit !== undefined) {
+      res.json(await getEventsPage(householdId, upcomingOnly, limit, skip ?? 0));
       return;
     }
-
-    // Cap unpaginated reads to avoid returning an unbounded event history.
-    const DEFAULT_UNPAGINATED_CAP = 500;
-    const events = await base.limit(DEFAULT_UNPAGINATED_CAP).lean().exec();
-    res.json(events);
+    const { query: base } = eventsQuery(householdId, upcomingOnly);
+    res.json(await base.limit(500).lean().exec());
   } catch (error) {
     if (error instanceof z.ZodError) {
       return res.status(400).json({ error: 'Invalid input', details: error.errors });
@@ -120,10 +101,12 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
     });
     await event.save();
 
-    await event.populate('createdBy', 'name email avatarUrl');
+    const [, creator] = await Promise.all([
+      event.populate('createdBy', USER_SUMMARY_SELECT),
+      User.findById(userId).select('name').lean(),
+    ]);
 
     // Send notification to household members
-    const creator = await User.findById(userId);
     if (creator) {
       runInBackground(
       notificationService.notifyEventAdded(
@@ -178,11 +161,13 @@ router.put('/:id', authMiddleware, async (req: Request, res: Response) => {
     event.endDate = data.endDate ? new Date(data.endDate) : undefined;
     await event.save();
 
-    await event.populate('createdBy', 'name email avatarUrl');
+    const [, household, updater] = await Promise.all([
+      event.populate('createdBy', USER_SUMMARY_SELECT),
+      Household.findById(event.householdId).select('members name').lean(),
+      User.findById(userId).select('name').lean(),
+    ]);
 
     // Send notification to household members
-    const household = await Household.findById(event.householdId).select('members name').lean();
-    const updater = await User.findById(userId);
     if (household && updater) {
       runInBackground(
       notificationService.notifyEventUpdated(

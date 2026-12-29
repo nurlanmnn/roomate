@@ -6,6 +6,10 @@ import { Expense } from '../models/Expense';
 import { authMiddleware } from '../middleware/auth';
 import { checkHouseholdMember } from '../utils/householdAccess';
 import { isoDateSchema, objectIdSchema, optionalTrimmedString } from '../utils/validation';
+import { USER_SUMMARY_SELECT } from '../utils/mediaLinks';
+import { config } from '../config/env';
+import { mediaOrigin } from '../middleware/mediaJson';
+import { getSettlementsPage, settlementsQuery, addProofLinks } from '../utils/householdReads';
 
 const router = express.Router();
 
@@ -40,23 +44,11 @@ const householdSettlementsQuerySchema = z.object({
   proofOnly: z
     .preprocess((v) => (v === 'true' || v === true ? true : v === 'false' || v === false ? false : v), z.boolean())
     .optional(),
-  /** When true, include base64 proofImageUrl blobs. Default false — list views
-   *  (e.g. balance history aggregating hundreds of rows) must stay lightweight. */
+  /** Include expiring proof links without loading image blobs into lists. */
   includeProof: z
     .preprocess((v) => (v === 'true' || v === true ? true : v === 'false' || v === false ? false : v), z.boolean())
     .optional(),
 });
-
-const settlementListQuery = (filter: Record<string, unknown>, includeProof: boolean) => {
-  let q = Settlement.find(filter)
-    .populate('fromUserId', 'name email avatarUrl')
-    .populate('toUserId', 'name email avatarUrl')
-    .sort({ date: -1 });
-  if (!includeProof) {
-    q = q.select('-proofImageUrl');
-  }
-  return q;
-};
 
 // GET /settlements/household/:householdId
 router.get('/household/:householdId', authMiddleware, async (req: Request, res: Response) => {
@@ -95,26 +87,19 @@ router.get('/household/:householdId', authMiddleware, async (req: Request, res: 
     }
 
     if (limit !== undefined) {
-      const [items, total] = await Promise.all([
-        settlementListQuery(filter, withProof)
-          .skip(skip ?? 0)
-          .limit(limit)
-          .lean()
-          .exec(),
-        Settlement.countDocuments(filter),
-      ]);
-      res.json({ items, total });
+      res.json(await getSettlementsPage(filter, limit, skip ?? 0,
+        withProof ? { origin: mediaOrigin(req), secret: config.jwtSecret } : undefined));
       return;
     }
 
-    // Cap unpaginated history so a household with a long settlement log (each
-    // potentially carrying a base64 proof image) can't return a multi-MB blob.
+    // Keep legacy clients' unpaginated history responses bounded.
     const DEFAULT_UNPAGINATED_CAP = 500;
-    const settlements = await settlementListQuery(filter, withProof)
+    const settlements = await settlementsQuery(filter)
       .limit(DEFAULT_UNPAGINATED_CAP)
       .lean()
       .exec();
 
+    if (withProof) await addProofLinks(settlements, mediaOrigin(req), config.jwtSecret);
     res.json(settlements);
   } catch (error) {
     if (error instanceof z.ZodError) {
@@ -178,7 +163,7 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
         fromUserId: data.fromUserId,
         toUserId: data.toUserId,
         amount: data.amount,
-      });
+      }).select('-proofImageUrl');
       if (!existing) {
         return res.status(409).json({ error: 'This payment was already recorded with different details' });
       }
@@ -186,10 +171,18 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
       status = 200;
     }
 
-    await settlement.populate('fromUserId', 'name email avatarUrl');
-    await settlement.populate('toUserId', 'name email avatarUrl');
-
-    res.status(status).json(settlement);
+    const [populated, proofLinks] = await Promise.all([
+      settlement.populate([
+        { path: 'fromUserId', select: USER_SUMMARY_SELECT },
+        { path: 'toUserId', select: USER_SUMMARY_SELECT },
+      ]),
+      addProofLinks([{ _id: settlement._id, proofImageUrl: undefined as string | undefined }],
+        mediaOrigin(req), config.jwtSecret),
+    ]);
+    const result = populated.toObject();
+    delete result.proofImageUrl;
+    if (proofLinks[0].proofImageUrl) result.proofImageUrl = proofLinks[0].proofImageUrl;
+    res.status(status).json(result);
   } catch (error) {
     if (error instanceof z.ZodError) {
       return res.status(400).json({ error: 'Invalid input', details: error.errors });
@@ -227,12 +220,10 @@ router.post('/net-balance', authMiddleware, async (req: Request, res: Response) 
 
     // Get all expenses and settlements (only the fields needed to net debts —
     // crucially skipping the base64 proofImageUrl on settlements).
-    const expenses = await Expense.find({ householdId: data.householdId })
-      .select('paidBy shares')
-      .lean();
-    const existingSettlements = await Settlement.find({ householdId: data.householdId })
-      .select('fromUserId toUserId amount')
-      .lean();
+    const [expenses, existingSettlements] = await Promise.all([
+      Expense.find({ householdId: data.householdId }).select('paidBy shares').lean(),
+      Settlement.find({ householdId: data.householdId }).select('fromUserId toUserId amount').lean(),
+    ]);
 
     // Calculate raw debts (before settlements) between the two users
     let debtUserToOther = 0;
@@ -298,8 +289,10 @@ router.post('/net-balance', authMiddleware, async (req: Request, res: Response) 
       });
       await settlement.save();
 
-      await settlement.populate('fromUserId', 'name email');
-      await settlement.populate('toUserId', 'name email');
+      await settlement.populate([
+        { path: 'fromUserId', select: 'name email' },
+        { path: 'toUserId', select: 'name email' },
+      ]);
 
       // Calculate the new net balance after settlement
       // After settlement: the smaller debt is cancelled, leaving only the difference

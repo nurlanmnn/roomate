@@ -13,6 +13,10 @@ import expenseTemplateRoutes from './routes/expenseTemplates';
 import settlementRoutes from './routes/settlements';
 import shoppingRoutes from './routes/shopping';
 import eventRoutes from './routes/events';
+import mediaRoutes from './routes/media';
+import { mediaJson } from './middleware/mediaJson';
+import { runInBackground } from './utils/background';
+import { backfillAvatarVersion } from './utils/avatarBackfill';
 import choreRoutes from './routes/chores';
 import { schedulerService } from './services/schedulerService';
 import { globalApiLimiter } from './middleware/security';
@@ -82,25 +86,27 @@ const backfillHouseholdNotificationMute = async () => {
 
 let readyPromise: Promise<void> | null = null;
 
-/**
- * Connect to MongoDB and run the one-off backfills, once per process. On a
- * long-running server this happens at boot; on Vercel each new function
- * instance runs it on its first request and reuses the connection afterwards.
- * A failed attempt is forgotten so the next request retries.
- */
+/** Connect only; maintenance must never delay or fail a request. */
 export const ensureReady = (): Promise<void> => {
   if (!readyPromise) {
-    readyPromise = (async () => {
-      await connectDB();
-      await backfillHouseholdCurrency();
-      await backfillNotificationPreferences();
-      await backfillHouseholdNotificationMute();
-    })().catch((err) => {
+    readyPromise = connectDB().catch((err) => {
       readyPromise = null;
       throw err;
     });
   }
   return readyPromise;
+};
+
+let backfillsStarted = false;
+export const startBackgroundBackfills = (): void => {
+  if (backfillsStarted) return;
+  backfillsStarted = true;
+  runInBackground(Promise.all([
+    backfillHouseholdCurrency(),
+    backfillNotificationPreferences(),
+    backfillHouseholdNotificationMute(),
+    backfillAvatarVersion(),
+  ]), 'Legacy backfills');
 };
 
 /** Constant-time check of `Authorization: Bearer <CRON_SECRET>`. */
@@ -141,6 +147,7 @@ app.use(
   cors({
     origin: corsOrigin,
     credentials: true,
+    exposedHeaders: ['X-Renewed-Token'],
   })
 );
 app.use(
@@ -149,6 +156,7 @@ app.use(
   })
 );
 app.disable('x-powered-by');
+app.use(mediaJson);
 
 // Health check and legal pages don't touch the database, so they sit before
 // the DB gate and stay up even if Atlas is unreachable.
@@ -179,6 +187,7 @@ app.get('/privacy', (_req, res) => {
 app.use(async (_req, res, next) => {
   try {
     await ensureReady();
+    startBackgroundBackfills();
     next();
   } catch (err) {
     console.error('Database not ready:', err);
@@ -205,6 +214,7 @@ app.get('/internal/run-scheduler', async (req, res) => {
   res.json({ ran: true });
 });
 
+app.use('/media', mediaRoutes);
 app.use(globalApiLimiter);
 // Body size limit for base64 image data URLs. Note: Vercel caps request bodies
 // at 4.5 MB regardless of this setting.

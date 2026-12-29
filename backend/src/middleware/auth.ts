@@ -2,39 +2,77 @@ import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
 import { config } from '../config/env';
+import { User } from '../models/User';
+import { isSessionRevoked } from '../utils/sessions';
 
 export interface JWTPayload {
   userId: string;
+  iat: number;
 }
 
-export const authMiddleware = (
-  req: Request,
-  res: Response,
-  next: NextFunction
-): void => {
+type SessionState = { sessionsValidAfter?: Date } | null;
+const SESSION_CACHE_TTL = 60000;
+const SESSION_CACHE_MAX = 2000;
+const sessionCache = new Map<string, { expiresAt: number; state: Promise<SessionState> }>();
+
+export const invalidateSessionCache = (userId: string): void => {
+  sessionCache.delete(userId);
+};
+
+const getSessionState = async (userId: string): Promise<SessionState> => {
+  const cached = sessionCache.get(userId);
+  if (cached && cached.expiresAt > Date.now()) return cached.state;
+  sessionCache.delete(userId);
+  if (sessionCache.size >= SESSION_CACHE_MAX) {
+    sessionCache.delete(sessionCache.keys().next().value!);
+  }
+  const entry = {
+    expiresAt: Date.now() + SESSION_CACHE_TTL,
+    state: User.findById(userId).select('sessionsValidAfter').lean<SessionState>().exec(),
+  };
+  sessionCache.set(userId, entry);
   try {
-    const authHeader = req.headers.authorization;
-    
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      res.status(401).json({ error: 'No token provided' });
-      return;
-    }
-
-    const token = authHeader.substring(7);
-    const decoded = jwt.verify(token, config.jwtSecret) as JWTPayload;
-
-    if (!decoded?.userId || !mongoose.Types.ObjectId.isValid(decoded.userId)) {
-      res.status(401).json({ error: 'Invalid or expired token' });
-      return;
-    }
-    
-    req.user = {
-      userId: decoded.userId,
-    };
-    
-    next();
+    return await entry.state;
   } catch (error) {
-    res.status(401).json({ error: 'Invalid or expired token' });
+    if (sessionCache.get(userId) === entry) sessionCache.delete(userId);
+    throw error;
   }
 };
 
+export const authMiddleware = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  let decoded: JWTPayload;
+  try {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      res.status(401).json({ error: 'No token provided', code: 'SESSION_INVALID' });
+      return;
+    }
+    decoded = jwt.verify(authHeader.substring(7), config.jwtSecret, { algorithms: ['HS256'] }) as JWTPayload;
+    if (!decoded?.userId || !mongoose.Types.ObjectId.isValid(decoded.userId) ||
+        !Number.isInteger(decoded.iat)) {
+      throw new Error('Invalid session payload');
+    }
+  } catch {
+    res.status(401).json({ error: 'Invalid or expired token', code: 'SESSION_INVALID' });
+    return;
+  }
+
+  try {
+    const user = await getSessionState(decoded.userId);
+    if (!user || isSessionRevoked(decoded.iat, user.sessionsValidAfter)) {
+      res.status(401).json({ error: 'Invalid or expired token', code: 'SESSION_INVALID' });
+      return;
+    }
+  } catch (error) {
+    console.error('Session lookup failed:', error);
+    res.status(503).json({ error: 'Service temporarily unavailable, please try again.' });
+    return;
+  }
+
+  req.user = { userId: decoded.userId, tokenIssuedAt: decoded.iat };
+  next();
+};

@@ -5,6 +5,7 @@ import { ChoreRotation } from '../models/ChoreRotation';
 import { authMiddleware } from '../middleware/auth';
 import { checkHouseholdMember } from '../utils/householdAccess';
 import { isoDateSchema, objectIdSchema, trimmedString } from '../utils/validation';
+import { USER_SUMMARY_SELECT } from '../utils/mediaLinks';
 
 const router = express.Router();
 
@@ -125,7 +126,7 @@ router.get('/household/:householdId', authMiddleware, async (req: Request, res: 
     }
 
     const chores = await ChoreRotation.find({ householdId })
-      .populate('rotationOrder', 'name email avatarUrl')
+      .populate('rotationOrder', USER_SUMMARY_SELECT)
       .sort({ createdAt: 1 })
       .lean();
 
@@ -241,7 +242,7 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
       startDate,
     });
     await chore.save();
-    await chore.populate('rotationOrder', 'name email avatarUrl');
+    await chore.populate('rotationOrder', USER_SUMMARY_SELECT);
 
     res.status(201).json(chore);
   } catch (error) {
@@ -285,7 +286,7 @@ router.patch('/:id', authMiddleware, async (req: Request, res: Response) => {
       chore.startDate = start;
     }
     await chore.save();
-    await chore.populate('rotationOrder', 'name email avatarUrl');
+    await chore.populate('rotationOrder', USER_SUMMARY_SELECT);
 
     res.json(chore);
   } catch (error) {
@@ -311,7 +312,7 @@ type PopulatedRotationMember = {
   _id: mongoose.Types.ObjectId;
   name: string;
   email?: string;
-  avatarUrl?: string;
+  avatarVersion?: string;
 };
 
 function findOverrideForPeriod(
@@ -401,7 +402,7 @@ function mapChoreToListItem(
       _id: u._id,
       name: u.name,
       email: u.email,
-      avatarUrl: u.avatarUrl,
+      avatarVersion: u.avatarVersion,
     })),
     frequency: chore.frequency,
     startDate: chore.startDate,
@@ -469,7 +470,7 @@ async function toggleChoreCompletion(
     }
 
     await chore.save();
-    await chore.populate('rotationOrder', 'name email avatarUrl');
+    await chore.populate('rotationOrder', USER_SUMMARY_SELECT);
 
     res.json(mapChoreToListItem(chore, new Date(), access.household.members));
   } catch (error) {
@@ -533,7 +534,7 @@ router.post('/:id/override', authMiddleware, async (req: Request, res: Response)
     chore.periodOverrides = overrides;
 
     await chore.save();
-    await chore.populate('rotationOrder', 'name email avatarUrl');
+    await chore.populate('rotationOrder', USER_SUMMARY_SELECT);
 
     res.json(mapChoreToListItem(chore, new Date(), access.household.members));
   } catch (error) {
@@ -573,7 +574,7 @@ router.delete('/:id/override', authMiddleware, async (req: Request, res: Respons
     ) as typeof chore.periodOverrides;
 
     await chore.save();
-    await chore.populate('rotationOrder', 'name email avatarUrl');
+    await chore.populate('rotationOrder', USER_SUMMARY_SELECT);
 
     res.json(mapChoreToListItem(chore, new Date(), access.household.members));
   } catch (error) {

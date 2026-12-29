@@ -4,8 +4,10 @@ import mongoose from 'mongoose';
 import { ShoppingItem } from '../models/ShoppingItem';
 import { ShoppingList } from '../models/ShoppingList';
 import { authMiddleware } from '../middleware/auth';
+import { getShoppingStats, getShoppingLists, getShoppingPage, shoppingItemsQuery } from '../utils/householdReads';
 import { checkHouseholdMember } from '../utils/householdAccess';
 import { booleanQuerySchema, objectIdSchema, optionalTrimmedString, trimmedString } from '../utils/validation';
+import { USER_SUMMARY_SELECT } from '../utils/mediaLinks';
 
 const router = express.Router();
 
@@ -55,23 +57,41 @@ router.get('/household/:householdId/item-stats', authMiddleware, async (req: Req
       return res.status(access.status).json({ error: access.error });
     }
 
-    const lists = await ShoppingList.find({ householdId }).select('_id').lean();
-    const ids = lists.map((l) => l._id);
-    if (ids.length === 0) {
-      return res.json({ total: 0, pending: 0 });
-    }
-
-    const [total, pending] = await Promise.all([
-      ShoppingItem.countDocuments({ listId: { $in: ids } }),
-      ShoppingItem.countDocuments({ listId: { $in: ids }, completed: false }),
-    ]);
-
-    res.json({ total, pending });
+    res.json(await getShoppingStats(householdId));
   } catch (error) {
     if (error instanceof z.ZodError) {
       return res.status(400).json({ error: 'Invalid input', details: error.errors });
     }
     console.error('Get shopping item stats error:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+const overviewQuerySchema = z.object({
+  listId: z.string().trim().optional(),
+  limit: z.coerce.number().int().min(1).max(200).default(5),
+});
+
+router.get('/household/:householdId/overview', authMiddleware, async (req: Request, res: Response) => {
+  try {
+    const { householdId } = householdParamsSchema.parse(req.params);
+    const { listId, limit } = overviewQuerySchema.parse(req.query);
+    const access = await checkHouseholdMember(householdId, req.user!.userId);
+    if (!access.ok) return res.status(access.status).json({ error: access.error });
+
+    const lists = await getShoppingLists(householdId);
+    const selectedListId = lists.find((list) => list._id.toString() === listId?.toLowerCase())?._id.toString()
+      ?? lists[0]?._id.toString() ?? null;
+    const [active, completed] = selectedListId ? await Promise.all([
+      getShoppingPage(selectedListId, false, limit),
+      getShoppingPage(selectedListId, true, limit),
+    ]) : [{ items: [], total: 0 }, { items: [], total: 0 }];
+    res.json({ lists, selectedListId, active, completed });
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+    }
+    console.error('Get shopping overview error:', error);
     res.status(500).json({ error: 'Internal server error' });
   }
 });
@@ -92,12 +112,7 @@ router.get('/lists/household/:householdId', authMiddleware, async (req: Request,
       return res.status(access.status).json({ error: access.error });
     }
 
-    const lists = await ShoppingList.find({ householdId })
-      .populate('createdBy', 'name email avatarUrl')
-      .sort({ createdAt: -1 })
-      .lean();
-
-    res.json(lists);
+    res.json(await getShoppingLists(householdId));
   } catch (error) {
     if (error instanceof z.ZodError) {
       return res.status(400).json({ error: 'Invalid input', details: error.errors });
@@ -133,7 +148,7 @@ router.post('/lists', authMiddleware, async (req: Request, res: Response) => {
     });
     await list.save();
 
-    await list.populate('createdBy', 'name email avatarUrl');
+    await list.populate('createdBy', USER_SUMMARY_SELECT);
 
     res.status(201).json(list);
   } catch (error) {
@@ -171,7 +186,7 @@ router.patch('/lists/:id', authMiddleware, async (req: Request, res: Response) =
     list.name = data.name.trim();
     await list.save();
 
-    await list.populate('createdBy', 'name email avatarUrl');
+    await list.populate('createdBy', USER_SUMMARY_SELECT);
 
     res.json(list);
   } catch (error) {
@@ -313,7 +328,7 @@ router.get('/items/list/:listId', authMiddleware, async (req: Request, res: Resp
       return res.status(400).json({ error: 'Invalid query', details: queryParsed.error.flatten() });
     }
     const { completed, limit, skip } = queryParsed.data;
-    const list = await ShoppingList.findById(listId);
+    const list = await ShoppingList.findById(listId).select('householdId').lean();
     if (!list) {
       return res.status(404).json({ error: 'Shopping list not found' });
     }
@@ -324,33 +339,12 @@ router.get('/items/list/:listId', authMiddleware, async (req: Request, res: Resp
       return res.status(access.status).json({ error: access.error });
     }
 
-    const query: any = { listId };
-    
-    if (completed !== undefined) {
-      query.completed = completed;
-    }
-
-    const usePagination = limit !== undefined;
-    const baseFind = ShoppingItem.find(query)
-      .populate('addedBy', 'name email avatarUrl')
-      .populate('ownerId', 'name email avatarUrl')
-      .sort({ createdAt: -1 });
-
-    if (usePagination) {
-      const take = limit ?? 80;
-      const offset = skip ?? 0;
-      const [items, total] = await Promise.all([
-        baseFind.clone().skip(offset).limit(take).lean().exec(),
-        ShoppingItem.countDocuments(query),
-      ]);
-      res.json({ items, total });
+    if (limit !== undefined) {
+      res.json(await getShoppingPage(listId, completed, limit, skip ?? 0));
       return;
     }
-
-    // Cap unpaginated reads to avoid returning an unbounded item list.
-    const DEFAULT_UNPAGINATED_CAP = 500;
-    const items = await baseFind.limit(DEFAULT_UNPAGINATED_CAP).lean().exec();
-    res.json(items);
+    const { query } = shoppingItemsQuery(listId, completed);
+    res.json(await query.limit(500).lean().exec());
   } catch (error) {
     if (error instanceof z.ZodError) {
       return res.status(400).json({ error: 'Invalid input', details: error.errors });
@@ -371,13 +365,15 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
     const data = createShoppingItemSchema.parse(req.body);
 
     // Verify list exists
-    const list = await ShoppingList.findById(data.listId);
+    const [list, access] = await Promise.all([
+      ShoppingList.findById(data.listId).select('householdId').lean(),
+      checkHouseholdMember(data.householdId, userId),
+    ]);
     if (!list) {
       return res.status(404).json({ error: 'Shopping list not found' });
     }
 
     // Verify household exists and user is member
-    const access = await checkHouseholdMember(data.householdId, userId);
     if (!access.ok) {
       return res.status(access.status).json({ error: access.error });
     }
@@ -408,8 +404,10 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
     });
     await item.save();
 
-    await item.populate('addedBy', 'name email avatarUrl');
-    await item.populate('ownerId', 'name email avatarUrl');
+    await item.populate([
+      { path: 'addedBy', select: USER_SUMMARY_SELECT },
+      { path: 'ownerId', select: USER_SUMMARY_SELECT },
+    ]);
 
     res.status(201).json(item);
   } catch (error) {
@@ -477,8 +475,10 @@ router.patch('/:id', authMiddleware, async (req: Request, res: Response) => {
 
     await item.save();
 
-    await item.populate('addedBy', 'name email avatarUrl');
-    await item.populate('ownerId', 'name email avatarUrl');
+    await item.populate([
+      { path: 'addedBy', select: USER_SUMMARY_SELECT },
+      { path: 'ownerId', select: USER_SUMMARY_SELECT },
+    ]);
 
     res.json(item);
   } catch (error) {

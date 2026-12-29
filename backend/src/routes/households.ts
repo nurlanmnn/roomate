@@ -10,6 +10,11 @@ import { runInBackground } from '../utils/background';
 import mongoose from 'mongoose';
 import crypto from 'crypto';
 import { objectIdSchema, optionalTrimmedString, trimmedString } from '../utils/validation';
+import { USER_SUMMARY_SELECT } from '../utils/mediaLinks';
+import { checkHouseholdMember } from '../utils/householdAccess';
+import { computeHomeExpenseSummary } from '../utils/expenseHomeSummary';
+import { computeBalancesWithSince } from '../utils/balancesAggregate';
+import { getEventsPage, getShoppingStats, getSettlementsPage } from '../utils/householdReads';
 
 const router = express.Router();
 
@@ -63,8 +68,8 @@ router.get('/', authMiddleware, async (req: Request, res: Response) => {
     const households = await Household.find({
       members: new mongoose.Types.ObjectId(userId),
     })
-      .populate('ownerId', 'name email avatarUrl')
-      .populate('members', 'name email avatarUrl')
+      .populate('ownerId', USER_SUMMARY_SELECT)
+      .populate('members', USER_SUMMARY_SELECT)
       .lean();
 
     res.json(households);
@@ -107,8 +112,10 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
     });
     await household.save();
 
-    await household.populate('ownerId', 'name email avatarUrl');
-    await household.populate('members', 'name email avatarUrl');
+    await household.populate([
+      { path: 'ownerId', select: USER_SUMMARY_SELECT },
+      { path: 'members', select: USER_SUMMARY_SELECT },
+    ]);
 
     res.status(201).json(household);
   } catch (error) {
@@ -139,8 +146,10 @@ router.post('/join', authMiddleware, async (req: Request, res: Response) => {
     
     // Check if already a member
     if (household.members.some(m => m.toString() === userId)) {
-      await household.populate('ownerId', 'name email');
-      await household.populate('members', 'name email');
+      await household.populate([
+        { path: 'ownerId', select: 'name email' },
+        { path: 'members', select: 'name email' },
+      ]);
       return res.json(household);
     }
 
@@ -148,11 +157,15 @@ router.post('/join', authMiddleware, async (req: Request, res: Response) => {
     household.members.push(userIdObj);
     await household.save();
 
-    await household.populate('ownerId', 'name email avatarUrl');
-    await household.populate('members', 'name email avatarUrl');
+    const [, newMember] = await Promise.all([
+      household.populate([
+        { path: 'ownerId', select: USER_SUMMARY_SELECT },
+        { path: 'members', select: USER_SUMMARY_SELECT },
+      ]),
+      User.findById(userId).select('name').lean(),
+    ]);
 
     // Notify existing members about new member
-    const newMember = await User.findById(userId);
     if (newMember) {
       runInBackground(
       notificationService.notifyMemberAdded(
@@ -176,6 +189,30 @@ router.post('/join', authMiddleware, async (req: Request, res: Response) => {
   }
 });
 
+// GET /households/:id/dashboard
+router.get('/:id/dashboard', authMiddleware, async (req: Request, res: Response) => {
+  try {
+    const { id } = householdIdParamsSchema.parse(req.params);
+    const access = await checkHouseholdMember(id, req.user!.userId);
+    if (!access.ok) return res.status(access.status).json({ error: access.error });
+
+    const [homeSummary, balances, events, shoppingStats, settlements] = await Promise.all([
+      computeHomeExpenseSummary(id),
+      computeBalancesWithSince(id),
+      getEventsPage(id, true, 40),
+      getShoppingStats(id),
+      getSettlementsPage({ householdId: id }, 5),
+    ]);
+    res.json({ homeSummary, balances, events: events.items, shoppingStats, settlements });
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+    }
+    console.error('Get household dashboard error:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
 // GET /households/:id
 router.get('/:id', authMiddleware, async (req: Request, res: Response) => {
   try {
@@ -195,8 +232,10 @@ router.get('/:id', authMiddleware, async (req: Request, res: Response) => {
       return res.status(403).json({ error: 'Access denied' });
     }
 
-    await household.populate('ownerId', 'name email avatarUrl');
-    await household.populate('members', 'name email avatarUrl');
+    await household.populate([
+      { path: 'ownerId', select: USER_SUMMARY_SELECT },
+      { path: 'members', select: USER_SUMMARY_SELECT },
+    ]);
 
     res.json(household);
   } catch (error) {
@@ -272,8 +311,10 @@ router.put('/:id', authMiddleware, async (req: Request, res: Response) => {
 
     await household.save();
 
-    await household.populate('ownerId', 'name email avatarUrl');
-    await household.populate('members', 'name email avatarUrl');
+    await household.populate([
+      { path: 'ownerId', select: USER_SUMMARY_SELECT },
+      { path: 'members', select: USER_SUMMARY_SELECT },
+    ]);
 
     // Notify members about household update
     runInBackground(
@@ -417,8 +458,10 @@ router.post('/:id/regenerate-invite', authMiddleware, async (req: Request, res: 
     household.joinCode = joinCode;
     await household.save();
 
-    await household.populate('ownerId', 'name email avatarUrl');
-    await household.populate('members', 'name email avatarUrl');
+    await household.populate([
+      { path: 'ownerId', select: USER_SUMMARY_SELECT },
+      { path: 'members', select: USER_SUMMARY_SELECT },
+    ]);
 
     res.json(household);
   } catch (error) {
@@ -517,8 +560,10 @@ router.delete('/:id/members/:memberId', authMiddleware, async (req: Request, res
     }
 
     await household.save();
-    await household.populate('ownerId', 'name email avatarUrl');
-    await household.populate('members', 'name email avatarUrl');
+    await household.populate([
+      { path: 'ownerId', select: USER_SUMMARY_SELECT },
+      { path: 'members', select: USER_SUMMARY_SELECT },
+    ]);
 
     // Notify the removed member
     runInBackground(
