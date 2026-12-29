@@ -26,10 +26,13 @@ export const springs = {
   momentum: { dampingRatio: 0.8, response: 0.3 },
 } as const satisfies Record<string, SpringSpec>;
 
+/** Add to a spring that leaves the screen: it counts as gone at the edge instead of after a slow unseen tail. */
+export const LEAVING = { restDisplacementThreshold: 8, restSpeedThreshold: 200 };
+
 /** Animated.spring config for a damping ratio / response pair (mass 1). */
 export const spring = (
   spec: SpringSpec,
-  extra: { toValue: number; velocity?: number; useNativeDriver?: boolean },
+  extra: Partial<Animated.SpringAnimationConfig> & { toValue: number },
 ): Animated.SpringAnimationConfig => {
   const stiffness = Math.pow((2 * Math.PI) / spec.response, 2);
   const damping = (4 * Math.PI * spec.dampingRatio) / spec.response;

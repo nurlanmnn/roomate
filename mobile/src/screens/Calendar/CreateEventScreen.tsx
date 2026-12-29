@@ -1,11 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  AccessibilityInfo,
   Alert,
   Keyboard,
-  Modal,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   TouchableOpacity,
@@ -18,9 +15,10 @@ import { useHousehold } from '../../context/HouseholdContext';
 import { eventsApi, Event } from '../../api/eventsApi';
 import { ChoreRotation } from '../../api/choresApi';
 import { FormScreen, FormHeader, NameField, FormRow, FormInputRow, FormFooter } from '../../components/ui/Form';
+import { BottomSheetModal } from '../../components/ui/BottomSheetModal';
 import { ChipRow } from '../../components/ui/ChipRow';
 import { PrimaryButton } from '../../components/PrimaryButton';
-import { useThemeColors, useTheme, fontWeights, radii, spacing } from '../../theme';
+import { useThemeColors, useTheme, fontWeights, spacing } from '../../theme';
 import { Icon } from '../../components/ui/Icon';
 import { useLanguage } from '../../context/LanguageContext';
 import { invalidateCache, updateCached } from '../../utils/queryCache';
@@ -61,15 +59,6 @@ export const CreateEventScreen: React.FC<{ navigation: any; route: any }> = ({ n
   const intlLocale = useMemo(() => toBcp47Locale(language), [language]);
   const insets = useSafeAreaInsets();
   const styles = useMemo(() => createStyles(colors), [colors]);
-  const [reduceMotion, setReduceMotion] = useState(true);
-  useEffect(() => {
-    let active = true;
-    AccessibilityInfo.isReduceMotionEnabled().then((enabled) => {
-      if (active) setReduceMotion(enabled);
-    });
-    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduceMotion);
-    return () => { active = false; subscription.remove(); };
-  }, []);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [type, setType] = useState<EventType>('other');
@@ -231,128 +220,114 @@ export const CreateEventScreen: React.FC<{ navigation: any; route: any }> = ({ n
           onPress={() => { Keyboard.dismiss(); handleSave(); }} disabled={!canSubmit} loading={saving} />
       </FormScreen>
 
-      <Modal
-        visible={activeSheet !== null}
-        transparent
-        animationType={reduceMotion ? 'none' : 'fade'}
-        onRequestClose={() => setActiveSheet(null)}
-      >
-        <View style={styles.sheetBackdrop}>
-          <Pressable
-            style={StyleSheet.absoluteFill}
-            onPress={() => setActiveSheet(null)}
+      <BottomSheetModal visible={activeSheet !== null} onClose={() => setActiveSheet(null)}
+        closeLabel={t('common.close')}
+        style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
+        <View style={styles.sheetHeader}>
+          <AppText style={styles.sheetTitle}>
+            {activeSheet === 'type'
+              ? t('events.eventType')
+              : activeSheet === 'end'
+                ? t('events.endDate')
+                : t('events.date')}
+          </AppText>
+          <TouchableOpacity
             accessibilityRole="button"
             accessibilityLabel={t('common.close')}
-          />
-          <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, spacing.md) }]} accessibilityViewIsModal>
-            <View style={styles.sheetHandle} />
-            <View style={styles.sheetHeader}>
-              <AppText style={styles.sheetTitle}>
-                {activeSheet === 'type'
-                  ? t('events.eventType')
-                  : activeSheet === 'end'
-                    ? t('events.endDate')
-                    : t('events.date')}
-              </AppText>
-              <TouchableOpacity
-                accessibilityRole="button"
-                accessibilityLabel={t('common.close')}
-                style={styles.closeButton}
-                onPress={() => setActiveSheet(null)}
-              >
-                <Icon name="close" size={20} color={colors.textSecondary} />
-              </TouchableOpacity>
-            </View>
+            style={styles.closeButton}
+            onPress={() => setActiveSheet(null)}
+          >
+            <Icon name="close" size={20} color={colors.textSecondary} />
+          </TouchableOpacity>
+        </View>
 
-            {activeSheet === 'type' ? (
-              <ScrollView contentContainerStyle={styles.typeList}>
-                <View>
-                  {EVENT_TYPES.map((eventType) => {
-                    const selected = type === eventType.id;
-                    return (
-                      <TouchableOpacity
-                        accessibilityRole="radio"
-                        accessibilityState={{ checked: selected }}
-                        key={eventType.id}
-                        style={styles.typeRow}
-                        onPress={() => {
-                          setType(eventType.id);
-                          setActiveSheet(null);
-                        }}
-                      >
-                        <View style={styles.typeIcon}>
-                          <Icon
-                            name={eventType.icon}
-                            size={20}
-                            color={colors.textSecondary}
-                          />
-                        </View>
-                        <AppText style={[styles.typeText, selected && styles.typeTextActive]}>
-                          {t(eventType.labelKey)}
-                        </AppText>
-                        {selected ? <Icon name="check" size={22} color={colors.primary} /> : null}
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
-              </ScrollView>
-            ) : null}
-
-            {activeSheet === 'start' || activeSheet === 'end' ? (
-              <View style={styles.pickerBody}>
-                <ChipRow options={[{ value: 'date', label: t('events.date') }, { value: 'time', label: t('events.time') }]}
-                  selected={pickerPart} onSelect={setPickerPart} inset={0} style={styles.pickerChoice} />
-
-                <DateTimePicker
-                  value={
-                    activeSheet === 'end'
-                      ? pickerPart === 'date'
-                        ? endDate || date
-                        : endTime || time
-                      : pickerPart === 'date'
-                        ? date
-                        : time
-                  }
-                  mode={pickerPart}
-                  display={Platform.OS === 'ios' ? 'spinner' : 'default'}
-                  themeVariant={theme}
-                  onChange={(_, selectedValue) => {
-                    if (!selectedValue) return;
-                    if (activeSheet === 'end') {
-                      if (pickerPart === 'date') {
-                        setEndDate(selectedValue);
-                        setEndTime((current) => current || new Date(time));
-                      } else {
-                        setEndTime(selectedValue);
-                        setEndDate((current) => current || new Date(date));
-                      }
-                    } else if (pickerPart === 'date') {
-                      setDate(selectedValue);
-                    } else {
-                      setTime(selectedValue);
-                    }
-                  }}
-                />
-
-                {activeSheet === 'end' ? (
+        {activeSheet === 'type' ? (
+          <ScrollView style={styles.sheetScroll} contentContainerStyle={styles.typeList}>
+            <View>
+              {EVENT_TYPES.map((eventType) => {
+                const selected = type === eventType.id;
+                return (
                   <TouchableOpacity
-                    accessibilityRole="button"
-                    style={styles.clearEndButton}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: selected }}
+                    key={eventType.id}
+                    style={styles.typeRow}
                     onPress={() => {
-                      setEndDate(null);
-                      setEndTime(null);
+                      setType(eventType.id);
                       setActiveSheet(null);
                     }}
                   >
-                    <AppText style={styles.clearEndText}>{t('events.clearEnd')}</AppText>
+                    <View style={styles.typeIcon}>
+                      <Icon
+                        name={eventType.icon}
+                        size={20}
+                        color={colors.textSecondary}
+                      />
+                    </View>
+                    <AppText style={[styles.typeText, selected && styles.typeTextActive]}>
+                      {t(eventType.labelKey)}
+                    </AppText>
+                    {selected ? <Icon name="check" size={22} color={colors.primary} /> : null}
                   </TouchableOpacity>
-                ) : null}
-                <PrimaryButton title={t('common.done')} onPress={() => setActiveSheet(null)} />
-              </View>
+                );
+              })}
+            </View>
+          </ScrollView>
+        ) : null}
+
+        {activeSheet === 'start' || activeSheet === 'end' ? (
+          <ScrollView style={styles.sheetScroll} contentContainerStyle={styles.pickerBody}>
+            <ChipRow options={[{ value: 'date', label: t('events.date') }, { value: 'time', label: t('events.time') }]}
+              selected={pickerPart} onSelect={setPickerPart} inset={0} style={styles.pickerChoice} />
+
+            <DateTimePicker
+              value={
+                activeSheet === 'end'
+                  ? pickerPart === 'date'
+                    ? endDate || date
+                    : endTime || time
+                  : pickerPart === 'date'
+                    ? date
+                    : time
+              }
+              mode={pickerPart}
+              display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+              themeVariant={theme}
+              onChange={(_, selectedValue) => {
+                if (!selectedValue) return;
+                if (activeSheet === 'end') {
+                  if (pickerPart === 'date') {
+                    setEndDate(selectedValue);
+                    setEndTime((current) => current || new Date(time));
+                  } else {
+                    setEndTime(selectedValue);
+                    setEndDate((current) => current || new Date(date));
+                  }
+                } else if (pickerPart === 'date') {
+                  setDate(selectedValue);
+                } else {
+                  setTime(selectedValue);
+                }
+              }}
+            />
+
+            {activeSheet === 'end' ? (
+              <TouchableOpacity
+                accessibilityRole="button"
+                style={styles.clearEndButton}
+                onPress={() => {
+                  setEndDate(null);
+                  setEndTime(null);
+                  setActiveSheet(null);
+                }}
+              >
+                <AppText style={styles.clearEndText}>{t('events.clearEnd')}</AppText>
+              </TouchableOpacity>
             ) : null}
-          </View>
-        </View>
-      </Modal>
+            <PrimaryButton title={t('common.done')} onPress={() => setActiveSheet(null)} />
+          </ScrollView>
+        ) : null}
+      </BottomSheetModal>
     </SanctuaryScreenShell>
   );
 };
@@ -368,27 +343,8 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
     padding: spacing.xxl
   },
   emptyText: { fontSize: 17, color: colors.textSecondary },
-  sheetBackdrop: {
-    flex: 1,
-    justifyContent: 'flex-end',
-    backgroundColor: colors.shadowStrong
-  },
-  sheet: {
-    maxHeight: '86%',
-    backgroundColor: colors.canvas,
-    borderTopLeftRadius: radii.xl,
-    borderTopRightRadius: radii.xl,
-    paddingBottom: spacing.xl,
-    overflow: 'hidden'
-  },
-  sheetHandle: {
-    width: 36,
-    height: spacing.xxs,
-    borderRadius: radii.pill,
-    backgroundColor: colors.border,
-    alignSelf: 'center',
-    marginTop: spacing.sm
-  },
+  sheet: { maxHeight: '86%', backgroundColor: colors.canvas },
+  sheetScroll: { flexGrow: 0, flexShrink: 1 },
   sheetHeader: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -7,12 +7,7 @@ import {
   Alert,
   TouchableOpacity,
   Platform,
-  Modal,
-  Animated,
-  PanResponder,
-  Dimensions,
 } from 'react-native';
-import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { Amount } from '../../components/ui/Amount';
 import { AmountField } from '../../components/ui/AmountField';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -27,7 +22,7 @@ import { formatCurrency } from '../../utils/formatCurrency';
 import { useHouseholdCurrency } from '../../utils/useHouseholdCurrency';
 import { getCurrencyOption } from '../../constants/currencies';
 import { Avatar } from '../../components/ui/Avatar';
-import { useThemeColors, useTheme, project, spring, springs, useReduceMotion, fontWeights, spacing } from '../../theme';
+import { useThemeColors, useTheme, fontWeights, spacing } from '../../theme';
 import { EXPENSE_CATEGORIES, getCategoryById, getExpenseCategoryLabel } from '../../constants/expenseCategories';
 import { Icon } from '../../components/ui/Icon';
 import { FormScreen, FormHeader, NameField, FormRow, FormInputRow, FormFooter } from '../../components/ui/Form';
@@ -47,9 +42,6 @@ type ExpensesSnapshot = {
   mode: boolean;
 };
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
-const EDGE_SWIPE_WIDTH = 24; // iOS-like left edge swipe region
-
 type CreateExpenseRoute = { params?: { expense?: Expense; prefill?: { description?: string; category?: string } } };
 
 export const CreateExpenseScreen: React.FC<{ navigation: any; route: CreateExpenseRoute }> = ({ navigation, route }) => {
@@ -60,9 +52,6 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: CreateExpen
   const { t, language } = useLanguage();
   const intlLocale = useMemo(() => toBcp47Locale(language), [language]);
   const insets = useSafeAreaInsets();
-  const reduceMotion = useReduceMotion();
-  const reduceMotionRef = useRef(reduceMotion);
-  reduceMotionRef.current = reduceMotion;
   // On iOS this screen is a sheet: its top is already below the status bar, and the keyboard
   // maths needs the gap above it.
   const currency = useHouseholdCurrency();
@@ -89,6 +78,9 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: CreateExpen
   const [editingTemplate, setEditingTemplate] = useState<ExpenseTemplate | null>(null);
   const [templateName, setTemplateName] = useState('');
   const [loadingTemplates, setLoadingTemplates] = useState(false);
+  const pendingEditTemplateRef = useRef<ExpenseTemplate | null>(null);
+  const savingTemplateRef = useRef(false);
+  const [savingTemplate, setSavingTemplate] = useState(false);
   const [deletingTemplateId, setDeletingTemplateId] = useState<string | null>(null);
   const [activePicker, setActivePicker] = useState<'paidBy' | 'split' | 'date' | 'category' | null>(null);
 
@@ -135,68 +127,6 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: CreateExpen
     }
   }, [editingExpense, selectedHousehold]);
 
-  // Swipe-to-dismiss for the Load Template modal (matches iOS "swipe back" feel)
-  const templateModalTranslateX = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    // Reset translation whenever the modal is opened
-    if (showTemplatesModal) {
-      templateModalTranslateX.setValue(0);
-    }
-  }, [showTemplatesModal, templateModalTranslateX]);
-
-  const animateTemplateTo = (toValue: number, velocity = 0, onComplete?: () => void) => {
-    if (reduceMotionRef.current) {
-      templateModalTranslateX.setValue(toValue);
-      onComplete?.();
-      return;
-    }
-    Animated.spring(templateModalTranslateX, spring(velocity ? springs.momentum : springs.ui, { toValue, velocity, useNativeDriver: false }))
-      .start(({ finished }) => { if (finished) onComplete?.(); });
-  };
-
-  const dismissTemplatesModal = (velocity = 0) => {
-    animateTemplateTo(SCREEN_WIDTH, velocity, () => setShowTemplatesModal(false));
-  };
-
-  const templatesModalPanResponder = useRef(
-    PanResponder.create({
-      onStartShouldSetPanResponder: (evt) => {
-        // Only start tracking if touch begins near the left edge (iOS back gesture)
-        const x = evt.nativeEvent.pageX ?? evt.nativeEvent.locationX ?? 9999;
-        return x <= EDGE_SWIPE_WIDTH;
-      },
-      onMoveShouldSetPanResponder: (evt, gestureState) => {
-        const x0 = evt.nativeEvent.pageX ?? 9999;
-        if (x0 > EDGE_SWIPE_WIDTH) return false;
-        const { dx, dy } = gestureState;
-        // Horizontal intent only; avoid fighting vertical scroll
-        return dx > 10 && Math.abs(dy) < 10;
-      },
-      onPanResponderGrant: () => {
-        templateModalTranslateX.stopAnimation();
-        templateModalTranslateX.extractOffset();
-      },
-      onPanResponderMove: (_evt, gestureState) => {
-        const dx = Math.max(0, gestureState.dx); // only allow swipe right
-        templateModalTranslateX.setValue(dx);
-      },
-      onPanResponderRelease: (_evt, gestureState) => {
-        templateModalTranslateX.flattenOffset();
-        const velocity = gestureState.vx * 1000;
-        const landing = gestureState.dx + project(velocity);
-        if (landing > SCREEN_WIDTH / 2) {
-          dismissTemplatesModal(velocity);
-        } else {
-          animateTemplateTo(0, velocity);
-        }
-      },
-      onPanResponderTerminate: () => {
-        templateModalTranslateX.flattenOffset();
-        animateTemplateTo(0);
-      },
-    })
-  ).current;
-
   const styles = useMemo(() => StyleSheet.create({
     container: { flex: 1, backgroundColor: colors.canvas },
     scrollView: { flex: 1 },
@@ -208,9 +138,8 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: CreateExpen
     templateLinks: { marginTop: spacing.xl, marginHorizontal: spacing.xl },
     templateLink: { minHeight: 60, justifyContent: 'center', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
     templateLinkText: { fontSize: 17, lineHeight: 22, color: colors.primary },
-    textClose: { minHeight: 44, minWidth: 44, flexShrink: 1, justifyContent: 'center' },
-    textCloseLabel: { fontSize: 17, color: colors.primary },
-    templateFormSheet: { height: '80%', backgroundColor: colors.canvas },
+    templateFormSheet: { maxHeight: '90%', backgroundColor: colors.canvas },
+    templateFormScroll: { flexGrow: 0, flexShrink: 1 },
     templateFormContent: { paddingBottom: spacing.lg },
     manualAmountInput: {
       flex: 1, minWidth: 72, minHeight: 44, fontWeight: fontWeights.semibold, fontSize: 24,
@@ -234,8 +163,8 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: CreateExpen
     sharesTitle: { fontSize: 20, fontWeight: fontWeights.bold, marginBottom: spacing.sm, color: colors.text },
     manualShareRow: { minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
     remaining: { marginTop: spacing.sm, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.xs },
-    modalContent: { flex: 1, paddingHorizontal: spacing.xl },
-    emptyTemplates: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingVertical: spacing.xxl },
+    modalContent: { flexGrow: 0, flexShrink: 1, paddingHorizontal: spacing.xl },
+    emptyTemplates: { alignItems: 'center', paddingVertical: spacing.xxl },
     emptyTemplatesText: { fontSize: 20, fontWeight: fontWeights.bold, color: colors.text, marginTop: spacing.md, textAlign: 'center' },
     emptyTemplatesSubtext: { fontSize: 14, color: colors.textSecondary, textAlign: 'center', marginTop: spacing.sm },
     templateCard: { minHeight: 60, paddingVertical: spacing.md },
@@ -281,16 +210,16 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: CreateExpen
     }
   }, [selectedHousehold]);
 
-  const loadTemplates = async () => {
+  const loadTemplates = async (showLoading = true) => {
     if (!selectedHousehold) return;
-    setLoadingTemplates(true);
+    if (showLoading) setLoadingTemplates(true);
     try {
       const data = await expenseTemplatesApi.getTemplates(selectedHousehold._id);
       setTemplates(data);
     } catch (error) {
       if (__DEV__) console.error('Failed to load templates:', error);
     } finally {
-      setLoadingTemplates(false);
+      if (showLoading) setLoadingTemplates(false);
     }
   };
 
@@ -335,6 +264,7 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: CreateExpen
   };
 
   const handleSaveTemplate = async () => {
+    if (savingTemplateRef.current) return;
     if (!templateName.trim()) {
       Alert.alert(t('common.error'), t('alerts.enterTemplateName'));
       return;
@@ -345,6 +275,8 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: CreateExpen
       return;
     }
 
+    savingTemplateRef.current = true;
+    setSavingTemplate(true);
     try {
       const defaultShares = splitMethod === 'manual' 
         ? selectedParticipants.map(userId => ({
@@ -363,39 +295,50 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: CreateExpen
         defaultShares,
       });
 
-      Alert.alert(t('common.success'), t('expenses.templateSaved'));
       closeSaveTemplateModal();
-      await loadTemplates();
+      await loadTemplates(false);
     } catch (error: any) {
       Alert.alert(t('common.error'), error.response?.data?.error || t('alerts.somethingWentWrong'));
+    } finally {
+      savingTemplateRef.current = false;
+      setSavingTemplate(false);
     }
   };
 
   const handleEditTemplate = (template: ExpenseTemplate) => {
+    pendingEditTemplateRef.current = template;
+    setShowTemplatesModal(false);
+  };
+
+  const handleTemplatesDismissed = () => {
+    const template = pendingEditTemplateRef.current;
+    pendingEditTemplateRef.current = null;
+    if (!template) return;
     setEditingTemplate(template);
     setTemplateName(template.name);
-    // Close templates modal first, then open edit modal after a short delay
-    setShowTemplatesModal(false);
-    setTimeout(() => {
-      setShowEditTemplateModal(true);
-    }, 100);
+    setShowEditTemplateModal(true);
   };
 
   const handleUpdateTemplate = async () => {
+    if (savingTemplateRef.current) return;
     if (!editingTemplate || !templateName.trim()) {
       Alert.alert(t('common.error'), t('alerts.enterTemplateName'));
       return;
     }
 
+    savingTemplateRef.current = true;
+    setSavingTemplate(true);
     try {
       await expenseTemplatesApi.updateTemplate(editingTemplate._id, {
         name: templateName.trim(),
       });
-      Alert.alert(t('common.success'), t('expenses.templateUpdated'));
       closeEditTemplateModal();
-      await loadTemplates();
+      await loadTemplates(false);
     } catch (error: any) {
       Alert.alert(t('common.error'), error.response?.data?.error || t('alerts.somethingWentWrong'));
+    } finally {
+      savingTemplateRef.current = false;
+      setSavingTemplate(false);
     }
   };
 
@@ -412,7 +355,8 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: CreateExpen
             setDeletingTemplateId(template._id);
             try {
               await expenseTemplatesApi.deleteTemplate(template._id);
-              await loadTemplates();
+              setTemplates((current) => current.filter((item) => item._id !== template._id));
+              await loadTemplates(false);
             } catch (error: any) {
               Alert.alert(t('common.error'), error.response?.data?.error || t('alerts.somethingWentWrong'));
             } finally {
@@ -667,7 +611,7 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: CreateExpen
           </View>
 
           {activePicker === 'paidBy' ? (
-            <ScrollView contentContainerStyle={styles.pickerBody}>
+            <ScrollView style={styles.templateFormScroll} contentContainerStyle={styles.pickerBody}>
               <View>
               {selectedHousehold.members.map((member) => {
                 const selected = paidBy === member._id;
@@ -694,7 +638,7 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: CreateExpen
 
           {activePicker === 'split' ? (
             <>
-              <ScrollView contentContainerStyle={styles.pickerBody} keyboardShouldPersistTaps="handled">
+              <ScrollView style={styles.templateFormScroll} contentContainerStyle={styles.pickerBody} keyboardShouldPersistTaps="handled">
                 <View style={styles.segment}>
                   <TouchableOpacity
                     style={styles.segmentOption}
@@ -802,7 +746,7 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: CreateExpen
           ) : null}
 
           {activePicker === 'category' ? (
-            <ScrollView contentContainerStyle={styles.pickerBody}>
+            <ScrollView style={styles.templateFormScroll} contentContainerStyle={styles.pickerBody}>
               <View>
               {category ? (
                 <TouchableOpacity
@@ -843,113 +787,104 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: CreateExpen
     </BottomSheetModal>
 
     {/* Templates Modal */}
-    <Modal
-      visible={showTemplatesModal}
-      animationType={reduceMotion ? 'none' : 'slide'}
-      transparent={false}
-      onRequestClose={() => setShowTemplatesModal(false)}
-    >
-      <SanctuaryScreenShell edges={['bottom']} innerStyle={styles.container}>
-        <Animated.View
-          style={{ flex: 1, transform: [{ translateX: templateModalTranslateX }] }}
-          {...templatesModalPanResponder.panHandlers}
-        >
-          <ScreenHeader title={t('expenses.loadTemplate')}
-            right={<TouchableOpacity accessibilityRole="button" accessibilityLabel={t('common.close')}
-              style={styles.textClose} onPress={() => dismissTemplatesModal()}>
-              <AppText style={styles.textCloseLabel}>{t('common.close')}</AppText>
-            </TouchableOpacity>} />
-          <ScrollView style={styles.modalContent}>
-          {templates.length === 0 ? (
-            <View style={styles.emptyTemplates}>
-              <Icon name="document" size={48} color={colors.textTertiary} />
-              <AppText style={styles.emptyTemplatesText}>{t('expenses.noTemplates')}</AppText>
-              <AppText style={styles.emptyTemplatesSubtext}>
-                {t('expenses.noTemplatesDescription')}
-              </AppText>
-            </View>
-          ) : (
-            templates.map((template) => {
-              const isCreator = user && template.userId === user._id;
-              return (
-                <View key={template._id} style={styles.templateCardContainer}>
-                  <TouchableOpacity
-                    accessibilityRole="button"
-                    style={styles.templateCard}
-                    onPress={() => handleLoadTemplate(template)}
-                  >
-                    <View style={styles.templateCardHeader}>
-                      <AppText style={styles.templateCardName}>{template.name}</AppText>
-                      {template.category && (
-                        <View>
-                          <AppText style={styles.templateCategoryText}>{getExpenseCategoryLabel(t, template.category)}</AppText>
-                        </View>
-                      )}
-                    </View>
-                    {template.description && (
-                      <AppText style={styles.templateCardDescription}>{template.description}</AppText>
-                    )}
-                    <View style={styles.templateCardFooter}>
-                      <AppText style={styles.templateCardInfo}>
-                        {template.splitMethod === 'even' ? t('expenses.evenSplit') : t('expenses.splitManually')}, {template.defaultParticipants.length} {template.defaultParticipants.length !== 1 ? t('expenses.participantPlural') : t('expenses.participant')}
-                      </AppText>
-                    </View>
-                  </TouchableOpacity>
-                  {isCreator && (
-                    <View style={styles.templateCardActions}>
-                      <TouchableOpacity
-                        accessibilityRole="button"
-                        style={styles.templateActionButton}
-                        onPress={() => handleEditTemplate(template)}
-                      >
-                        <Icon name="pencil" size={18} color={colors.primary} />
-                        <AppText style={styles.templateActionText}>{t('common.edit')}</AppText>
-                      </TouchableOpacity>
-                      <TouchableOpacity
-                        accessibilityRole="button"
-                        style={styles.templateActionButton}
-                        onPress={() => handleDeleteTemplate(template)}
-                        accessibilityState={{ disabled: deletingTemplateId === template._id, busy: deletingTemplateId === template._id }}
-                        disabled={deletingTemplateId === template._id}
-                      >
-                        <Icon name="trash" size={18} color={colors.danger} />
-                        <AppText style={[styles.templateActionText, { color: colors.danger }]}>
-                          {deletingTemplateId === template._id ? t('expenses.deleting') : t('common.delete')}
-                        </AppText>
-                      </TouchableOpacity>
+    <BottomSheetModal visible={showTemplatesModal} onClose={() => setShowTemplatesModal(false)}
+      onDismissed={handleTemplatesDismissed} closeLabel={t('common.close')} style={styles.pickerSheet}>
+      <View style={styles.pickerHeader}>
+        <AppText accessibilityRole="header" style={styles.pickerTitle}>{t('expenses.loadTemplate')}</AppText>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('common.close')}
+          style={styles.pickerClose} onPress={() => setShowTemplatesModal(false)}>
+          <Icon name="close" size={20} color={colors.textSecondary} />
+        </TouchableOpacity>
+      </View>
+      <ScrollView style={styles.modalContent}>
+      {templates.length === 0 ? (
+        <View style={styles.emptyTemplates}>
+          <Icon name="document" size={48} color={colors.textTertiary} />
+          <AppText style={styles.emptyTemplatesText}>{t('expenses.noTemplates')}</AppText>
+          <AppText style={styles.emptyTemplatesSubtext}>
+            {t('expenses.noTemplatesDescription')}
+          </AppText>
+        </View>
+      ) : (
+        templates.map((template) => {
+          const isCreator = user && template.userId === user._id;
+          return (
+            <View key={template._id} style={styles.templateCardContainer}>
+              <TouchableOpacity
+                accessibilityRole="button"
+                style={styles.templateCard}
+                onPress={() => handleLoadTemplate(template)}
+              >
+                <View style={styles.templateCardHeader}>
+                  <AppText style={styles.templateCardName}>{template.name}</AppText>
+                  {template.category && (
+                    <View>
+                      <AppText style={styles.templateCategoryText}>{getExpenseCategoryLabel(t, template.category)}</AppText>
                     </View>
                   )}
                 </View>
-              );
-            })
-          )}
-          </ScrollView>
-        </Animated.View>
-      </SanctuaryScreenShell>
-    </Modal>
+                {template.description && (
+                  <AppText style={styles.templateCardDescription}>{template.description}</AppText>
+                )}
+                <View style={styles.templateCardFooter}>
+                  <AppText style={styles.templateCardInfo}>
+                    {template.splitMethod === 'even' ? t('expenses.evenSplit') : t('expenses.splitManually')}, {template.defaultParticipants.length} {template.defaultParticipants.length !== 1 ? t('expenses.participantPlural') : t('expenses.participant')}
+                  </AppText>
+                </View>
+              </TouchableOpacity>
+              {isCreator && (
+                <View style={styles.templateCardActions}>
+                  <TouchableOpacity
+                    accessibilityRole="button"
+                    style={styles.templateActionButton}
+                    onPress={() => handleEditTemplate(template)}
+                  >
+                    <Icon name="pencil" size={18} color={colors.primary} />
+                    <AppText style={styles.templateActionText}>{t('common.edit')}</AppText>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    accessibilityRole="button"
+                    style={styles.templateActionButton}
+                    onPress={() => handleDeleteTemplate(template)}
+                    accessibilityState={{ disabled: deletingTemplateId === template._id, busy: deletingTemplateId === template._id }}
+                    disabled={deletingTemplateId === template._id}
+                  >
+                    <Icon name="trash" size={18} color={colors.danger} />
+                    <AppText style={[styles.templateActionText, { color: colors.danger }]}>
+                      {deletingTemplateId === template._id ? t('expenses.deleting') : t('common.delete')}
+                    </AppText>
+                  </TouchableOpacity>
+                </View>
+              )}
+            </View>
+          );
+        })
+      )}
+      </ScrollView>
+    </BottomSheetModal>
 
     {/* Save Template Modal */}
     <BottomSheetModal visible={showSaveTemplateModal} onClose={closeSaveTemplateModal} closeLabel={t('common.close')}
       style={styles.templateFormSheet}>
           <FormHeader title={t('expenses.saveAsTemplate')} onCancel={closeSaveTemplateModal} />
-          <ScrollView contentContainerStyle={styles.templateFormContent} keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}>
+          <ScrollView style={styles.templateFormScroll} contentContainerStyle={styles.templateFormContent} keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}>
             <NameField label={t('expenses.templateName')} value={templateName} onChangeText={setTemplateName}
               placeholder={t('expenses.templateNamePlaceholder')} autoCapitalize="sentences" returnKeyType="done" multiline autoFocus />
             <AppText style={styles.saveTemplateModalDescription}>{t('expenses.saveTemplateDescription')}</AppText>
           </ScrollView>
-          <FormFooter title={t('expenses.saveAsTemplate')} onPress={handleSaveTemplate} />
+          <FormFooter title={t('expenses.saveAsTemplate')} onPress={handleSaveTemplate} loading={savingTemplate} />
     </BottomSheetModal>
 
     {/* Edit Template Modal */}
     <BottomSheetModal visible={showEditTemplateModal} onClose={closeEditTemplateModal} closeLabel={t('common.close')}
       style={styles.templateFormSheet}>
           <FormHeader title={t('expenses.editTemplate')} onCancel={closeEditTemplateModal} />
-          <ScrollView contentContainerStyle={styles.templateFormContent} keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}>
+          <ScrollView style={styles.templateFormScroll} contentContainerStyle={styles.templateFormContent} keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}>
             <NameField label={t('expenses.templateName')} value={templateName} onChangeText={setTemplateName}
               placeholder={t('expenses.templateNamePlaceholder')} autoCapitalize="sentences" returnKeyType="done" multiline />
             <AppText style={styles.saveTemplateModalDescription}>{t('expenses.updateTemplateDescription')}</AppText>
           </ScrollView>
-          <FormFooter title={t('common.update')} onPress={handleUpdateTemplate} />
+          <FormFooter title={t('common.update')} onPress={handleUpdateTemplate} loading={savingTemplate} />
     </BottomSheetModal>
     </SanctuaryScreenShell>
   );
