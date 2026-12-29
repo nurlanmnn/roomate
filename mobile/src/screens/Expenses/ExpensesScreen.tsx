@@ -22,6 +22,7 @@ import { SanctuaryScreenShell } from '../../components/sanctuary/SanctuaryScreen
 import { SpendingChart } from '../../components/SpendingChart';
 import { Amount } from '../../components/ui/Amount';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { LoadFailed } from '../../components/ui/LoadFailed';
 import { EnamelHeader, HeaderIconButton, SheetCap, StatusBarStrip } from '../../components/ui/EnamelHeader';
 import { Group, GroupRow, SectionHeading } from '../../components/ui/Group';
 import { Sheet } from '../../components/ui/Sheet';
@@ -175,6 +176,10 @@ export const ExpensesScreen: React.FC<{ navigation: any; }> = ({ navigation }) =
   const [balances, setBalances] = useState<PairwiseBalance[]>(() => initialPage?.balances ?? []);
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
+  /** Balances and lists are only claimed to be empty once they have really been read. */
+  const [loadedHouseholdId, setLoadedHouseholdId] = useState(initialPage ? selectedHousehold?._id : undefined);
+  const hasLoaded = !!selectedHousehold && loadedHouseholdId === selectedHousehold._id;
+  const [loadFailed, setLoadFailed] = useState(false);
   const [filters, setFilters] = useState<ExpenseFiltersType>({
     search: '',
     sortBy: 'newest',
@@ -273,6 +278,7 @@ export const ExpensesScreen: React.FC<{ navigation: any; }> = ({ navigation }) =
     if (!skipSpinner) {
       setLoading(true);
     }
+    setLoadFailed(false);
     try {
       const snapshot = await dedupedFetch<ExpensesSnapshot>(key, async () => {
         if (fetchMode) {
@@ -311,12 +317,14 @@ export const ExpensesScreen: React.FC<{ navigation: any; }> = ({ navigation }) =
       expensesRef.current = snapshot.expenses;
       totalCountRef.current = snapshot.total;
       lastLoadedModeRef.current = fetchMode;
+      setLoadedHouseholdId(selectedHousehold._id);
     } catch (error: any) {
       if (__DEV__) console.error('Failed to load expenses:', error);
       if (requestId !== loadRequestIdRef.current) return;
       if (error?.response?.status === 403) {
         setSelectedHousehold(null);
       }
+      setLoadFailed(true);
     } finally {
       if (requestId === loadRequestIdRef.current) {
         setLoading(false);
@@ -329,15 +337,18 @@ export const ExpensesScreen: React.FC<{ navigation: any; }> = ({ navigation }) =
       return;
     }
     setLoadingMore(true);
+    const requestId = loadRequestIdRef.current;
     try {
       const raw = await expensesApi.getExpenses(selectedHousehold._id, {
         limit: EXPENSES_PAGE_SIZE,
         skip: expenses.length,
       });
-      if (Array.isArray(raw)) return;
+      // The list was reloaded or its filters changed while this page was on its way.
+      if (Array.isArray(raw) || requestId !== loadRequestIdRef.current) return;
       const { items, total } = raw;
       setExpenses((prev) => {
-        const next = [...prev, ...items];
+        const seen = new Set(prev.map((e) => e._id));
+        const next = [...prev, ...items.filter((e) => !seen.has(e._id))];
         expensesRef.current = next;
         return next;
       });
@@ -419,6 +430,8 @@ export const ExpensesScreen: React.FC<{ navigation: any; }> = ({ navigation }) =
       // React.memo on each ExpenseCard row.
       const prevExpenses = expensesRef.current;
       const prevTotal = totalCountRef.current;
+      const index = prevExpenses.findIndex((e) => e._id === expenseId);
+      const removed = prevExpenses[index];
 
       const nextExpenses = prevExpenses.filter((e) => e._id !== expenseId);
       expensesRef.current = nextExpenses;
@@ -438,11 +451,14 @@ export const ExpensesScreen: React.FC<{ navigation: any; }> = ({ navigation }) =
         invalidateCache(`household:${selectedHousehold._id}:transaction-count`);
         loadData();
       } catch (error: any) {
-        // Roll back.
-        expensesRef.current = prevExpenses;
-        totalCountRef.current = prevTotal;
-        setExpenses(prevExpenses);
-        setTotalCount(prevTotal);
+        // Put back only this one; others may have been deleted or added since.
+        const current = expensesRef.current;
+        if (removed && !current.some((e) => e._id === expenseId)) {
+          expensesRef.current = [...current.slice(0, index), removed, ...current.slice(index)];
+          totalCountRef.current += 1;
+          setExpenses(expensesRef.current);
+          setTotalCount(totalCountRef.current);
+        }
         Alert.alert(
           t('common.error'),
           error.response?.data?.error || t('alerts.somethingWentWrong')
@@ -705,7 +721,7 @@ export const ExpensesScreen: React.FC<{ navigation: any; }> = ({ navigation }) =
         <>
           <SectionHeading title={t('expenses.sectionBalances')} style={{ paddingTop: 0 }} />
           <Group>
-            <BalanceSummary balances={balances} currentUserId={user._id} getUserName={getUserName} getUserAvatar={getUserAvatar} hideTitle variant="plain" />
+            {hasLoaded ? <BalanceSummary balances={balances} currentUserId={user._id} getUserName={getUserName} getUserAvatar={getUserAvatar} hideTitle variant="plain" /> : null}
             <GroupRow title={t('expenses.settleUp')} subtitle={t('expenses.settleUpSubtitle')} icon="swap-horizontal-outline" chevron onPress={() => navigation.navigate('SettleUp')} />
           </Group>
         </>
@@ -745,7 +761,9 @@ export const ExpensesScreen: React.FC<{ navigation: any; }> = ({ navigation }) =
 
   const hasAnyExpenses = needsFullExpenseList ? expenses.length > 0 : totalCount > 0;
   const listEmptyNoData =
-    !loading && filteredAndSortedExpenses.length === 0 ? (
+    !loading && loadFailed && expenses.length === 0 ? (
+      <LoadFailed onRetry={() => { void loadData(); }} />
+    ) : !loading && hasLoaded && filteredAndSortedExpenses.length === 0 ? (
       <View style={{ paddingHorizontal: spacing.md, paddingBottom: spacing.xl }}>
         <EmptyState
           icon="receipt-outline"

@@ -10,6 +10,7 @@ import { SanctuaryScreenShell } from '../../components/sanctuary/SanctuaryScreen
 import { Amount } from '../../components/ui/Amount';
 import { Avatar } from '../../components/ui/Avatar';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { LoadFailed } from '../../components/ui/LoadFailed';
 import { ChipRow } from '../../components/ui/ChipRow';
 import { Group, GroupRow, SectionHeading } from '../../components/ui/Group';
 import { useAuth } from '../../context/AuthContext';
@@ -167,6 +168,7 @@ export const SettlementHistoryScreen: React.FC<{ navigation: any; }> = () => {
   const [settlements, setSettlements] = useState<Settlement[]>(() => initialPage?.settlements ?? []);
   const [totalCount, setTotalCount] = useState(() => initialPage?.total ?? 0);
   const [loading, setLoading] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [selectedProofImage, setSelectedProofImage] = useState<string | null>(null);
   const [dateFilter, setDateFilter] = useState<DateFilter>('all');
@@ -176,6 +178,7 @@ export const SettlementHistoryScreen: React.FC<{ navigation: any; }> = () => {
     if (!selectedHousehold) return;
 
     const requestId = ++loadRequestIdRef.current;
+    setLoadFailed(false);
     const key = settlementHistoryKey(selectedHousehold._id, dateFilter);
     const cached = getCached<SettlementsSnapshot>(key);
     if (cached) {
@@ -207,6 +210,7 @@ export const SettlementHistoryScreen: React.FC<{ navigation: any; }> = () => {
       if (requestId !== loadRequestIdRef.current) return;
       if (__DEV__) console.error('Failed to load settlements', error);
       if (!cached) {
+        setLoadFailed(true);
         setSettlements([]);
         setTotalCount(0);
       }
@@ -239,6 +243,7 @@ export const SettlementHistoryScreen: React.FC<{ navigation: any; }> = () => {
   const loadMoreSettlements = useCallback(async () => {
     if (!selectedHousehold || loadingMore || !hasMoreSettlements) return;
     setLoadingMore(true);
+    const requestId = loadRequestIdRef.current;
     try {
       const raw = await settlementsApi.getSettlements(selectedHousehold._id, {
         limit: SETTLEMENTS_PAGE_SIZE,
@@ -246,7 +251,8 @@ export const SettlementHistoryScreen: React.FC<{ navigation: any; }> = () => {
         fromDate: getDateFilterStart(dateFilter),
         includeProof: true,
       });
-      if (Array.isArray(raw)) return;
+      // The period was changed while this page was on its way.
+      if (Array.isArray(raw) || requestId !== loadRequestIdRef.current) return;
       setSettlements((prev) => [...prev, ...raw.items]);
       setTotalCount(raw.total);
     } catch (error) {
@@ -307,6 +313,8 @@ export const SettlementHistoryScreen: React.FC<{ navigation: any; }> = () => {
           <View style={styles.emptyContainer}>
             <AppText style={styles.loadingText}>{t('settlementHistory.loading')}</AppText>
           </View>
+        ) : loadFailed ? (
+          <LoadFailed onRetry={() => { void loadSettlements(); }} />
         ) : settlements.length === 0 ? (
           <View style={styles.emptyContainer}>
             <EmptyState

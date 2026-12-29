@@ -205,6 +205,7 @@ export const HomeScreen: React.FC = () => {
     (homeSummary?.expenseCount ?? 0) > 0 ||
     events.length > 0 ||
     shoppingStats.total > 0 ||
+    chores.length > 0 ||
     balances.length > 0;
 
   const setupInviteDone = (selectedHousehold?.members?.length ?? 0) > 1;

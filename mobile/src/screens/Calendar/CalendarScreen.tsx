@@ -23,6 +23,7 @@ import { Sheet } from '../../components/ui/Sheet';
 import { Group, GroupRow, SectionHeading } from '../../components/ui/Group';
 import { CalendarView } from '../../components/CalendarView';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { LoadFailed } from '../../components/ui/LoadFailed';
 import { AppText } from '../../components/AppText';
 import { formatCalendarListDateHeader } from '../../utils/dateHelpers';
 import { getDateFnsLocale } from '../../utils/dateLocales';
@@ -47,6 +48,7 @@ import {
   subscribe as subscribeCache,
   DEFAULT_STALE_TIME_MS,
 } from '../../utils/queryCache';
+import { fetchAll } from '../../utils/fetchAll';
 import { ChoreRotationRow } from '../../components/ChoreRotationRow';
 import { useChoreCompletion } from '../../hooks/useChoreCompletion';
 import {
@@ -100,6 +102,10 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
   const [events, setEvents] = useState<Event[]>(() => initialSnapshot?.events ?? []);
   const [chores, setChores] = useState<ChoreRotation[]>(() => initialSnapshot?.chores ?? []);
   const [loading, setLoading] = useState(false);
+  /** Nothing is claimed to be empty until it has really been read. */
+  const [loadedHouseholdId, setLoadedHouseholdId] = useState(initialSnapshot ? selectedHousehold?._id : undefined);
+  const hasLoaded = !!selectedHousehold && loadedHouseholdId === selectedHousehold._id;
+  const [loadFailed, setLoadFailed] = useState(false);
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [viewMode, setViewMode] = useState<ViewMode>('upcoming');
   const [calendarListVisibleCount, setCalendarListVisibleCount] = useState(CALENDAR_LIST_PAGE_SIZE);
@@ -133,28 +139,36 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
     const cached = getCached<CalendarSnapshot>(key);
     if (cached) {
       setEvents(cached.events);
+      setLoadedHouseholdId(householdId);
       setChores(cached.chores);
     } else {
       setLoading(true);
     }
+    setLoadFailed(false);
     try {
       const snapshot = await dedupedFetch<CalendarSnapshot>(key, async () => {
-        const [eventsRaw, choresData] = await Promise.all([
-          eventsApi.getEvents(householdId),
-          choresApi.getChores(householdId, weekKey).catch(() => []),
+        const [eventsData, choresData] = await Promise.all([
+          fetchAll<Event>((page) => eventsApi.getEvents(householdId, page)),
+          // If only the chores fail, keep the ones already known rather than showing none.
+          choresApi.getChores(householdId, weekKey).catch((error) => {
+            const known = getCached<CalendarSnapshot>(key)?.chores;
+            if (!known) throw error;
+            return known;
+          }),
         ]);
-        const eventsData = Array.isArray(eventsRaw) ? eventsRaw : eventsRaw.items;
         return { events: eventsData, chores: choresData };
       }, { staleTime: opts?.allowStale ? DEFAULT_STALE_TIME_MS : 0 });
       if (requestId !== loadRequestIdRef.current) return;
       setEvents(snapshot.events);
       setChores(snapshot.chores);
+      setLoadedHouseholdId(selectedHousehold._id);
     } catch (error: any) {
       if (requestId !== loadRequestIdRef.current) return;
       if (__DEV__) console.error('Failed to load events:', error);
       if (error?.response?.status === 403) {
         setSelectedHousehold(null);
       }
+      setLoadFailed(true);
     } finally {
       if (requestId === loadRequestIdRef.current) {
         setLoading(false);
@@ -201,7 +215,6 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
         style: 'destructive',
         onPress: async () => {
           // Optimistic remove.
-          const prev = events;
           setEvents((curr) => curr.filter((e) => e._id !== event._id));
           try {
             await eventsApi.deleteEvent(event._id);
@@ -210,7 +223,8 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
               invalidateCache(`home:dashboard:${selectedHousehold._id}`);
             }
           } catch (error: any) {
-            setEvents(prev); // rollback
+            // Put back only this one; the list may have changed since.
+            setEvents((curr) => (curr.some((e) => e._id === event._id) ? curr : [event, ...curr]));
             Alert.alert(t('common.error'), error.response?.data?.error || t('alerts.somethingWentWrong'));
           }
         },
@@ -506,7 +520,7 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
                 />
               ))}
               {selectedDateEvents.map(renderEvent)}
-              {selectedDateEvents.length === 0 && selectedDateChores.length === 0 ? (
+              {hasLoaded && selectedDateEvents.length === 0 && selectedDateChores.length === 0 ? (
                 <GroupRow
                   title={t('chores.noChoresOnDay')}
                   subtitle={t('calendar.addEvent')}
@@ -517,7 +531,7 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
               ) : null}
             </Group>
 
-            <SectionHeading
+            {hasLoaded ? <><SectionHeading
               title={t('chores.choreRotation')}
               actionLabel={chores.length > 0 ? t('chores.manage') : t('chores.setUp')}
               onAction={() => navigation.getParent()?.navigate('ChoreRotation')}
@@ -545,7 +559,7 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
                   isLast={index === chores.length - 1}
                 />
               ))}
-            </Group>
+            </Group></> : null}
 
             <SectionHeading title={t('calendar.sectionShow')} />
             <View style={styles.filterRow} accessibilityRole="tablist">
@@ -561,10 +575,12 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
                 </TouchableOpacity>
               ))}
             </View>
-            <AppText style={styles.eventCount}>{filteredEvents.length} {t('home.events')}</AppText>
+            {hasLoaded ? <AppText style={styles.eventCount}>{filteredEvents.length} {t('home.events')}</AppText> : null}
             <SectionHeading title={listSectionTitle} />
             {loading && events.length === 0 ? (
               <View style={styles.emptyContainer}><ActivityIndicator size="large" color={colors.primary} /></View>
+            ) : loadFailed && !hasLoaded ? (
+              <Group><LoadFailed onRetry={() => { void loadEvents(); }} /></Group>
             ) : Object.keys(eventsByDate).length === 0 ? (
               <Group><EmptyState
                 icon="calendar-outline"

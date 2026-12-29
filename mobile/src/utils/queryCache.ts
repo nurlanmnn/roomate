@@ -120,6 +120,8 @@ export const updateCached = <T,>(
   updater: (prev: T) => T | undefined,
   opts?: { markStale?: boolean }
 ): void => {
+  // A read that started before this change would bring the old value back.
+  inflight.delete(key);
   if (!cache.has(key)) return;
   const prev = cache.get(key) as T;
   const next = updater(prev);
@@ -215,7 +217,10 @@ export const dedupedFetch = async <T,>(
   const p = Promise.resolve().then(async () => {
     try {
       const data = await fetcher();
-      if (gen === generation && inflight.get(key) === p) setCached(key, data);
+      if (gen !== generation) return data;
+      if (inflight.get(key) === p) setCached(key, data);
+      // Overtaken by a change made meanwhile: hand back the newer value instead.
+      else if (cache.has(key)) return cache.get(key) as T;
       return data;
     } finally {
       if (inflight.get(key) === p) inflight.delete(key);

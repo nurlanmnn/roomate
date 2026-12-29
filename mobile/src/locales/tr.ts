@@ -18,6 +18,8 @@ export default {
     search: 'Ara',
     noResults: 'Sonuç bulunamadı',
     retry: 'Tekrar Dene',
+    loadFailed: 'Yüklenemedi',
+    loadFailedHint: 'Bağlantını kontrol edip tekrar dene.',
     seeAll: 'Tümünü Gör',
     copied: 'Kopyalandı!',
     close: 'Kapat',

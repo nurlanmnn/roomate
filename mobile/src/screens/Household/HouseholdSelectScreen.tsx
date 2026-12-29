@@ -33,6 +33,7 @@ import { EnamelHeader, HeaderIconButton } from '../../components/ui/EnamelHeader
 import { Sheet } from '../../components/ui/Sheet';
 import { Group, GroupRow, SectionHeading } from '../../components/ui/Group';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { LoadFailed } from '../../components/ui/LoadFailed';
 import { getCached, dedupedFetch, invalidateCache } from '../../utils/queryCache';
 
 export const HouseholdSelectScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
@@ -44,6 +45,7 @@ export const HouseholdSelectScreen: React.FC<{ navigation: any }> = ({ navigatio
   const initialHouseholds = getCached<Household[]>('households:list');
   const [households, setHouseholds] = useState<Household[]>(() => initialHouseholds ?? []);
   const [loading, setLoading] = useState(!initialHouseholds);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [createModalVisible, setCreateModalVisible] = useState(false);
   const [joinModalVisible, setJoinModalVisible] = useState(false);
   const [householdName, setHouseholdName] = useState('');
@@ -80,6 +82,7 @@ export const HouseholdSelectScreen: React.FC<{ navigation: any }> = ({ navigatio
       setHouseholds(cached);
       setLoading(false);
     }
+    setLoadFailed(false);
     try {
       const data = await dedupedFetch<Household[]>(
         'households:list',
@@ -88,6 +91,7 @@ export const HouseholdSelectScreen: React.FC<{ navigation: any }> = ({ navigatio
       setHouseholds(data);
     } catch (error: unknown) {
       const err = error as { response?: { data?: { error?: string } } };
+      setLoadFailed(!cached);
       Alert.alert(t('common.error'), err.response?.data?.error || t('alerts.somethingWentWrong'));
     } finally {
       setLoading(false);
@@ -189,6 +193,8 @@ export const HouseholdSelectScreen: React.FC<{ navigation: any }> = ({ navigatio
             <View style={styles.loadingBlock}>
               <ActivityIndicator size="large" color={colors.primary} />
             </View>
+          ) : loadFailed ? (
+            <LoadFailed onRetry={() => { setLoading(true); void loadHouseholds(); }} />
           ) : (
             <EmptyState variant="minimal" icon="home-outline"
               title={t('household.noHouseholds')}

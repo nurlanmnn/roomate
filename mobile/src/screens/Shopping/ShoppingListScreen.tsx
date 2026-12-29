@@ -23,6 +23,7 @@ import { shoppingApi, ShoppingItem, ShoppingList, ShoppingOverview, WeightUnit }
 import { ShoppingItemRow } from '../../components/ShoppingItemRow';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { LoadFailed } from '../../components/ui/LoadFailed';
 import { EnamelHeader, HeaderIconButton, SheetCap, StatusBarStrip } from '../../components/ui/EnamelHeader';
 import { Sheet } from '../../components/ui/Sheet';
 import { Group } from '../../components/ui/Group';
@@ -37,7 +38,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { useThemeColors, fontSizes, fontWeights, radii, spacing, TAB_BAR_HEIGHT, fonts, ThemeColors } from '../../theme';
 import { Ionicons } from '@expo/vector-icons';
 import { FormTextInput } from '../../components/FormTextInput';
-import { getCached, dedupedFetch, invalidateCache, setCached, updateCached } from '../../utils/queryCache';
+import { DEFAULT_STALE_TIME_MS, getCached, dedupedFetch, invalidateCache, setCached, updateCached } from '../../utils/queryCache';
 
 const weightUnits: WeightUnit[] = ['lbs', 'kg', 'g', 'oz', 'liter', 'ml', 'fl oz', 'cup', 'pint', 'quart', 'gallon'];
 
@@ -75,6 +76,7 @@ export const ShoppingListScreen: React.FC = () => {
   const [loadingMoreActive, setLoadingMoreActive] = useState(false);
   const [loadingMoreCompleted, setLoadingMoreCompleted] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [name, setName] = useState('');
   const [quantity, setQuantity] = useState('');
   const [weight, setWeight] = useState('');
@@ -101,9 +103,15 @@ export const ShoppingListScreen: React.FC = () => {
   const loadGenRef = useRef(0);
   const skipItemLoadRef = useRef<string | null>(null);
 
+  /** Coming back to this tab picks up roommates' changes and retries a failed load. */
+  const loadedOnceRef = useRef(false);
+  const lastLoadedRef = useRef(0);
+  const reloadRef = useRef<() => void>(() => {});
   useFocusEffect(
     React.useCallback(() => {
       scrollRef.current?.scrollTo({ y: 0, animated: !reduceMotion });
+      if (loadedOnceRef.current) reloadRef.current?.();
+      loadedOnceRef.current = true;
     }, [reduceMotion])
   );
 
@@ -133,12 +141,14 @@ export const ShoppingListScreen: React.FC = () => {
     }
   }, [selectedList?._id]);
 
-  const loadLists = async () => {
+  const loadLists = async (opts?: { quiet?: boolean }) => {
     if (!selectedHousehold) return;
     const gen = ++loadGenRef.current;
     const householdId = selectedHousehold._id;
     setLoadingMoreActive(false);
     setLoadingMoreCompleted(false);
+
+    setLoadFailed(false);
 
     const key = `shopping:overview:${householdId}`;
     const apply = (overview: ShoppingOverview) => {
@@ -155,7 +165,9 @@ export const ShoppingListScreen: React.FC = () => {
         activeTotal: overview.active.total, completedTotal: overview.completed.total });
     };
     const cached = getCached<ShoppingOverview>(key);
-    if (cached && (!selectedList || selectedList.householdId !== householdId || selectedList._id === cached.selectedListId)) apply(cached);
+    // Quiet: what is on screen is newer than the saved copy, so wait for the server.
+    if (opts?.quiet && selectedList?.householdId === householdId) { /* keep the screen as it is */ }
+    else if (cached && (!selectedList || selectedList.householdId !== householdId || selectedList._id === cached.selectedListId)) apply(cached);
     else {
       if (selectedList?.householdId !== householdId) {
         setLists([]);
@@ -170,17 +182,23 @@ export const ShoppingListScreen: React.FC = () => {
       const overview = await dedupedFetch(key, () => shoppingApi.getOverview(householdId, listId));
       if (gen !== loadGenRef.current) return;
       apply(overview);
+      lastLoadedRef.current = Date.now();
     } catch (error: any) {
       if (gen !== loadGenRef.current) return;
       if (__DEV__) console.error('Failed to load shopping lists:', error);
       if (error?.response?.status === 403) {
         setSelectedHousehold(null);
       }
+      setLoadFailed(!getCached(key));
     } finally {
       if (gen === loadGenRef.current) {
         setLoading(false);
       }
     }
+  };
+
+  reloadRef.current = () => {
+    if (loadFailed || Date.now() - lastLoadedRef.current > DEFAULT_STALE_TIME_MS) void loadLists({ quiet: true });
   };
 
   const loadItems = async () => {
@@ -190,6 +208,7 @@ export const ShoppingListScreen: React.FC = () => {
     setLoadingMoreActive(false);
     setLoadingMoreCompleted(false);
 
+    setLoadFailed(false);
     const cached = getCached<ShoppingItemsPage>(shoppingItemsKey(listId));
     if (cached) {
       setItems(cached.items);
@@ -197,6 +216,11 @@ export const ShoppingListScreen: React.FC = () => {
       setActiveTotal(cached.activeTotal);
       setCompletedTotal(cached.completedTotal);
     } else {
+      // Never show the previous list's items under this one.
+      setItems([]);
+      setCompletedItems([]);
+      setActiveTotal(0);
+      setCompletedTotal(0);
       setLoading(true);
     }
     try {
@@ -240,6 +264,7 @@ export const ShoppingListScreen: React.FC = () => {
     } catch (error) {
       if (gen !== loadGenRef.current) return;
       if (__DEV__) console.error('Failed to load shopping items:', error);
+      setLoadFailed(!cached);
     } finally {
       if (gen === loadGenRef.current) {
         setLoading(false);
@@ -651,6 +676,7 @@ export const ShoppingListScreen: React.FC = () => {
     );
   }
 
+  const countLabel = loadFailed && items.length === 0 ? '—' : activeTotal;
   const q = searchQuery.trim().toLowerCase();
   const filteredLists = q
     ? lists.filter((l) => l.name.toLowerCase().includes(q))
@@ -715,8 +741,8 @@ export const ShoppingListScreen: React.FC = () => {
                 </>
               }
             >
-          <View style={styles.remaining} accessible accessibilityLabel={`${t('shoppingList.toBuy')}: ${activeTotal}`}>
-            <AppText style={styles.remainingCount}>{activeTotal}</AppText>
+          <View style={styles.remaining} accessible accessibilityLabel={`${t('shoppingList.toBuy')}: ${countLabel}`}>
+            <AppText style={styles.remainingCount}>{countLabel}</AppText>
             <AppText style={styles.remainingLabel}>{t('shoppingList.toBuy')}</AppText>
           </View>
         </EnamelHeader>
@@ -749,7 +775,9 @@ export const ShoppingListScreen: React.FC = () => {
               newListLabel={t('shopping.createList')}
             />
 
-            {selectedList ? (
+            {loadFailed && items.length === 0 && completedItems.length === 0 ? (
+              <LoadFailed onRetry={() => { void loadLists(); }} />
+            ) : selectedList ? (
               <>
                 {!loading && activeTotal === 0 && completedTotal === 0 ? (
                   <View style={styles.emptyStateWrap}>
@@ -857,7 +885,7 @@ export const ShoppingListScreen: React.FC = () => {
                   </>
                 )}
               </>
-            ) : (
+            ) : loading ? null : (
               <View style={styles.noListsWrap}>
                 <EmptyState
                   variant="minimal"

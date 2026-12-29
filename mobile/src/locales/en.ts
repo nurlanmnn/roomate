@@ -18,6 +18,8 @@ export default {
     search: 'Search',
     noResults: 'No results found',
     retry: 'Retry',
+    loadFailed: 'Couldn’t load this',
+    loadFailedHint: 'Check your connection and try again.',
     seeAll: 'See all',
     copied: 'Copied!',
     close: 'Close',

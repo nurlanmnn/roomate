@@ -43,7 +43,7 @@ export const eventsQuery = (householdId: string, upcoming: boolean) => {
   const filter = { householdId, ...(upcoming ? { date: { $gte: new Date() } } : {}) };
   return {
     filter,
-    query: Event.find(filter).populate('createdBy', USER_SUMMARY_SELECT).sort({ date: 1 }),
+    query: Event.find(filter).populate('createdBy', USER_SUMMARY_SELECT).sort({ date: 1, _id: 1 }),
   };
 };
 
@@ -60,7 +60,7 @@ export const settlementsQuery = (filter: Record<string, unknown>) =>
   Settlement.find(filter).select('-proofImageUrl').populate([
     { path: 'fromUserId', select: USER_SUMMARY_SELECT },
     { path: 'toUserId', select: USER_SUMMARY_SELECT },
-  ]).sort({ date: -1 });
+  ]).sort({ date: -1, _id: -1 });
 
 export const addProofLinks = async <T extends { _id: unknown; proofImageUrl?: string }>(
   items: T[], origin: string, secret: string

@@ -18,6 +18,8 @@ export default {
     search: 'Suchen',
     noResults: 'Keine Ergebnisse gefunden',
     retry: 'Wiederholen',
+    loadFailed: 'Laden fehlgeschlagen',
+    loadFailedHint: 'Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.',
     seeAll: 'Alle Anzeigen',
     copied: 'Kopiert!',
     close: 'Schließen',

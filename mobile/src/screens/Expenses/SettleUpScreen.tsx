@@ -41,6 +41,7 @@ import { Avatar } from '../../components/ui/Avatar';
 import { AmountField } from '../../components/ui/AmountField';
 import { getCurrencyOption } from '../../constants/currencies';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { LoadFailed } from '../../components/ui/LoadFailed';
 import { Ionicons } from '@expo/vector-icons';
 import { useThemeColors, fontSizes, fontWeights, radii, spacing, fonts } from '../../theme';
 import { useLanguage } from '../../context/LanguageContext';
@@ -67,6 +68,7 @@ export const SettleUpScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
   const [settlements, setSettlements] = useState<Settlement[]>([]);
   const [receivedSettlementsTotal, setReceivedSettlementsTotal] = useState(0);
   const [loading, setLoading] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const loadBalancesGenRef = useRef(0);
   const [loadingMoreReceipts, setLoadingMoreReceipts] = useState(false);
   const [settleModalVisible, setSettleModalVisible] = useState(false);
@@ -182,6 +184,7 @@ export const SettleUpScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
     if (!selectedHousehold || !user) return;
     const gen = ++loadBalancesGenRef.current;
     setLoadingMoreReceipts(false);
+    setLoadFailed(false);
 
     const key = settleUpKey(selectedHousehold._id, user._id);
     const balanceKey = `${key}:balances`;
@@ -201,6 +204,7 @@ export const SettleUpScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
         if (gen === loadBalancesGenRef.current) setBalances(data);
       }).catch((error) => {
         if (__DEV__) console.error('Failed to load balances:', error);
+        if (gen === loadBalancesGenRef.current) setLoadFailed(!getCached(balanceKey));
       }).finally(() => {
         if (gen === loadBalancesGenRef.current) setLoading(false);
       });
@@ -459,6 +463,8 @@ export const SettleUpScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
           <View style={styles.loadingPad} accessibilityLiveRegion="polite">
             <AppText style={styles.loadingText}>{t('settlementHistory.loading')}</AppText>
           </View>
+        ) : loadFailed && balances.length === 0 ? (
+          <LoadFailed onRetry={() => { void loadBalances(); }} />
         ) : showGlobalEmpty ? (
           <EmptyState icon="checkmark-circle-outline" title={t('home.allSettled')}
             message={t('settleUp.noBalances')} variant="minimal" />

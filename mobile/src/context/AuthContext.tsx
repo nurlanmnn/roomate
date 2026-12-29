@@ -177,17 +177,32 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     } catch (error) { logger.error('Failed to refresh user', error); }
   }, [updateUser]);
 
+  const prefSeq = useRef(0);
+  const prefQueue = useRef<Promise<unknown>>(Promise.resolve());
   const updateNotificationPreferences = useCallback(async (updates: Partial<NotificationPreferences>) => {
     const previous = userRef.current;
     if (!previous) return;
     const gen = sessionGen.current;
     const merged = { enabled: true, expenses: true, calendar: true, debts: true, household: true, ...previous.notificationPreferences, ...updates };
     updateUser({ ...previous, notificationPreferences: merged });
+    // Saved one at a time, so an earlier switch can't come back and undo a later one.
+    const latest = ++prefSeq.current;
+    const save = prefQueue.current.then(() => {
+      if (gen !== sessionGen.current) throw new Error('Signed out');
+      return authApi.updateNotificationPreferences(updates);
+    });
+    prefQueue.current = save.catch(() => {});
     try {
-      const res = await authApi.updateNotificationPreferences(updates);
-      if (gen === sessionGen.current && userRef.current) updateUser({ ...userRef.current, notificationPreferences: res.notificationPreferences });
+      const res = await save;
+      if (gen === sessionGen.current && userRef.current && latest === prefSeq.current) updateUser({ ...userRef.current, notificationPreferences: res.notificationPreferences });
     } catch (error) {
-      if (gen === sessionGen.current && userRef.current) updateUser({ ...userRef.current, notificationPreferences: previous.notificationPreferences });
+      if (gen !== sessionGen.current) return;
+      const now = userRef.current?.notificationPreferences;
+      if (userRef.current && now) {
+        // Undo only what this change touched.
+        const undo = Object.fromEntries(Object.keys(updates).map((k) => [k, previous.notificationPreferences?.[k as keyof NotificationPreferences] ?? true]));
+        updateUser({ ...userRef.current, notificationPreferences: { ...now, ...undo } });
+      }
       throw error;
     }
   }, [updateUser]);

@@ -324,8 +324,32 @@ async function selectionAndMessageChecks() {
   console.log('PASS: selection write cancellation, auth error classification, all five locales');
 }
 
+async function changeRaceChecks() {
+  const storage = { getItem: async () => null, setItem: async () => {}, removeItem: async () => {} };
+  const cache = load('src/utils/queryCache.ts', { '@react-native-async-storage/async-storage': { __esModule: true, default: storage } });
+  await cache.hydrateCache('alice');
+  cache.setCached('events', ['old']);
+  let finish;
+  const reading = cache.dedupedFetch('events', () => new Promise((resolve) => { finish = resolve; }));
+  await new Promise(setImmediate);
+  cache.updateCached('events', (rows) => ['saved', ...rows]);
+  finish(['old']);
+  assert.equal((await reading).join(), 'saved,old');
+  assert.equal(cache.getCached('events').join(), 'saved,old');
+
+  const { fetchAll } = load('src/utils/fetchAll.ts', {});
+  for (const count of [0, 499, 500, 501, 1234]) {
+    const all = Array.from({ length: count }, (_, i) => ({ _id: String(i) }));
+    const rows = await fetchAll(async (page) => page
+      ? { items: all.slice(page.skip, page.skip + page.limit), total: count } : all.slice(0, 500));
+    assert.equal(rows.length, count);
+  }
+  console.log('PASS: a slow read cannot undo a saved change, lists longer than 500 load completely');
+}
+
 (async () => {
   await sessionChecks();
+  await changeRaceChecks();
   await cacheChecks();
   await aggregateChecks();
   await selectionAndMessageChecks();

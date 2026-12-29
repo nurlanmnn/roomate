@@ -18,6 +18,8 @@ export default {
     search: 'Buscar',
     noResults: 'No se encontraron resultados',
     retry: 'Reintentar',
+    loadFailed: 'No se pudo cargar',
+    loadFailedHint: 'Comprueba tu conexión e inténtalo de nuevo.',
     seeAll: 'Ver Todo',
     copied: '¡Copiado!',
     close: 'Cerrar',

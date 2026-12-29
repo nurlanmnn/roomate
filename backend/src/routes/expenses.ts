@@ -97,7 +97,7 @@ router.get('/household/:householdId', authMiddleware, async (req: Request, res: 
           .populate('createdBy', USER_SUMMARY_SELECT)
           .populate('paidBy', USER_SUMMARY_SELECT)
           .populate('participants', USER_SUMMARY_SELECT)
-          .sort({ date: -1 })
+          .sort({ date: -1, _id: -1 })
           .skip(offset)
           .limit(take)
           .lean()
@@ -112,7 +112,7 @@ router.get('/household/:householdId', authMiddleware, async (req: Request, res: 
       .populate('createdBy', USER_SUMMARY_SELECT)
       .populate('paidBy', USER_SUMMARY_SELECT)
       .populate('participants', USER_SUMMARY_SELECT)
-      .sort({ date: -1 })
+      .sort({ date: -1, _id: -1 })
       .limit(DEFAULT_UNPAGINATED_CAP)
       .lean()
       .exec();
@@ -177,13 +177,13 @@ router.get(
       const [expenses, settlements] = await Promise.all([
         Expense.find({ householdId })
           .select('description totalAmount paidBy shares date createdAt')
-          .sort({ date: -1 })
+          .sort({ date: -1, _id: -1 })
           .limit(BALANCE_HISTORY_FEED_CAP)
           .lean()
           .exec(),
         Settlement.find({ householdId })
           .select('fromUserId toUserId amount date createdAt')
-          .sort({ date: -1 })
+          .sort({ date: -1, _id: -1 })
           .limit(BALANCE_HISTORY_FEED_CAP)
           .lean()
           .exec(),
