@@ -270,7 +270,7 @@ async function aggregateChecks() {
   await shoppingApi.getOverview('h1', 'last-list');
   assert.equal(requested.url, '/shopping/household/h1/overview');
   assert.equal(requested.options.params.listId, 'last-list');
-  assert.equal(requested.options.params.limit, 5);
+  assert.equal(requested.options.params.limit, 50);
   const calls = [];
   const legacyShopping = load('src/api/shoppingApi.ts', {
     './homeDashboardFallback': fallback, '../utils/queryCache': { invalidateCache() {} },

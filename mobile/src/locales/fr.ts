@@ -293,15 +293,9 @@ export default {
     tipStart: 'Commencez à suivre vos dépenses pour obtenir des informations personnalisées et mieux gérer votre budget.',
     getStarted: 'Commencez en ajoutant votre première dépense, en créant une liste de courses ou en ajoutant un événement au calendrier.',
     inviteRoommates: 'Invitez vos colocataires avec le code :',
-    setupHeroTagline: 'Configurons votre foyer',
     setupInviteTitle: 'Inviter vos colocataires',
-    setupInviteDescription: 'Partagez ce code pour que d’autres rejoignent le foyer.',
     setupCopyCode: 'Copier',
     setupShareInvite: 'Partager',
-    setupStepsHeading: 'Votre configuration',
-    setupProgress: '%{done} sur %{total} étapes',
-    setupStep1Title: 'Inviter vos colocataires',
-    setupStep1Subtitle: 'Partagez le code pour qu’ils rejoignent',
     setupStep2Title: 'Ajouter votre première dépense',
     setupStep2Subtitle: 'Suivez les dépenses partagées au même endroit',
     setupStep3Title: 'Créer une liste de courses',
@@ -880,16 +874,13 @@ export default {
   // Settlement History
   settlementHistory: {
     title: 'Historique des règlements',
-    sectionHousehold: 'Foyer',
-    sectionPeriod: 'Période',
-    sectionList: 'Règlements',
     noSettlements: 'Aucun règlement encore',
     noSettlementsDescription: 'Quand vous marquez des paiements comme payés dans l\'écran Régler, ils apparaîtront ici avec tous les détails.',
     noSettlementsInPeriod: 'Aucun règlement dans cette période',
     tryDifferentPeriod: 'Essayez de sélectionner une période différente pour voir plus de règlements.',
     loading: 'Chargement des règlements...',
     viewProof: 'Voir la preuve',
-    paid: 'a payé',
+    personPaidPerson: '%{from} a payé %{to}',
   },
 
   // Address lookup

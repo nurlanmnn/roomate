@@ -33,7 +33,7 @@ import { AddListSheet } from '../../components/Shopping/AddListSheet';
 import { AddItemSheet } from '../../components/Shopping/AddItemSheet';
 import { UnitPickerModal } from '../../components/Shopping/UnitPickerModal';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { useThemeColors, fontSizes, fontWeights, spacing, TAB_BAR_HEIGHT, ThemeColors } from '../../theme';
+import { radii, useThemeColors, fontSizes, fontWeights, spacing, TAB_BAR_HEIGHT, ThemeColors } from '../../theme';
 import { Ionicons } from '@expo/vector-icons';
 import { FormTextInput } from '../../components/FormTextInput';
 import { DEFAULT_STALE_TIME_MS, getCached, dedupedFetch, invalidateCache, setCached, updateCached } from '../../utils/queryCache';
@@ -1295,13 +1295,13 @@ const createStyles = (colors: ThemeColors, bottomInset: number) => StyleSheet.cr
   rowInputs: { gap: spacing.sm, marginBottom: spacing.md },
   rowInputHalf: { minWidth: 0 },
   dropdownContainer: { marginTop: spacing.xs },
-  dropdownButton: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 50, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border, padding: spacing.md, backgroundColor: colors.canvas },
+  dropdownButton: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 50, borderRadius: radii.lg, padding: spacing.md, backgroundColor: colors.tint },
   dropdownButtonText: { flex: 1, fontSize: fontSizes.md, color: colors.text },
   dropdownPlaceholder: { color: colors.textSecondary },
   toggleSection: { marginBottom: spacing.md },
   toggleLabel: { fontSize: fontSizes.sm, fontWeight: fontWeights.semibold, color: colors.textSecondary, marginBottom: spacing.sm },
-  toggleGroup: { flexDirection: 'row', gap: spacing.xxs, padding: spacing.xxs, backgroundColor: colors.canvas },
-  toggle: { flex: 1, flexDirection: 'row', gap: spacing.xxs, minHeight: 44, padding: spacing.sm, alignItems: 'center', justifyContent: 'center' },
+  toggleGroup: { flexDirection: 'row', gap: spacing.xs },
+  toggle: { flex: 1, flexDirection: 'row', gap: spacing.xxs, minHeight: 44, padding: spacing.sm, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   toggleActive: { backgroundColor: colors.tint },
   toggleText: { flexShrink: 1, color: colors.textSecondary, fontSize: fontSizes.md, textAlign: 'center' },
   toggleTextActive: { flexShrink: 1, color: colors.text, fontWeight: fontWeights.semibold, fontSize: fontSizes.md, textAlign: 'center' },

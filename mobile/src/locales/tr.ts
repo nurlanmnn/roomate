@@ -293,15 +293,9 @@ export default {
     tipStart: 'Kişiselleştirilmiş bilgiler almak ve ev bütçenizi daha iyi yönetmek için harcamaları takip etmeye başlayın.',
     getStarted: 'İlk harcamanızı ekleyerek, alışveriş listesi oluşturarak veya takvime etkinlik ekleyerek başlayın.',
     inviteRoommates: 'Ev arkadaşlarınızı bu kodla davet edin:',
-    setupHeroTagline: 'Hane kurulumunu yapalım',
     setupInviteTitle: 'Ev arkadaşlarını davet et',
-    setupInviteDescription: 'Diğerlerinin katılması için bu kodu paylaş.',
     setupCopyCode: 'Kopyala',
     setupShareInvite: 'Paylaş',
-    setupStepsHeading: 'Kurulumun',
-    setupProgress: '%{done} / %{total} adım',
-    setupStep1Title: 'Ev arkadaşlarını davet et',
-    setupStep1Subtitle: 'Katılmaları için kodu paylaş',
     setupStep2Title: 'İlk masrafı ekle',
     setupStep2Subtitle: 'Ortak masrafları tek yerde tut',
     setupStep3Title: 'Alışveriş listesi oluştur',
@@ -880,16 +874,13 @@ export default {
   // Settlement History
   settlementHistory: {
     title: 'Hesaplaşma geçmişi',
-    sectionHousehold: 'Ev',
-    sectionPeriod: 'Dönem',
-    sectionList: 'Hesaplaşmalar',
     noSettlements: 'Henüz hesaplaşma yok',
     noSettlementsDescription: 'Hesaplaş ekranında ödemeleri ödendi olarak işaretlediğinizde, tüm detaylarıyla burada görünecekler.',
     noSettlementsInPeriod: 'Bu dönemde hesaplaşma yok',
     tryDifferentPeriod: 'Daha fazla hesaplaşma görmek için farklı bir zaman aralığı seçin.',
     loading: 'Hesaplaşmalar yükleniyor...',
     viewProof: 'Kanıtı görüntüle',
-    paid: 'ödedi',
+    personPaidPerson: '%{from}, %{to} kişisine ödeme yaptı',
   },
 
   // Address lookup

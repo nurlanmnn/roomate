@@ -1,6 +1,6 @@
 import { fetchHomeDashboard, homeDashboardKey, HomeDashboardSnapshot } from '../../api/homeDashboard';
 import React, { useEffect, useState, useRef } from 'react';
-import { View, StyleSheet, ScrollView, RefreshControl, Share, useWindowDimensions } from 'react-native';
+import { Alert, View, StyleSheet, ScrollView, RefreshControl, Share, useWindowDimensions } from 'react-native';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { AppText } from '../../components/AppText';
@@ -12,13 +12,13 @@ import { Event } from '../../api/eventsApi';
 import { PairwiseBalance, HomeExpenseSummary } from '../../api/expensesApi';
 import { choresApi, ChoreRotation } from '../../api/choresApi';
 import { PrimaryButton } from '../../components/PrimaryButton';
-import { HomeInviteCard } from '../../components/Home/HomeInviteCard';
+import { HeaderIconButton } from '../../components/ui/ScreenHeader';
+import * as Clipboard from 'expo-clipboard';
 import { Level } from '../../components/Home/Level';
 import { CheckCircle, ListRow, RowIcon } from '../../components/ui/ListRow';
 import { placePeople } from '../../utils/levelLayout';
 import { useChoreCompletion } from '../../hooks/useChoreCompletion';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Group, GroupRow, SectionHeading } from '../../components/ui/Group';
 import { Amount } from '../../components/ui/Amount';
 import { Avatar } from '../../components/ui/Avatar';
 import { LoadingSkeleton } from '../../components/LoadingSkeleton';
@@ -210,10 +210,14 @@ export const HomeScreen: React.FC = () => {
     chores.length > 0 ||
     balances.length > 0;
 
-  const setupInviteDone = (selectedHousehold?.members?.length ?? 0) > 1;
   const setupExpenseDone = (homeSummary?.expenseCount ?? 0) > 0;
   const setupShoppingDone = shoppingStats.total > 0;
-  const setupDoneCount = [setupInviteDone, setupExpenseDone, setupShoppingDone].filter(Boolean).length;
+
+  const handleCopyInvite = async () => {
+    if (!selectedHousehold?.joinCode) return;
+    await Clipboard.setStringAsync(selectedHousehold.joinCode);
+    Alert.alert(t('common.copied'), t('householdSettingsScreen.codeCopied'));
+  };
 
   const handleShareInvite = async () => {
     if (!selectedHousehold?.joinCode) {
@@ -349,7 +353,32 @@ export const HomeScreen: React.FC = () => {
               <LoadingSkeleton width={210} height={54} style={{ marginTop: spacing.sm }} />
               <View style={styles.levelPlaceholder} />
             </View>
-          ) : showSetup ? null : (
+          ) : showSetup ? (
+            <>
+              <View style={styles.hero}>
+                <AppText style={[styles.heroLabel, { color: colors.textSecondary }]}>{t('home.setupInviteTitle')}</AppText>
+                {selectedHousehold.joinCode ? (
+                  <View style={styles.codeRow}>
+                    <AppText
+                      style={[styles.heroCode, { color: colors.text }]}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      maxFontSizeMultiplier={DISPLAY_MAX_FONT_SCALE}
+                      selectable
+                    >
+                      {selectedHousehold.joinCode}
+                    </AppText>
+                    <HeaderIconButton icon="copy-outline" accessibilityLabel={t('home.setupCopyCode')} onPress={handleCopyInvite} />
+                  </View>
+                ) : null}
+              </View>
+              <Level
+                people={[]}
+                settledPeople={selectedHousehold.members.slice(0, 4).map((m) => ({ id: m._id, name: m.name, avatar: m.avatarUrl }))}
+                currency={currency}
+              />
+            </>
+          ) : (
             <PressableScale
               onPress={openBalances}
               pressedScale={1}
@@ -395,41 +424,24 @@ export const HomeScreen: React.FC = () => {
 
           {showSetup ? (
             <>
-              <SectionHeading title={t('home.setupStepsHeading')} />
-              <AppText style={[styles.sectionNote, { color: colors.textSecondary }]}>
-                {t('home.setupProgress', { done: setupDoneCount, total: 3 })}
-              </AppText>
-              {selectedHousehold.joinCode ? (
-                <View style={styles.inviteWrap}>
-                  <HomeInviteCard joinCode={selectedHousehold.joinCode} householdName={selectedHousehold.name} />
-                </View>
-              ) : null}
-              <Group>
-                <GroupRow
-                  icon={setupInviteDone ? 'checkmark-circle' : 'person-add-outline'}
-                  iconTone={setupInviteDone ? 'neutral' : 'primary'}
-                  title={t('home.setupStep1Title')}
-                  subtitle={t('home.setupStep1Subtitle')}
-                  onPress={handleShareInvite}
-                  chevron
-                />
-                <GroupRow
-                  icon={setupExpenseDone ? 'checkmark-circle' : 'wallet-outline'}
-                  iconTone={setupExpenseDone ? 'neutral' : 'primary'}
+              <PrimaryButton title={t('home.setupShareInvite')} onPress={handleShareInvite} style={styles.settleButton} />
+              <View style={styles.list}>
+                <ListRow
+                  leading={<RowIcon name={setupExpenseDone ? 'checkmark-circle-outline' : 'wallet-outline'} />}
                   title={t('home.setupStep2Title')}
                   subtitle={t('home.setupStep2Subtitle')}
+                  muted={setupExpenseDone}
                   onPress={() => navigation.getParent()?.navigate('CreateExpense')}
-                  chevron
                 />
-                <GroupRow
-                  icon={setupShoppingDone ? 'checkmark-circle' : 'cart-outline'}
-                  iconTone={setupShoppingDone ? 'neutral' : 'primary'}
+                <ListRow
+                  leading={<RowIcon name={setupShoppingDone ? 'checkmark-circle-outline' : 'cart-outline'} />}
                   title={t('home.setupStep3Title')}
                   subtitle={t('home.setupStep3Subtitle')}
+                  muted={setupShoppingDone}
+                  separator={false}
                   onPress={() => navigation.navigate('Shopping')}
-                  chevron
                 />
-              </Group>
+              </View>
             </>
           ) : null}
 
@@ -513,6 +525,8 @@ const styles = StyleSheet.create({
   hero: { paddingTop: spacing.xl, paddingHorizontal: spacing.xl },
   heroLabel: { fontSize: 17, lineHeight: 23 },
   heroSettled: { fontSize: 52, lineHeight: 72, fontWeight: fontWeights.bold, letterSpacing: -1.6 },
+  codeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
+  heroCode: { fontSize: 52, lineHeight: 72, fontWeight: fontWeights.bold, letterSpacing: 1, flexShrink: 1 },
   levelPlaceholder: { height: 226 },
   field: { flexGrow: 1, paddingBottom: TAB_BAR_HEIGHT },
   settleButton: { marginHorizontal: spacing.xl, borderRadius: 26, minHeight: 52 },
@@ -530,12 +544,5 @@ const styles = StyleSheet.create({
   },
   errorText: { flex: 1, fontSize: fontSizes.sm },
   listSkeleton: { paddingHorizontal: spacing.xl, paddingTop: spacing.md },
-  sectionNote: {
-    fontSize: fontSizes.sm,
-    paddingHorizontal: spacing.lg,
-    marginTop: -spacing.xxs,
-    marginBottom: spacing.sm,
-  },
-  inviteWrap: { marginHorizontal: spacing.md },
   pressed: { opacity: 0.7 },
 });

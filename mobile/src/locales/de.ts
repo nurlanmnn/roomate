@@ -293,15 +293,9 @@ export default {
     tipStart: 'Beginnen Sie mit der Ausgabenverfolgung für personalisierte Einblicke und besseres Budgetmanagement.',
     getStarted: 'Starten Sie, indem Sie Ihre erste Ausgabe hinzufügen, eine Einkaufsliste erstellen oder einen Kalendertermin hinzufügen.',
     inviteRoommates: 'Laden Sie Ihre Mitbewohner mit dem Code ein:',
-    setupHeroTagline: 'Richten wir euren Haushalt ein',
     setupInviteTitle: 'Mitbewohner einladen',
-    setupInviteDescription: 'Teilt diesen Code, damit andere beitreten können.',
     setupCopyCode: 'Kopieren',
     setupShareInvite: 'Teilen',
-    setupStepsHeading: 'Euer Setup',
-    setupProgress: '%{done} von %{total} Schritten',
-    setupStep1Title: 'Mitbewohner einladen',
-    setupStep1Subtitle: 'Code teilen, damit andere beitreten',
     setupStep2Title: 'Erste Ausgabe erfassen',
     setupStep2Subtitle: 'Gemeinsame Kosten an einem Ort',
     setupStep3Title: 'Einkaufsliste anlegen',
@@ -880,16 +874,13 @@ export default {
   // Settlement History
   settlementHistory: {
     title: 'Abrechnungsverlauf',
-    sectionHousehold: 'Haushalt',
-    sectionPeriod: 'Zeitraum',
-    sectionList: 'Abrechnungen',
     noSettlements: 'Noch keine Abrechnungen',
     noSettlementsDescription: 'Wenn Sie Zahlungen im Abrechnungsbildschirm als bezahlt markieren, erscheinen sie hier mit allen Details.',
     noSettlementsInPeriod: 'Keine Abrechnungen in diesem Zeitraum',
     tryDifferentPeriod: 'Versuchen Sie, einen anderen Zeitraum auszuwählen, um mehr Abrechnungen zu sehen.',
     loading: 'Abrechnungen werden geladen...',
     viewProof: 'Nachweis anzeigen',
-    paid: 'hat bezahlt',
+    personPaidPerson: '%{from} hat %{to} bezahlt',
   },
 
   // Address lookup

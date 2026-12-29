@@ -9,9 +9,10 @@ import { AppText } from '../../components/AppText';
 import { SanctuaryScreenShell } from '../../components/sanctuary/SanctuaryScreenShell';
 import { formatCurrency } from '../../utils/formatCurrency';
 import { Avatar } from '../../components/ui/Avatar';
+import { ChipRow } from '../../components/ui/ChipRow';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { LoadFailed } from '../../components/ui/LoadFailed';
-import { Group, GroupRow, SectionHeading } from '../../components/ui/Group';
+import { Group, GroupRow } from '../../components/ui/Group';
 import { useAuth } from '../../context/AuthContext';
 import { useHousehold } from '../../context/HouseholdContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -80,11 +81,6 @@ export const SettlementHistoryScreen: React.FC<{ navigation: any; }> = () => {
           flexGrow: 1,
           paddingBottom: spacing.xxl,
         },
-        householdLine: {
-          fontSize: 17,
-          fontWeight: fontWeights.semibold,
-          color: colors.text,
-        },
         emptyContainer: {
           flex: 1,
           justifyContent: 'center',
@@ -97,9 +93,6 @@ export const SettlementHistoryScreen: React.FC<{ navigation: any; }> = () => {
           color: colors.textSecondary,
           textAlign: 'center',
           marginTop: spacing.xl,
-        },
-        cardPad: {
-          padding: spacing.md,
         },
         settlementDetails: {
           gap: spacing.xs,
@@ -156,17 +149,7 @@ export const SettlementHistoryScreen: React.FC<{ navigation: any; }> = () => {
           paddingTop: spacing.xl,
           paddingBottom: spacing.sm,
         },
-        filterRow: {
-          flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs,
-          paddingHorizontal: spacing.xl,
-        },
-        filter: {
-          minHeight: 44, borderRadius: 24, backgroundColor: colors.tint,
-          paddingHorizontal: spacing.md, paddingVertical: spacing.sm,
-          flexDirection: 'row', alignItems: 'center', gap: spacing.xs, maxWidth: '100%',
-        },
-        filterText: { fontSize: 15, color: colors.textSecondary, flexShrink: 1 },
-        selectedText: { fontWeight: fontWeights.semibold, color: colors.text },
+        filters: { paddingTop: spacing.md },
         amount: {
           fontSize: 15, color: colors.textSecondary, textAlign: 'right',
           fontVariant: ['tabular-nums'],
@@ -306,17 +289,12 @@ export const SettlementHistoryScreen: React.FC<{ navigation: any; }> = () => {
         refreshControl={<RefreshControl refreshing={loading} onRefresh={loadSettlements} />}
         showsVerticalScrollIndicator={false}
       >
-        <View><SectionHeading title={t('settlementHistory.sectionHousehold')} />
-          <Group>
-            <View style={styles.cardPad}>
-              <AppText style={styles.householdLine}>{selectedHousehold.name}</AppText>
-            </View>
-          </Group>
-        </View>
-
-        <View><SectionHeading title={t('settlementHistory.sectionPeriod')} />
-          <View style={styles.filterRow} accessibilityRole="tablist">
-            {(['all', 'month', '3months', '6months', 'year'] as DateFilter[]).map((filter) => ({
+        <ChipRow
+          inset={spacing.xl}
+          style={styles.filters}
+          selected={dateFilter}
+          onSelect={setDateFilter}
+          options={(['all', 'month', '3months', '6months', 'year'] as DateFilter[]).map((filter) => ({
               value: filter,
               label:
                 filter === 'all'
@@ -328,21 +306,8 @@ export const SettlementHistoryScreen: React.FC<{ navigation: any; }> = () => {
                       : filter === '6months'
                         ? t('monthlyTrend.lastNMonths', { count: 6 })
                         : t('time.year'),
-            })).map((option) => (
-              <TouchableOpacity
-                key={option.value}
-                style={styles.filter}
-                onPress={() => setDateFilter(option.value)}
-                accessibilityRole="tab"
-                accessibilityLabel={option.label}
-                accessibilityState={{ selected: dateFilter === option.value }}
-              >
-                <AppText style={[styles.filterText, dateFilter === option.value && styles.selectedText]}>{option.label}</AppText>
-                {dateFilter === option.value ? <Ionicons name="checkmark" size={18} color={colors.primary} /> : null}
-              </TouchableOpacity>
-            ))}
-          </View>
-        </View>
+            }))}
+        />
 
         {loading ? (
           <View style={styles.emptyContainer}>
@@ -368,7 +333,7 @@ export const SettlementHistoryScreen: React.FC<{ navigation: any; }> = () => {
             />
           </View>
         ) : (
-          <View><SectionHeading title={t('settlementHistory.sectionList')} />
+          <View>
             <View>
               {visibleSettlements.map((settlement, index) => {
                 const fromUserId =
@@ -401,12 +366,12 @@ export const SettlementHistoryScreen: React.FC<{ navigation: any; }> = () => {
                     <Group>
                       <View>
                         <GroupRow
-                          title={`${fromUserName} ${t('settlementHistory.paid')} ${toUserName}`}
+                          title={t('settlementHistory.personPaidPerson', { from: fromUserName, to: toUserName })}
                           titleLines={0}
                           leading={<Avatar name={fromUserName} uri={fromUserAvatar} size={32} />}
                           trailing={<AppText style={styles.amount}>{formatCurrency(settlement.amount, currency)}</AppText>}
                         />
-                        <View style={{ paddingHorizontal: spacing.md, paddingBottom: spacing.md }}>
+                        <View style={{ paddingLeft: 60, paddingRight: spacing.md, paddingBottom: spacing.md }}>
                           <View style={styles.settlementDetails}>
                             {settlement.method ? (
                               <View style={styles.detailRow}>

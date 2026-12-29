@@ -28,18 +28,13 @@ const lightColors = {
   ink: '#10151F',
   onInk: '#FFFFFF',
 
-  // Enamel (brand / interactive)
+  // Brand and interactive
   primary: '#1D3BA8',
   primaryDark: '#162E86',
   primaryLight: '#3D5BD0',
   primarySoft: '#DCE3F8',
   primaryUltraSoft: '#EEF1FB',
   onPrimary: '#FFFFFF',
-  enamel: '#1D3BA8',
-  enamelDeep: '#162E86',
-  onEnamel: '#FFFFFF',
-  onEnamelSecondary: '#D3DCFA',
-  enamelKeyline: 'rgba(255,255,255,0.28)',
 
   // Marigold (the one loud accent; always carries ink text)
   marigold: '#F2B705',
@@ -99,11 +94,6 @@ const darkColors: typeof lightColors = {
   primarySoft: '#1E2A5E',
   primaryUltraSoft: '#161F47',
   onPrimary: '#0D1122',
-  enamel: '#2B50D8',
-  enamelDeep: '#2347C8',
-  onEnamel: '#FFFFFF',
-  onEnamelSecondary: '#D6DEFF',
-  enamelKeyline: 'rgba(255,255,255,0.3)',
 
   marigold: '#FFD84A',
   marigoldSoft: '#3A3212',

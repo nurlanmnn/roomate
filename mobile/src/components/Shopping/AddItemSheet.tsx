@@ -166,13 +166,14 @@ export const AddItemSheet: React.FC<AddItemSheetProps> = (props) => {
     },
     segmentRow: {
       flexDirection: 'row',
-      padding: spacing.xxs,
+      gap: spacing.xs,
     },
     segmentOption: {
       flexDirection: 'row',
       gap: spacing.xxs,
       flex: 1,
       minHeight: 44,
+      borderRadius: 22,
       paddingHorizontal: spacing.xs,
       paddingVertical: spacing.sm,
       alignItems: 'center',
@@ -224,9 +225,9 @@ export const AddItemSheet: React.FC<AddItemSheetProps> = (props) => {
       justifyContent: 'space-between',
       marginTop: spacing.sm,
       paddingVertical: spacing.sm,
-      paddingHorizontal: 0,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: colors.border,
+      paddingHorizontal: spacing.md,
+      borderRadius: radii.lg,
+      backgroundColor: colors.tint,
     },
     unitRowText: {
       flex: 1,

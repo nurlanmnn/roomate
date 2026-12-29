@@ -762,6 +762,8 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
   const settledMembers = selectedHousehold.members.filter(
     (m) => m._id !== user?._id && !mine.some((b) => b.fromUserId === m._id || b.toUserId === m._id)
   );
+  // A household with no expenses has nothing to settle or total.
+  const nothingYet = hasLoaded && expenses.length === 0 && mine.length === 0;
   const moneyHeader = (
     <View style={{ paddingTop: insets.top + spacing.xs }}>
       <AppText accessibilityRole="header" style={[screen.title, { color: colors.text }]} maxFontSizeMultiplier={1.3}>{t('tabs.money')}</AppText>
@@ -800,6 +802,8 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
           ))}
         </View>
       ) : null}
+      {nothingYet ? null : (
+        <>
       <PrimaryButton
         title={t('expenses.settleUp')}
         // Still reachable when nothing is open: payment history lives there.
@@ -821,6 +825,8 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
           <Ionicons name="chevron-forward" size={16} color={colors.textSecondary} />
         </View>
       </PressableScale>
+        </>
+      )}
       {expenses.length > 0 ? (
         <AppText style={[screen.note, screen.share, { color: colors.textSecondary }]}>{t('home.yourShare')}</AppText>
       ) : null}

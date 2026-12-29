@@ -289,15 +289,9 @@ export default {
     tipStart: 'Start tracking expenses to get personalized insights and better manage your household budget.',
     getStarted: 'Get started by adding your first expense, creating a shopping list, or adding a calendar event.',
     inviteRoommates: 'Invite your roommates using the code:',
-    setupHeroTagline: "Let's set up your household",
     setupInviteTitle: 'Invite your roommates',
-    setupInviteDescription: 'Share this code so others can join your household.',
     setupCopyCode: 'Copy',
     setupShareInvite: 'Share',
-    setupStepsHeading: 'Your setup',
-    setupProgress: '%{done} of %{total} steps',
-    setupStep1Title: 'Invite your roommates',
-    setupStep1Subtitle: 'Share your code so others can join',
     setupStep2Title: 'Add your first expense',
     setupStep2Subtitle: 'Track shared costs in one place',
     setupStep3Title: 'Create a shopping list',
@@ -882,16 +876,13 @@ export default {
   // Settlement History
   settlementHistory: {
     title: 'Settlement history',
-    sectionHousehold: 'Household',
-    sectionPeriod: 'Time period',
-    sectionList: 'Settlements',
     noSettlements: 'No settlements yet',
     noSettlementsDescription: "When you mark payments as paid in the Settle Up screen, they'll appear here with all the details.",
     noSettlementsInPeriod: 'No settlements in this period',
     tryDifferentPeriod: 'Try selecting a different time period to see more settlements.',
     loading: 'Loading settlements...',
     viewProof: 'View proof',
-    paid: 'paid',
+    personPaidPerson: '%{from} paid %{to}',
   },
 
   // Address lookup

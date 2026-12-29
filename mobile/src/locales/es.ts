@@ -293,15 +293,9 @@ export default {
     tipStart: 'Comienza a rastrear gastos para obtener información personalizada y gestionar mejor tu presupuesto.',
     getStarted: 'Comienza añadiendo tu primer gasto, creando una lista de compras o añadiendo un evento al calendario.',
     inviteRoommates: 'Invita a tus compañeros usando el código:',
-    setupHeroTagline: 'Configuremos tu hogar',
     setupInviteTitle: 'Invita a tus compañeros',
-    setupInviteDescription: 'Comparte este código para que otros se unan al hogar.',
     setupCopyCode: 'Copiar',
     setupShareInvite: 'Compartir',
-    setupStepsHeading: 'Tu configuración',
-    setupProgress: '%{done} de %{total} pasos',
-    setupStep1Title: 'Invita a tus compañeros',
-    setupStep1Subtitle: 'Comparte el código para que se unan',
     setupStep2Title: 'Añade tu primer gasto',
     setupStep2Subtitle: 'Lleva los gastos compartidos en un solo lugar',
     setupStep3Title: 'Crea una lista de compras',
@@ -880,16 +874,13 @@ export default {
   // Settlement History
   settlementHistory: {
     title: 'Historial de liquidaciones',
-    sectionHousehold: 'Hogar',
-    sectionPeriod: 'Periodo',
-    sectionList: 'Liquidaciones',
     noSettlements: 'Sin liquidaciones aún',
     noSettlementsDescription: 'Cuando marques pagos como pagados en la pantalla de Liquidar, aparecerán aquí con todos los detalles.',
     noSettlementsInPeriod: 'Sin liquidaciones en este período',
     tryDifferentPeriod: 'Intenta seleccionar un período diferente para ver más liquidaciones.',
     loading: 'Cargando liquidaciones...',
     viewProof: 'Ver prueba',
-    paid: 'pagó',
+    personPaidPerson: '%{from} pagó a %{to}',
   },
 
   // Address lookup
