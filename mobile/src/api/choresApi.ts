@@ -1,3 +1,4 @@
+import { invalidateCache } from '../utils/queryCache';
 import { apiClient } from './apiClient';
 
 export type ChoreFrequency = 'weekly' | 'biweekly';
@@ -79,16 +80,19 @@ export const choresApi = {
 
   createChore: async (data: CreateChoreData): Promise<ChoreRotation> => {
     const response = await apiClient.instance.post('/chores', data);
+    invalidateCache('home:chores:');
     return response.data;
   },
 
   updateChore: async (id: string, data: UpdateChoreData): Promise<ChoreRotation> => {
     const response = await apiClient.instance.patch(`/chores/${id}`, data);
+    invalidateCache('home:chores:');
     return response.data;
   },
 
   deleteChore: async (id: string): Promise<{ success: boolean }> => {
     const response = await apiClient.instance.delete(`/chores/${id}`);
+    invalidateCache('home:chores:');
     return response.data;
   },
 
@@ -98,6 +102,7 @@ export const choresApi = {
     const response = await apiClient.instance.post(`/chores/${id}/complete`, {
       ...(periodStart ? { periodStart } : {}),
     });
+    invalidateCache('home:chores:');
     return response.data;
   },
 
@@ -106,6 +111,7 @@ export const choresApi = {
     const response = await apiClient.instance.post(`/chores/${id}/uncomplete`, {
       ...(periodStart ? { periodStart } : {}),
     });
+    invalidateCache('home:chores:');
     return response.data;
   },
 
@@ -115,6 +121,7 @@ export const choresApi = {
       periodStart,
       assigneeId,
     });
+    invalidateCache('home:chores:');
     return response.data;
   },
 
@@ -123,6 +130,7 @@ export const choresApi = {
     const response = await apiClient.instance.delete(`/chores/${id}/override`, {
       data: { periodStart },
     });
+    invalidateCache('home:chores:');
     return response.data;
   },
 };

@@ -1,4 +1,5 @@
 import mongoose, { Schema, Document } from 'mongoose';
+import { avatarVersion } from '../utils/mediaLinks';
 
 /**
  * Per-user push notification preferences. Mirrors the four category toggles
@@ -32,6 +33,8 @@ export interface IUser extends Document {
   passwordHash: string;
   isEmailVerified: boolean;
   avatarUrl?: string;
+  avatarVersion?: string;
+  sessionsValidAfter?: Date;
   pushToken?: string;
   notificationPreferences: INotificationPreferences;
   createdAt: Date;
@@ -74,6 +77,8 @@ const UserSchema = new Schema<IUser>({
     required: false,
     trim: true,
   },
+  avatarVersion: { type: String },
+  sessionsValidAfter: { type: Date },
   pushToken: {
     type: String,
     required: false,
@@ -87,6 +92,12 @@ const UserSchema = new Schema<IUser>({
     type: Date,
     default: Date.now,
   },
+});
+
+UserSchema.pre('save', function () {
+  if (this.isModified('avatarUrl')) {
+    this.avatarVersion = this.avatarUrl ? avatarVersion(this.avatarUrl) : undefined;
+  }
 });
 
 export const User = mongoose.model<IUser>('User', UserSchema);

@@ -1,9 +1,11 @@
+import { AppText } from '../components/AppText';
+import { PrimaryButton } from '../components/PrimaryButton';
 import React, { useEffect } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { NavigationContainer, useNavigation } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { Platform } from 'react-native';
+import { Platform, View, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
 import { useHousehold } from '../context/HouseholdContext';
@@ -270,15 +272,24 @@ const MainNavigator = () => {
 };
 
 export const AppNavigator: React.FC = () => {
-  const { user, isLoading } = useAuth();
+  const { user, isLoading, authRetryNeeded, retryAuth } = useAuth();
+  const { t } = useLanguage();
+  const colors = useThemeColors();
 
-  if (isLoading) {
-    return null; // Or a loading screen
+  const { isHydrating } = useHousehold();
+  if (isLoading || isHydrating) {
+    return <View style={{ flex: 1, justifyContent: 'center', backgroundColor: colors.background }}><ActivityIndicator color={colors.primary} /></View>;
   }
 
+  if (authRetryNeeded && !user) {
+    return <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 16, backgroundColor: colors.background }}>
+      <AppText style={{ color: colors.text, textAlign: 'center' }}>{t('auth.restoreRetry')}</AppText>
+      <PrimaryButton title={t('common.retry')} onPress={() => { void retryAuth(); }} />
+    </View>;
+  }
   return (
     <NavigationContainer>
-      {user ? <MainNavigator /> : <AuthNavigator />}
+      {user ? <MainNavigator key={user._id} /> : <AuthNavigator />}
     </NavigationContainer>
   );
 };

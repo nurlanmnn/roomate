@@ -1,3 +1,5 @@
+import { isMissingAggregateRoute } from './homeDashboardFallback';
+import { invalidateCache } from '../utils/queryCache';
 import { apiClient } from './apiClient';
 
 export interface ShoppingList {
@@ -49,9 +51,10 @@ export interface CreateShoppingItemData {
 
 export interface UpdateShoppingItemData {
   name?: string;
-  quantity?: number;
-  weight?: number;
-  weightUnit?: WeightUnit;
+  /** null clears the value; leaving it out keeps it. */
+  quantity?: number | null;
+  weight?: number | null;
+  weightUnit?: WeightUnit | null;
   category?: string;
   isShared?: boolean;
   ownerId?: string;
@@ -68,7 +71,32 @@ export interface PaginatedShoppingItems {
   total: number;
 }
 
+export interface ShoppingOverview {
+  lists: ShoppingList[];
+  selectedListId: string | null;
+  active: PaginatedShoppingItems;
+  completed: PaginatedShoppingItems;
+}
+
 export const shoppingApi = {
+  getOverview: async (householdId: string, listId?: string): Promise<ShoppingOverview> => {
+    try {
+      return (await apiClient.instance.get(`/shopping/household/${householdId}/overview`, {
+        params: { listId, limit: 5 },
+      })).data;
+    } catch (error) {
+      if (!isMissingAggregateRoute(error)) throw error;
+      const lists = await shoppingApi.getShoppingLists(householdId);
+      const selectedListId = lists.find((list) => list._id === listId)?._id ?? lists[0]?._id ?? null;
+      if (!selectedListId) return { lists, selectedListId, active: { items: [], total: 0 }, completed: { items: [], total: 0 } };
+      const [active, completed] = await Promise.all([
+        shoppingApi.getShoppingItems(selectedListId, false, { limit: 5, skip: 0 }),
+        shoppingApi.getShoppingItems(selectedListId, true, { limit: 5, skip: 0 }),
+      ]);
+      const page = (raw: ShoppingItem[] | PaginatedShoppingItems) => Array.isArray(raw) ? { items: raw, total: raw.length } : raw;
+      return { lists, selectedListId, active: page(active), completed: page(completed) };
+    }
+  },
   getHouseholdItemStats: async (householdId: string): Promise<ShoppingItemStats> => {
     const response = await apiClient.instance.get(`/shopping/household/${householdId}/item-stats`);
     return response.data;
@@ -82,16 +110,19 @@ export const shoppingApi = {
 
   createShoppingList: async (data: CreateShoppingListData): Promise<ShoppingList> => {
     const response = await apiClient.instance.post('/shopping/lists', data);
+    invalidateCache('shopping:overview:');
     return response.data;
   },
 
   updateShoppingList: async (id: string, data: UpdateShoppingListData): Promise<ShoppingList> => {
     const response = await apiClient.instance.patch(`/shopping/lists/${id}`, data);
+    invalidateCache('shopping:overview:');
     return response.data;
   },
 
   deleteShoppingList: async (id: string): Promise<{ success: boolean }> => {
     const response = await apiClient.instance.delete(`/shopping/lists/${id}`);
+    invalidateCache('shopping:overview:');
     return response.data;
   },
 
@@ -113,16 +144,19 @@ export const shoppingApi = {
 
   createShoppingItem: async (data: CreateShoppingItemData): Promise<ShoppingItem> => {
     const response = await apiClient.instance.post('/shopping', data);
+    invalidateCache('shopping:overview:');
     return response.data;
   },
 
   updateShoppingItem: async (id: string, data: UpdateShoppingItemData): Promise<ShoppingItem> => {
     const response = await apiClient.instance.patch(`/shopping/${id}`, data);
+    invalidateCache('shopping:overview:');
     return response.data;
   },
 
   deleteShoppingItem: async (id: string): Promise<{ success: boolean }> => {
     const response = await apiClient.instance.delete(`/shopping/${id}`);
+    invalidateCache('shopping:overview:');
     return response.data;
   },
 };

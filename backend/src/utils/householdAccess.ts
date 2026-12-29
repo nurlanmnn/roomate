@@ -11,6 +11,7 @@ export interface HouseholdMemberContext {
   _id: mongoose.Types.ObjectId;
   members: mongoose.Types.ObjectId[];
   name: string;
+  currency?: string;
 }
 
 export type HouseholdAccessResult =
@@ -29,7 +30,7 @@ export async function checkHouseholdMember(
   userId: string
 ): Promise<HouseholdAccessResult> {
   const household = await Household.findById(householdId)
-    .select('members name')
+    .select('members name currency')
     .lean<HouseholdMemberContext>()
     .exec();
 

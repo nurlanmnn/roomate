@@ -1,3 +1,4 @@
+import { authErrorMessage } from '../../utils/authErrorMessage';
 import React, { useState } from 'react';
 import { View, StyleSheet, TouchableOpacity, Alert } from 'react-native';
 import { PrimaryButton } from '../../components/PrimaryButton';
@@ -29,7 +30,7 @@ export const VerifyEmailScreen: React.FC<{ navigation: any; route: any }> = ({ n
         { text: t('common.ok'), onPress: () => navigation.navigate('Login') },
       ]);
     } catch (error: any) {
-      Alert.alert(t('common.error'), error.response?.data?.error || t('alerts.somethingWentWrong'));
+      Alert.alert(t('common.error'), authErrorMessage(error, t));
       // Clear OTP on error
       setOtp(['', '', '', '', '', '']);
     } finally {
@@ -44,7 +45,7 @@ export const VerifyEmailScreen: React.FC<{ navigation: any; route: any }> = ({ n
       Alert.alert(t('common.success'), t('auth.codeSent'));
       setOtp(['', '', '', '', '', '']);
     } catch (error: any) {
-      Alert.alert(t('common.error'), error.response?.data?.error || t('alerts.somethingWentWrong'));
+      Alert.alert(t('common.error'), authErrorMessage(error, t));
     } finally {
       setResendLoading(false);
     }

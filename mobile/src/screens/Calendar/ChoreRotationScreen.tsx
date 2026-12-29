@@ -20,12 +20,13 @@ import { ChoreRotationRow } from '../../components/ChoreRotationRow';
 import { useChoreCompletion } from '../../hooks/useChoreCompletion';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { LoadFailed } from '../../components/ui/LoadFailed';
 import { Group, SectionHeading } from '../../components/ui/Group';
 import { Ionicons } from '@expo/vector-icons';
 import { useThemeColors, fontSizes, fontWeights, spacing } from '../../theme';
 import { format, startOfWeek } from 'date-fns';
 import { getDateFnsLocale } from '../../utils/dateLocales';
-import { getChorePeriodStart, getUpcomingAssignees } from '../../utils/choreSchedule';
+import { getChorePeriodStart, getUpcomingAssignees, toServerDay } from '../../utils/choreSchedule';
 
 export const ChoreRotationScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const { selectedHousehold } = useHousehold();
@@ -36,6 +37,7 @@ export const ChoreRotationScreen: React.FC<{ navigation: any }> = ({ navigation 
   const dateFnsLocale = useMemo(() => getDateFnsLocale(language), [language]);
   const [chores, setChores] = useState<ChoreRotation[]>([]);
   const [loading, setLoading] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const weekStart = startOfWeek(new Date(), { weekStartsOn: 1 });
   const weekKey = format(weekStart, 'yyyy-MM-dd');
@@ -58,6 +60,7 @@ export const ChoreRotationScreen: React.FC<{ navigation: any }> = ({ navigation 
     } else {
       setLoading(true);
     }
+    setLoadFailed(false);
     try {
       const data = await dedupedFetch<ChoreRotation[]>(
         key,
@@ -67,6 +70,7 @@ export const ChoreRotationScreen: React.FC<{ navigation: any }> = ({ navigation 
       setChores(data);
     } catch (error: any) {
       if (__DEV__) console.error('Failed to load chores:', error);
+      setLoadFailed(!getCached(key));
     } finally {
       setLoading(false);
     }
@@ -82,7 +86,7 @@ export const ChoreRotationScreen: React.FC<{ navigation: any }> = ({ navigation 
       const otherMembers = chore.rotationOrder.filter((m) => m._id !== user._id);
       if (otherMembers.length === 0) return;
 
-      const periodStartIso = periodStart.toISOString();
+      const periodStartIso = toServerDay(periodStart);
 
       Alert.alert(
         t('chores.giveTo'),
@@ -187,6 +191,8 @@ export const ChoreRotationScreen: React.FC<{ navigation: any }> = ({ navigation 
           <View style={{ paddingVertical: spacing.xxl, alignItems: 'center' }}>
             <ActivityIndicator size="large" color={colors.primary} />
           </View>
+        ) : loadFailed && chores.length === 0 ? (
+          <LoadFailed onRetry={() => { void loadChores(); }} />
         ) : chores.length === 0 ? (
           <EmptyState
             icon="repeat-outline"

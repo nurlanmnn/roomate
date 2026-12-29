@@ -24,7 +24,7 @@ function rowsToCategorySpending(
       percentage: totalAmount > 0 ? (r.amount / totalAmount) * 100 : 0,
       count: r.count,
     }))
-    .sort((a, b) => b.amount - a.amount);
+    .sort((a, b) => b.amount - a.amount || a.category.localeCompare(b.category));
 }
 
 export interface HomeExpenseSummary {
@@ -54,7 +54,11 @@ export async function computeHomeExpenseSummary(
   const d30 = new Date(y, m, d - 30);
   const d365 = new Date(y, m, d - 365);
   const monthStart = new Date(y, m, 1);
-  const sixMonthsAgo = new Date(y, m - 6, 1);
+  const nextMonthStart = new Date(y, m + 1, 1);
+  // Expenses can be dated ahead; "now" on a phone may already be tomorrow here.
+  const tomorrowEnd = new Date(y, m, d + 2);
+  // This month and the five before it, matching the months in the chart below.
+  const sixMonthsAgo = new Date(y, m - 5, 1);
 
   const [facet] = await Expense.aggregate([
     { $match: { householdId: oid } },
@@ -62,26 +66,26 @@ export async function computeHomeExpenseSummary(
       $facet: {
         expenseCount: [{ $count: 'n' }],
         calendarMonthTotal: [
-          { $match: { date: { $gte: monthStart } } },
+          { $match: { date: { $gte: monthStart, $lt: nextMonthStart } } },
           { $group: { _id: null, t: { $sum: '$totalAmount' } } },
         ],
         week: [
-          { $match: { date: { $gte: d7 } } },
+          { $match: { date: { $gte: d7, $lt: tomorrowEnd } } },
           { $group: { _id: '$category', amount: { $sum: '$totalAmount' }, count: { $sum: 1 } } },
         ],
         month: [
-          { $match: { date: { $gte: d30 } } },
+          { $match: { date: { $gte: d30, $lt: tomorrowEnd } } },
           { $group: { _id: '$category', amount: { $sum: '$totalAmount' }, count: { $sum: 1 } } },
         ],
         year: [
-          { $match: { date: { $gte: d365 } } },
+          { $match: { date: { $gte: d365, $lt: tomorrowEnd } } },
           { $group: { _id: '$category', amount: { $sum: '$totalAmount' }, count: { $sum: 1 } } },
         ],
         all: [
           { $group: { _id: '$category', amount: { $sum: '$totalAmount' }, count: { $sum: 1 } } },
         ],
         sixMonthByMonth: [
-          { $match: { date: { $gte: sixMonthsAgo } } },
+          { $match: { date: { $gte: sixMonthsAgo, $lt: nextMonthStart } } },
           {
             $group: {
               _id: { $dateToString: { format: '%Y-%m', date: '$date' } },
@@ -90,7 +94,7 @@ export async function computeHomeExpenseSummary(
           },
         ],
         sixMonthByCategory: [
-          { $match: { date: { $gte: sixMonthsAgo } } },
+          { $match: { date: { $gte: sixMonthsAgo, $lt: nextMonthStart } } },
           { $group: { _id: '$category', amount: { $sum: '$totalAmount' }, count: { $sum: 1 } } },
         ],
       },

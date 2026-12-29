@@ -54,6 +54,10 @@ export const getPrivacyPolicyUrl = (): string =>
 class ApiClient {
   private client: AxiosInstance;
   private tokenCache: string | null = null;
+  private tokenVersion = 0;
+  private tokenLoaded = false;
+  private storageQueue: Promise<unknown> = Promise.resolve();
+  private sessionListeners = new Set<() => void>();
   private tokenLoadPromise: Promise<string | null> | null = null;
 
   constructor() {
@@ -73,6 +77,7 @@ class ApiClient {
         if (token) {
           config.headers.Authorization = `Bearer ${token}`;
         }
+        (config as any).__authToken = token;
         (config as any).__perf = { startMs: Date.now() };
         return config;
       },
@@ -83,7 +88,12 @@ class ApiClient {
 
     // Add response interceptor to handle errors
     this.client.interceptors.response.use(
-      (response) => {
+      async (response) => {
+        const sentToken = (response.config as any).__authToken;
+        const renewed = response.headers['x-renewed-token'];
+        if (typeof renewed === 'string' && sentToken && sentToken === this.tokenCache) {
+          await this.replaceTokenIfCurrent(sentToken, renewed);
+        }
         const perf = (response.config as any).__perf as { startMs?: number } | undefined;
         if (perf?.startMs) {
           perfAddNetworkEntry({
@@ -108,9 +118,14 @@ class ApiClient {
             durationMs: Date.now() - perf.startMs,
           });
         }
-        if (error.response?.status === 401) {
-          // Token expired or invalid - clear token
-          await this.clearToken();
+        const sentToken = cfg.__authToken;
+        const data = error.response?.data as { code?: string } | undefined;
+        const isMe = String(cfg.url).replace(/\?.*$/, '') === '/auth/me' && cfg.method?.toLowerCase() === 'get';
+        if (error.response?.status === 401 && !String(cfg.url).includes('/auth/login') &&
+            (data?.code === 'SESSION_INVALID' || isMe) && sentToken && sentToken === this.tokenCache) {
+          const clearing = this.clearToken();
+          this.sessionListeners.forEach((listener) => listener());
+          await clearing;
         }
         return Promise.reject(error);
       }
@@ -121,30 +136,53 @@ class ApiClient {
     return this.client;
   }
 
-  private async getTokenCached(): Promise<string | null> {
-    if (this.tokenCache) return this.tokenCache;
+  onSessionInvalid(listener: () => void): () => void {
+    this.sessionListeners.add(listener);
+    return () => { this.sessionListeners.delete(listener); };
+  }
+
+  async getTokenCached(): Promise<string | null> {
+    if (this.tokenLoaded) return this.tokenCache;
     if (this.tokenLoadPromise) return this.tokenLoadPromise;
-    this.tokenLoadPromise = SecureStore.getItemAsync('auth_token')
-      .then((t) => {
-        this.tokenCache = t || null;
-        return this.tokenCache;
-      })
-      .finally(() => {
-        this.tokenLoadPromise = null;
-      });
+    const version = this.tokenVersion;
+    this.tokenLoadPromise = this.storageQueue.then(() => SecureStore.getItemAsync('auth_token', {
+      keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK,
+    })).then((token) => {
+      // A late keychain read must never undo login or logout.
+      if (version === this.tokenVersion) {
+        this.tokenCache = token || null;
+        this.tokenLoaded = true;
+      }
+      return this.tokenCache;
+    }).finally(() => { this.tokenLoadPromise = null; });
     return this.tokenLoadPromise;
   }
 
+  async replaceTokenIfCurrent(sentToken: string | null | undefined, token: string): Promise<void> {
+    if (sentToken && sentToken === this.tokenCache) {
+      await this.setToken(token).catch(() => {});
+    }
+  }
+
   async setToken(token: string): Promise<void> {
-    await SecureStore.setItemAsync('auth_token', token);
+    this.tokenVersion += 1;
+    this.tokenLoaded = true;
     this.tokenCache = token;
+    const write = this.storageQueue.then(() => SecureStore.setItemAsync('auth_token', token, {
+      keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK,
+    }));
+    this.storageQueue = write.catch(() => {});
+    await write;
   }
 
   async clearToken(): Promise<void> {
-    await SecureStore.deleteItemAsync('auth_token');
+    this.tokenVersion += 1;
+    this.tokenLoaded = true;
     this.tokenCache = null;
+    const write = this.storageQueue.then(() => SecureStore.deleteItemAsync('auth_token'));
+    this.storageQueue = write.catch(() => {});
+    await write.catch(() => {});
   }
 }
 
 export const apiClient = new ApiClient();
-

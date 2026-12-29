@@ -1,3 +1,4 @@
+import { safeError } from '../utils/safeError';
 import { config } from './env';
 import nodemailer from 'nodemailer';
 import type { Transporter } from 'nodemailer';
@@ -103,8 +104,7 @@ function codeBlock(otp: string): string {
 export const sendEmail = async (options: EmailOptions): Promise<void> => {
   const tx = getTransporter();
   if (!tx) {
-    console.warn('Brevo SMTP not configured. Email would be sent to:', options.to);
-    console.warn('Subject:', options.subject);
+    console.warn('Brevo SMTP not configured; email was not sent.');
     return;
   }
 
@@ -114,9 +114,9 @@ export const sendEmail = async (options: EmailOptions): Promise<void> => {
 
   try {
     await tx.sendMail({ from: config.emailFrom, ...options });
-    console.log('Email sent successfully to:', options.to);
+    console.log('Email sent successfully');
   } catch (error: any) {
-    console.error('Error sending email:', error);
+    console.error('Error sending email:', safeError(error));
     throw error;
   }
 };

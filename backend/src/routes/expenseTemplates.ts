@@ -3,8 +3,10 @@ import { z } from 'zod';
 import { ExpenseTemplate } from '../models/ExpenseTemplate';
 import { Household } from '../models/Household';
 import { authMiddleware } from '../middleware/auth';
+import { checkHouseholdMember } from '../utils/householdAccess';
 import mongoose from 'mongoose';
 import { objectIdSchema, optionalTrimmedString, trimmedString } from '../utils/validation';
+import { USER_SUMMARY_SELECT } from '../utils/mediaLinks';
 
 const router = express.Router();
 
@@ -53,12 +55,16 @@ router.get('/', authMiddleware, async (req: Request, res: Response) => {
     };
 
     if (householdId) {
+      const access = await checkHouseholdMember(householdId, userId);
+      if (!access.ok) {
+        return res.status(access.status).json({ error: access.error });
+      }
       // Also include household templates
       query.$or.push({ householdId: householdId });
     }
 
     const templates = await ExpenseTemplate.find(query)
-      .populate('defaultParticipants', 'name email avatarUrl')
+      .populate('defaultParticipants', USER_SUMMARY_SELECT)
       .sort({ updatedAt: -1 })
       .lean();
 
@@ -82,7 +88,7 @@ router.get('/:id', authMiddleware, async (req: Request, res: Response) => {
 
     const { id } = templateIdParamsSchema.parse(req.params);
     const template = await ExpenseTemplate.findById(id)
-      .populate('defaultParticipants', 'name email avatarUrl');
+      .populate('defaultParticipants', USER_SUMMARY_SELECT);
 
     if (!template) {
       return res.status(404).json({ error: 'Template not found' });
@@ -141,6 +147,11 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
       }
     }
 
+    // Without a household there is no one else whose details this template may show.
+    if (!data.householdId && data.defaultParticipants.some((id) => id !== userId)) {
+      return res.status(400).json({ error: 'A template with other people needs a household' });
+    }
+
     // Validate shares if manual split
     if (data.splitMethod === 'manual' && data.defaultShares) {
       if (data.defaultShares.length !== data.defaultParticipants.length) {
@@ -162,7 +173,7 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
     });
 
     await template.save();
-    await template.populate('defaultParticipants', 'name email avatarUrl');
+    await template.populate('defaultParticipants', USER_SUMMARY_SELECT);
 
     res.status(201).json(template);
   } catch (error) {
@@ -208,16 +219,17 @@ router.patch('/:id', authMiddleware, async (req: Request, res: Response) => {
       }
     }
 
-    // Validate participants if being updated
-    if (data.defaultParticipants && data.householdId) {
-      const household = await Household.findById(data.householdId);
-      if (household) {
-        const memberIds = household.members.map(m => m.toString());
-        for (const participantId of data.defaultParticipants) {
-          if (!memberIds.includes(participantId)) {
-            return res.status(400).json({ error: `User ${participantId} is not a member of this household` });
-          }
-        }
+    // Validate participants against the household the template will end up in
+    if (data.defaultParticipants) {
+      const targetId = data.householdId ?? template.householdId?.toString();
+      const access = targetId ? await checkHouseholdMember(targetId, userId) : null;
+      if (access && !access.ok) {
+        return res.status(access.status).json({ error: access.error });
+      }
+      const allowed = new Set(access?.ok ? access.household.members.map(String) : [userId]);
+      const outsider = data.defaultParticipants.find((id) => !allowed.has(id));
+      if (outsider) {
+        return res.status(400).json({ error: `User ${outsider} is not a member of this household` });
       }
     }
 
@@ -237,7 +249,7 @@ router.patch('/:id', authMiddleware, async (req: Request, res: Response) => {
 
     Object.assign(template, data);
     await template.save();
-    await template.populate('defaultParticipants', 'name email avatarUrl');
+    await template.populate('defaultParticipants', USER_SUMMARY_SELECT);
 
     res.json(template);
   } catch (error) {

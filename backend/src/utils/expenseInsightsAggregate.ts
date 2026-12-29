@@ -30,10 +30,12 @@ export async function computeExpenseInsights(
   const oid =
     typeof householdId === 'string' ? new mongoose.Types.ObjectId(householdId) : householdId;
   const now = new Date();
-  const sixMonthsAgo = new Date(now.getFullYear(), now.getMonth() - 6, 1);
+  // This month and the five before it, matching the months in the chart below.
+  const sixMonthsAgo = new Date(now.getFullYear(), now.getMonth() - 5, 1);
+  const nextMonthStart = new Date(now.getFullYear(), now.getMonth() + 1, 1);
 
   const [facet] = await Expense.aggregate([
-    { $match: { householdId: oid, date: { $gte: sixMonthsAgo } } },
+    { $match: { householdId: oid, date: { $gte: sixMonthsAgo, $lt: nextMonthStart } } },
     {
       $facet: {
         byCategory: [

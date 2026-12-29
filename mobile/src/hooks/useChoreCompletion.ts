@@ -5,6 +5,7 @@ import type { Event } from '../api/eventsApi';
 import { choresApi, ChoreRotation } from '../api/choresApi';
 import {
   getChorePeriodStart,
+  toServerDay,
   getChoreCompletionForDate,
 } from '../utils/choreSchedule';
 import { updateCached, invalidateCache } from '../utils/queryCache';
@@ -32,7 +33,7 @@ export function useChoreCompletion(options: {
       const periodStart = getChorePeriodStart(chore, forDate);
       if (!periodStart) return;
 
-      const periodStartIso = periodStart.toISOString();
+      const periodStartIso = toServerDay(periodStart);
       const completion = getChoreCompletionForDate(chore, forDate);
       const wasCompleted = completion !== null;
 

@@ -1,4 +1,5 @@
 import { expensesApi, Expense } from '../api/expensesApi';
+import { fetchAll } from './fetchAll';
 
 /** Same shape as ExpensesScreen’s full snapshot so both share `expenses:${id}:full`. */
 export type ExpensesFullSnapshot = {
@@ -11,22 +12,13 @@ export type ExpensesFullSnapshot = {
 export const expensesFullCacheKey = (householdId: string) => `expenses:${householdId}:full`;
 
 export async function fetchExpensesFullSnapshot(householdId: string): Promise<ExpensesFullSnapshot> {
-  const [expensesRaw, balancesData] = await Promise.all([
-    expensesApi.getExpenses(householdId),
+  const [expenses, balancesData] = await Promise.all([
+    fetchAll<Expense>((page) => expensesApi.getExpenses(householdId, page)),
     expensesApi.getBalances(householdId),
   ]);
-  let nextExpenses: Expense[];
-  let nextTotal: number;
-  if (Array.isArray(expensesRaw)) {
-    nextExpenses = expensesRaw;
-    nextTotal = expensesRaw.length;
-  } else {
-    nextExpenses = expensesRaw.items;
-    nextTotal = expensesRaw.total;
-  }
   return {
-    expenses: nextExpenses,
-    total: nextTotal,
+    expenses,
+    total: expenses.length,
     balances: balancesData,
     mode: true,
   };

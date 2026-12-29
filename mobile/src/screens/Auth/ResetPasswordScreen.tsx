@@ -1,3 +1,4 @@
+import { authErrorMessage } from '../../utils/authErrorMessage';
 import React, { useState } from 'react';
 import { View, StyleSheet, TouchableOpacity, Alert } from 'react-native';
 import { PrimaryButton } from '../../components/PrimaryButton';
@@ -40,7 +41,7 @@ export const ResetPasswordScreen: React.FC<{ navigation: any; route: any }> = ({
         { text: t('common.ok'), onPress: () => navigation.navigate('Login') },
       ]);
     } catch (error: any) {
-      Alert.alert(t('common.error'), error.response?.data?.error || t('alerts.somethingWentWrong'));
+      Alert.alert(t('common.error'), authErrorMessage(error, t));
       setOtp(['', '', '', '', '', '']);
     } finally {
       setLoading(false);
@@ -54,7 +55,7 @@ export const ResetPasswordScreen: React.FC<{ navigation: any; route: any }> = ({
       Alert.alert(t('common.success'), t('auth.codeSent'));
       setOtp(['', '', '', '', '', '']);
     } catch (error: any) {
-      Alert.alert(t('common.error'), error.response?.data?.error || t('alerts.somethingWentWrong'));
+      Alert.alert(t('common.error'), authErrorMessage(error, t));
     } finally {
       setResendLoading(false);
     }
@@ -68,6 +69,8 @@ export const ResetPasswordScreen: React.FC<{ navigation: any; route: any }> = ({
       {t('auth.resetPasswordSubtitle')}{'\n'}
       <AppText style={[styles.email, { color: colors.text }]}>{email}</AppText>
     </>}>
+      <FormTextInput label={t('auth.email')} value={email} editable={false} onChangeText={() => {}}
+        textContentType="username" autoComplete="username" autoCapitalize="none" />
       <OtpSixDigits value={otp} onChange={setOtp} />
 
       <FormTextInput

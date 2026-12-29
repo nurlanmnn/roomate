@@ -1,11 +1,16 @@
 import express, { Request, Response } from 'express';
 import { z } from 'zod';
-import mongoose from 'mongoose';
 import { Settlement } from '../models/Settlement';
 import { Expense } from '../models/Expense';
 import { authMiddleware } from '../middleware/auth';
 import { checkHouseholdMember } from '../utils/householdAccess';
 import { isoDateSchema, objectIdSchema, optionalTrimmedString } from '../utils/validation';
+import { roundMoney } from '../utils/money';
+import { computeBalancesWithSince } from '../utils/balancesAggregate';
+import { USER_SUMMARY_SELECT } from '../utils/mediaLinks';
+import { config } from '../config/env';
+import { mediaOrigin } from '../middleware/mediaJson';
+import { getSettlementsPage, settlementsQuery, addProofLinks } from '../utils/householdReads';
 
 const router = express.Router();
 
@@ -15,16 +20,13 @@ const createSettlementSchema = z.object({
   householdId: objectIdSchema,
   fromUserId: objectIdSchema,
   toUserId: objectIdSchema,
-  amount: z.number().min(0.01),
+  amount: z.number().min(0.01).max(1e10),
   method: optionalTrimmedString(120),
   note: optionalTrimmedString(2000),
   date: isoDateSchema,
+  /** The person owed is writing the debt off, so it can never exceed what is owed right now. */
+  forgive: z.boolean().optional(),
   proofImageUrl: z.string().trim().max(1000000).optional(), // Accept data URLs (base64 images can be large)
-});
-
-const netBalanceSchema = z.object({
-  householdId: objectIdSchema,
-  otherUserId: objectIdSchema,
 });
 
 const householdParamsSchema = z.object({
@@ -40,23 +42,11 @@ const householdSettlementsQuerySchema = z.object({
   proofOnly: z
     .preprocess((v) => (v === 'true' || v === true ? true : v === 'false' || v === false ? false : v), z.boolean())
     .optional(),
-  /** When true, include base64 proofImageUrl blobs. Default false — list views
-   *  (e.g. balance history aggregating hundreds of rows) must stay lightweight. */
+  /** Include expiring proof links without loading image blobs into lists. */
   includeProof: z
     .preprocess((v) => (v === 'true' || v === true ? true : v === 'false' || v === false ? false : v), z.boolean())
     .optional(),
 });
-
-const settlementListQuery = (filter: Record<string, unknown>, includeProof: boolean) => {
-  let q = Settlement.find(filter)
-    .populate('fromUserId', 'name email avatarUrl')
-    .populate('toUserId', 'name email avatarUrl')
-    .sort({ date: -1 });
-  if (!includeProof) {
-    q = q.select('-proofImageUrl');
-  }
-  return q;
-};
 
 // GET /settlements/household/:householdId
 router.get('/household/:householdId', authMiddleware, async (req: Request, res: Response) => {
@@ -95,26 +85,19 @@ router.get('/household/:householdId', authMiddleware, async (req: Request, res: 
     }
 
     if (limit !== undefined) {
-      const [items, total] = await Promise.all([
-        settlementListQuery(filter, withProof)
-          .skip(skip ?? 0)
-          .limit(limit)
-          .lean()
-          .exec(),
-        Settlement.countDocuments(filter),
-      ]);
-      res.json({ items, total });
+      res.json(await getSettlementsPage(filter, limit, skip ?? 0,
+        withProof ? { origin: mediaOrigin(req), secret: config.jwtSecret } : undefined));
       return;
     }
 
-    // Cap unpaginated history so a household with a long settlement log (each
-    // potentially carrying a base64 proof image) can't return a multi-MB blob.
+    // Keep legacy clients' unpaginated history responses bounded.
     const DEFAULT_UNPAGINATED_CAP = 500;
-    const settlements = await settlementListQuery(filter, withProof)
+    const settlements = await settlementsQuery(filter)
       .limit(DEFAULT_UNPAGINATED_CAP)
       .lean()
       .exec();
 
+    if (withProof) await addProofLinks(settlements, mediaOrigin(req), config.jwtSecret);
     res.json(settlements);
   } catch (error) {
     if (error instanceof z.ZodError) {
@@ -134,6 +117,7 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
     }
 
     const data = createSettlementSchema.parse(req.body);
+    data.amount = roundMoney(data.amount);
 
     // Verify household exists and user is member
     const access = await checkHouseholdMember(data.householdId, userId);
@@ -142,16 +126,39 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
     }
     const household = access.household;
 
-    // Validate fromUserId and toUserId are members and different
+    // Both people must be members, or have left with expenses here that may still need settling
     const memberIds = household.members.map(m => m.toString());
-    if (!memberIds.includes(data.fromUserId)) {
-      return res.status(400).json({ error: 'fromUserId must be a member of the household' });
-    }
-    if (!memberIds.includes(data.toUserId)) {
-      return res.status(400).json({ error: 'toUserId must be a member of the household' });
+    for (const field of ['fromUserId', 'toUserId'] as const) {
+      const id = data[field];
+      if (!memberIds.includes(id) && !(await Expense.exists({
+        householdId: data.householdId, $or: [{ paidBy: id }, { 'shares.userId': id }],
+      }))) {
+        return res.status(400).json({ error: `${field} must be a member of the household` });
+      }
     }
     if (data.fromUserId === data.toUserId) {
       return res.status(400).json({ error: 'fromUserId and toUserId must be different' });
+    }
+
+    // Payments are recorded by the people involved, never on someone else's behalf.
+    if (userId !== data.fromUserId && userId !== data.toUserId) {
+      return res.status(403).json({ error: 'You can only record payments you made or received' });
+    }
+
+    if (data.forgive) {
+      if (userId !== data.toUserId) {
+        return res.status(403).json({ error: 'Only the person owed can forgive a debt' });
+      }
+      // A retry of one that already went through is answered below.
+      const isRetry = !!data.clientId && !!(await Settlement.exists({ _id: data.clientId }));
+      if (!isRetry) {
+        const owed = (await computeBalancesWithSince(data.householdId)).find(
+          (b) => b.fromUserId === data.fromUserId && b.toUserId === data.toUserId
+        )?.amount ?? 0;
+        if (data.amount > owed) {
+          return res.status(409).json({ error: 'This debt has changed since you opened it. Please check the new balance.' });
+        }
+      }
     }
 
     // Create settlement
@@ -178,7 +185,7 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
         fromUserId: data.fromUserId,
         toUserId: data.toUserId,
         amount: data.amount,
-      });
+      }).select('-proofImageUrl');
       if (!existing) {
         return res.status(409).json({ error: 'This payment was already recorded with different details' });
       }
@@ -186,10 +193,18 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
       status = 200;
     }
 
-    await settlement.populate('fromUserId', 'name email avatarUrl');
-    await settlement.populate('toUserId', 'name email avatarUrl');
-
-    res.status(status).json(settlement);
+    const [populated, proofLinks] = await Promise.all([
+      settlement.populate([
+        { path: 'fromUserId', select: USER_SUMMARY_SELECT },
+        { path: 'toUserId', select: USER_SUMMARY_SELECT },
+      ]),
+      addProofLinks([{ _id: settlement._id, proofImageUrl: undefined as string | undefined }],
+        mediaOrigin(req), config.jwtSecret),
+    ]);
+    const result = populated.toObject();
+    delete result.proofImageUrl;
+    if (proofLinks[0].proofImageUrl) result.proofImageUrl = proofLinks[0].proofImageUrl;
+    res.status(status).json(result);
   } catch (error) {
     if (error instanceof z.ZodError) {
       return res.status(400).json({ error: 'Invalid input', details: error.errors });
@@ -199,127 +214,4 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
   }
 });
 
-// POST /settlements/net-balance
-router.post('/net-balance', authMiddleware, async (req: Request, res: Response) => {
-  try {
-    const userId = req.user?.userId;
-    if (!userId) {
-      return res.status(401).json({ error: 'Unauthorized' });
-    }
-
-    const data = netBalanceSchema.parse(req.body);
-
-    // Verify household exists and user is member
-    const access = await checkHouseholdMember(data.householdId, userId);
-    if (!access.ok) {
-      return res.status(access.status).json({ error: access.error });
-    }
-    const household = access.household;
-
-    const otherUserIdObjectId = new mongoose.Types.ObjectId(data.otherUserId);
-    if (!household.members.some(m => m.equals(otherUserIdObjectId))) {
-      return res.status(400).json({ error: 'otherUserId must be a member of the household' });
-    }
-
-    if (userId === data.otherUserId) {
-      return res.status(400).json({ error: 'Cannot net balance with yourself' });
-    }
-
-    // Get all expenses and settlements (only the fields needed to net debts —
-    // crucially skipping the base64 proofImageUrl on settlements).
-    const expenses = await Expense.find({ householdId: data.householdId })
-      .select('paidBy shares')
-      .lean();
-    const existingSettlements = await Settlement.find({ householdId: data.householdId })
-      .select('fromUserId toUserId amount')
-      .lean();
-
-    // Calculate raw debts (before settlements) between the two users
-    let debtUserToOther = 0;
-    let debtOtherToUser = 0;
-
-    expenses.forEach(expense => {
-      const paidById = expense.paidBy.toString();
-      
-      expense.shares.forEach(share => {
-        const shareUserId = share.userId.toString();
-        if (shareUserId === userId && paidById === data.otherUserId) {
-          debtUserToOther += share.amount;
-        } else if (shareUserId === data.otherUserId && paidById === userId) {
-          debtOtherToUser += share.amount;
-        }
-      });
-    });
-
-    // Subtract existing settlements
-    existingSettlements.forEach(settlement => {
-      const fromId = settlement.fromUserId.toString();
-      const toId = settlement.toUserId.toString();
-      
-      if (fromId === userId && toId === data.otherUserId) {
-        debtUserToOther -= settlement.amount;
-      } else if (fromId === data.otherUserId && toId === userId) {
-        debtOtherToUser -= settlement.amount;
-      }
-    });
-
-    // Calculate net balance
-    const netBalance = debtUserToOther - debtOtherToUser;
-
-    // If there are mutual debts (both > 0), create settlement to net them
-    if (debtUserToOther > 0.01 && debtOtherToUser > 0.01) {
-      const smallerDebt = Math.min(debtUserToOther, debtOtherToUser);
-      
-      // Create settlement for the smaller amount from the person who owes more
-      // to the person who owes less. This nets out the smaller debt.
-      // Example: A owes B $20, B owes A $15 -> Create settlement $15 from A to B
-      // Result: A owes B $5, B owes A $0
-      let fromUserId: string;
-      let toUserId: string;
-      
-      if (debtUserToOther >= debtOtherToUser) {
-        // User owes more, so user pays the smaller amount to other
-        fromUserId = userId;
-        toUserId = data.otherUserId;
-      } else {
-        // Other owes more, so other pays the smaller amount to user
-        fromUserId = data.otherUserId;
-        toUserId = userId;
-      }
-
-      const settlement = new Settlement({
-        householdId: data.householdId,
-        fromUserId,
-        toUserId,
-        amount: smallerDebt,
-        method: 'Net Balance',
-        note: `Automated net balance settlement`,
-        date: new Date(),
-      });
-      await settlement.save();
-
-      await settlement.populate('fromUserId', 'name email');
-      await settlement.populate('toUserId', 'name email');
-
-      // Calculate the new net balance after settlement
-      // After settlement: the smaller debt is cancelled, leaving only the difference
-      const newNetBalance = Math.abs(debtUserToOther - debtOtherToUser);
-      
-      res.status(201).json({
-        settlement,
-        newNetBalance: newNetBalance,
-      });
-    } else {
-      return res.status(400).json({ error: 'No mutual debts to net. One person already owes the other.' });
-    }
-  } catch (error) {
-    if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors });
-    }
-    console.error('Net balance error:', error);
-    res.status(500).json({ error: 'Internal server error' });
-  }
-});
-
 export default router;
-

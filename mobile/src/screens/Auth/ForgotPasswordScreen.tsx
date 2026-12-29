@@ -1,3 +1,4 @@
+import { authErrorMessage } from '../../utils/authErrorMessage';
 import React, { useState } from 'react';
 import { Alert } from 'react-native';
 import { AuthScreenLayout } from './AuthScreenLayout';
@@ -23,7 +24,7 @@ export const ForgotPasswordScreen: React.FC<{ navigation: any }> = ({ navigation
       await authApi.requestPasswordReset(trimmed);
       navigation.navigate('ResetPassword', { email: trimmed.toLowerCase() });
     } catch (error: any) {
-      Alert.alert(t('common.error'), error.response?.data?.error || t('alerts.somethingWentWrong'));
+      Alert.alert(t('common.error'), authErrorMessage(error, t));
     } finally {
       setLoading(false);
     }

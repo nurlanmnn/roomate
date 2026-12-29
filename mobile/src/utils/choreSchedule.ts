@@ -1,34 +1,35 @@
-import { format, startOfWeek } from 'date-fns';
+import { addDays, differenceInCalendarDays, format, startOfDay, startOfWeek } from 'date-fns';
 import type { Locale } from 'date-fns';
 import type { ChoreCompletion, ChoreRotation, ChoreRotationMember, PeriodOverride } from '../api/choresApi';
 
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
-
-/** Monday 00:00 of the calendar week containing `startDate`. */
-function getRotationAnchor(startDate: Date): Date {
-  const anchor = startOfWeek(startDate, { weekStartsOn: 1 });
-  anchor.setHours(0, 0, 0, 0);
-  return anchor;
-}
-
 /**
- * Midnight of the first day of the rotation period that contains `date`.
- * Returns null when `date` is before the rotation anchor week. Matches the
- * backend's `getPeriodStartForDate` so client-side completion lookups align
- * with the records persisted on the server.
+ * Chore days travel as midnight UTC of a calendar day. These two convert to and from the same day
+ * on this phone, so a Monday stays a Monday in every timezone.
  */
-export const getChorePeriodStart = (
-  chore: ChoreRotation,
-  date: Date
-): Date | null => {
-  const start = getRotationAnchor(new Date(chore.startDate));
-  const d = new Date(date);
-  d.setHours(0, 0, 0, 0);
-  const daysSinceStart = Math.floor((d.getTime() - start.getTime()) / MS_PER_DAY);
-  if (daysSinceStart < 0) return null;
-  const periodDays = chore.frequency === 'biweekly' ? 14 : 7;
-  const periodIndex = Math.floor(daysSinceStart / periodDays);
-  return new Date(start.getTime() + periodIndex * periodDays * MS_PER_DAY);
+export const fromServerDay = (iso: string): Date => {
+  const d = new Date(iso);
+  return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+};
+export const toServerDay = (day: Date): string =>
+  new Date(Date.UTC(day.getFullYear(), day.getMonth(), day.getDate())).toISOString();
+
+const periodDaysOf = (chore: ChoreRotation) => (chore.frequency === 'biweekly' ? 14 : 7);
+
+/** Monday of the week the rotation starts in. */
+const anchorOf = (chore: ChoreRotation): Date =>
+  startOfWeek(fromServerDay(chore.startDate), { weekStartsOn: 1 });
+
+/** Which rotation period `date` falls in, or null before the rotation starts. */
+const periodIndexAt = (chore: ChoreRotation, date: Date): number | null => {
+  // Calendar days, not elapsed milliseconds: a clock change makes a day 23 or 25 hours long.
+  const days = differenceInCalendarDays(date, anchorOf(chore));
+  return days < 0 ? null : Math.floor(days / periodDaysOf(chore));
+};
+
+/** First day of the rotation period that contains `date`; null before the rotation starts. */
+export const getChorePeriodStart = (chore: ChoreRotation, date: Date): Date | null => {
+  const index = periodIndexAt(chore, date);
+  return index === null ? null : addDays(anchorOf(chore), index * periodDaysOf(chore));
 };
 
 function findCompletionForPeriodStart(
@@ -37,11 +38,7 @@ function findCompletionForPeriodStart(
 ): ChoreCompletion | null {
   const target = periodStart.getTime();
   return (
-    (chore.completions ?? []).find((c) => {
-      const cs = new Date(c.periodStart);
-      cs.setHours(0, 0, 0, 0);
-      return cs.getTime() === target;
-    }) ?? null
+    (chore.completions ?? []).find((c) => fromServerDay(c.periodStart).getTime() === target) ?? null
   );
 }
 
@@ -68,11 +65,7 @@ export const getOverrideForPeriod = (
 ): PeriodOverride | null => {
   const target = periodStart.getTime();
   return (
-    (chore.periodOverrides ?? []).find((o) => {
-      const ps = new Date(o.periodStart);
-      ps.setHours(0, 0, 0, 0);
-      return ps.getTime() === target;
-    }) ?? null
+    (chore.periodOverrides ?? []).find((o) => fromServerDay(o.periodStart).getTime() === target) ?? null
   );
 };
 
@@ -92,16 +85,10 @@ export const getChoreAssigneeAt = (
 ): ChoreRotationMember | null => {
   const order = chore.rotationOrder;
   if (!order || order.length === 0) return null;
-  const start = getRotationAnchor(new Date(chore.startDate));
-  const d = new Date(date);
-  d.setHours(0, 0, 0, 0);
-  const daysSinceStart = Math.floor((d.getTime() - start.getTime()) / MS_PER_DAY);
-  if (daysSinceStart < 0) return null;
-  const periodDays = chore.frequency === 'biweekly' ? 14 : 7;
-  const periodIndex = Math.floor(daysSinceStart / periodDays);
+  const periodIndex = periodIndexAt(chore, date);
+  if (periodIndex === null) return null;
   const defaultAssignee = order[periodIndex % order.length];
-
-  const periodStart = new Date(start.getTime() + periodIndex * periodDays * MS_PER_DAY);
+  const periodStart = addDays(anchorOf(chore), periodIndex * periodDaysOf(chore));
   const override = getOverrideForPeriod(chore, periodStart);
   if (override) {
     return (
@@ -123,25 +110,15 @@ export const getChorePeriodBounds = (
   chore: ChoreRotation,
   date: Date
 ): { start: Date; end: Date } | null => {
-  const start = getRotationAnchor(new Date(chore.startDate));
-  const d = new Date(date);
-  d.setHours(0, 0, 0, 0);
-  const daysSinceStart = Math.floor((d.getTime() - start.getTime()) / MS_PER_DAY);
-  if (daysSinceStart < 0) return null;
-  const periodDays = chore.frequency === 'biweekly' ? 14 : 7;
-  const periodIndex = Math.floor(daysSinceStart / periodDays);
-  const periodStart = new Date(start.getTime() + periodIndex * periodDays * MS_PER_DAY);
-  const periodEnd = new Date(periodStart.getTime() + periodDays * MS_PER_DAY);
-  return { start: periodStart, end: periodEnd };
+  const start = getChorePeriodStart(chore, date);
+  return start ? { start, end: addDays(start, periodDaysOf(chore)) } : null;
 };
 
 export const isChorePeriodOverdue = (chore: ChoreRotation, date: Date): boolean => {
   const bounds = getChorePeriodBounds(chore, date);
   if (!bounds) return false;
   if (isPeriodCompleted(chore, date)) return false;
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  return today.getTime() >= bounds.end.getTime();
+  return startOfDay(new Date()).getTime() >= bounds.end.getTime();
 };
 
 export const formatChorePeriodRange = (
@@ -149,7 +126,7 @@ export const formatChorePeriodRange = (
   end: Date,
   locale?: Locale
 ): string => {
-  const lastDay = new Date(end.getTime() - MS_PER_DAY);
+  const lastDay = addDays(end, -1);
   const sameMonth = start.getMonth() === lastDay.getMonth();
   if (sameMonth) {
     return `${format(start, 'MMM d', { locale })} – ${format(lastDay, 'd', { locale })}`;

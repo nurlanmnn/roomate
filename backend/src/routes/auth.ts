@@ -1,23 +1,26 @@
 import express, { Request, Response } from 'express';
 import bcrypt from 'bcrypt';
 import crypto from 'crypto';
-import jwt from 'jsonwebtoken';
 import { z } from 'zod';
 import { User, DEFAULT_NOTIFICATION_PREFERENCES } from '../models/User';
 import { EmailVerificationToken } from '../models/EmailVerificationToken';
 import { Household } from '../models/Household';
-import { authMiddleware, JWTPayload } from '../middleware/auth';
+import { authMiddleware, invalidateSessionCache } from '../middleware/auth';
 import { sendVerificationEmail, sendEmailChangeVerificationEmail, sendPasswordResetEmail } from '../config/mail';
-import { config } from '../config/env';
 import mongoose from 'mongoose';
 import { emailSchema, optionalTrimmedString, otpSchema, trimmedString } from '../utils/validation';
+import { createSessionToken, isSessionRevoked, sessionRevocationTime } from '../utils/sessions';
+import { parseImageDataUrl } from '../utils/mediaLinks';
+import { backfillAvatarVersion } from '../utils/avatarBackfill';
+import { runInBackground } from '../utils/background';
+import { safeError } from '../utils/safeError';
 import { loginRateLimiter, otpRateLimiter, signupRateLimiter } from '../middleware/security';
 
 const router = express.Router();
 const OTP_EXPIRY_MINUTES = 10;
 const OTP_MAX_ATTEMPTS = 5;
 
-const generateOtp = (): string => Math.floor(100000 + Math.random() * 900000).toString();
+const generateOtp = (): string => crypto.randomInt(100000, 1000000).toString();
 
 const hashOtp = (otp: string): string => crypto.createHash('sha256').update(otp).digest('hex');
 
@@ -46,16 +49,32 @@ const buildOtpToken = (data: {
 const matchesOtp = (token: { otpHash?: string; otp?: string }, otp: string): boolean =>
   token.otpHash === hashOtp(otp) || token.otp === otp;
 
-const registerFailedOtpAttempt = async (token: InstanceType<typeof EmailVerificationToken>) => {
-  token.attempts += 1;
-  if (token.attempts >= token.maxAttempts) {
-    await EmailVerificationToken.deleteOne({ _id: token._id });
-    return false;
+/**
+ * Counts the attempt in the database before comparing, so guesses sent at the same moment each
+ * use one up. The code is deleted once the attempts run out.
+ */
+const checkOtp = async (
+  token: InstanceType<typeof EmailVerificationToken>,
+  otp: string
+): Promise<'ok' | 'retry' | 'locked'> => {
+  const counted = await EmailVerificationToken.findOneAndUpdate(
+    { _id: token._id, attempts: { $lt: token.maxAttempts } },
+    { $inc: { attempts: 1 } },
+    { new: true }
+  );
+  if (!counted) return 'locked';
+  if (matchesOtp(counted, otp)) {
+    // Used up here, so the same code sent twice at once only works once.
+    return (await EmailVerificationToken.findOneAndDelete({ _id: token._id })) ? 'ok' : 'locked';
   }
-
-  await token.save();
-  return true;
+  if (counted.attempts < counted.maxAttempts) return 'retry';
+  await EmailVerificationToken.deleteOne({ _id: token._id });
+  return 'locked';
 };
+
+// bcrypt ignores everything past 72 bytes, so a longer password would only be partly checked.
+const passwordTooLong = (password: string): boolean => Buffer.byteLength(password) > 72;
+const PASSWORD_TOO_LONG = { error: 'Password is too long. Use 72 characters or fewer.' };
 
 const signupSchema = z.object({
   name: trimmedString(1, 80),
@@ -94,6 +113,7 @@ const confirmEmailChangeSchema = z.object({
 const changePasswordSchema = z.object({
   currentPassword: z.string().min(1),
   newPassword: z.string().min(8),
+  signOutOthers: z.boolean().optional(),
 });
 
 const deleteAccountSchema = z.object({
@@ -114,9 +134,10 @@ const resetPasswordSchema = z.object({
 router.post('/signup', signupRateLimiter, async (req: Request, res: Response) => {
   try {
     const { name, email, password } = signupSchema.parse(req.body);
+    if (passwordTooLong(password)) return res.status(400).json(PASSWORD_TOO_LONG);
 
     // Check if email already exists
-    const existingUser = await User.findOne({ email });
+    const existingUser = await User.findOne({ email }).select('-avatarUrl -pushToken');
     if (existingUser) {
       return res.status(400).json({ error: 'An account with this email already exists' });
     }
@@ -145,7 +166,7 @@ router.post('/signup', signupRateLimiter, async (req: Request, res: Response) =>
     try {
       await sendVerificationEmail(user.email, user.name, otp);
     } catch (emailError) {
-      console.error('Failed to send verification email:', emailError);
+      console.error('Failed to send verification email:', safeError(emailError));
       // Continue anyway - user can request resend
     }
 
@@ -156,14 +177,14 @@ router.post('/signup', signupRateLimiter, async (req: Request, res: Response) =>
         name: user.name,
         email: user.email,
         isEmailVerified: user.isEmailVerified,
-        avatarUrl: user.avatarUrl,
+        avatarVersion: user.avatarVersion,
       },
     });
   } catch (error) {
     if (error instanceof z.ZodError) {
       return res.status(400).json({ error: 'Invalid input', details: error.errors });
     }
-    console.error('Signup error:', error);
+    console.error('Signup error:', safeError(error));
     res.status(500).json({ error: 'Internal server error' });
   }
 });
@@ -174,22 +195,21 @@ router.post('/login', loginRateLimiter, async (req: Request, res: Response) => {
     const { email, password } = loginSchema.parse(req.body);
 
     // Find user
-    const user = await User.findOne({ email });
+    const user = await User.findOne({ email }).select('-avatarUrl -pushToken');
     if (!user) {
-      console.warn('[auth/login] user not found for email:', email);
+      console.warn('[auth/login] invalid credentials');
       return res.status(401).json({ error: 'Invalid email or password' });
     }
 
     // Check password
     const isValidPassword = await bcrypt.compare(password, user.passwordHash);
     if (!isValidPassword) {
-      console.warn('[auth/login] password mismatch for email:', email);
+      console.warn('[auth/login] invalid credentials');
       return res.status(401).json({ error: 'Invalid email or password' });
     }
 
     // Generate JWT
-    const payload: JWTPayload = { userId: user._id.toString() };
-    const token = jwt.sign(payload, config.jwtSecret, { expiresIn: '7d' });
+    const token = createSessionToken(user._id.toString(), user.sessionsValidAfter);
 
     res.json({
       token,
@@ -198,7 +218,7 @@ router.post('/login', loginRateLimiter, async (req: Request, res: Response) => {
         name: user.name,
         email: user.email,
         isEmailVerified: user.isEmailVerified,
-        avatarUrl: user.avatarUrl,
+        avatarVersion: user.avatarVersion,
         notificationPreferences:
           user.notificationPreferences || { ...DEFAULT_NOTIFICATION_PREFERENCES },
       },
@@ -207,7 +227,7 @@ router.post('/login', loginRateLimiter, async (req: Request, res: Response) => {
     if (error instanceof z.ZodError) {
       return res.status(400).json({ error: 'Invalid input', details: error.errors });
     }
-    console.error('Login error:', error);
+    console.error('Login error:', safeError(error));
     res.status(500).json({ error: 'Internal server error' });
   }
 });
@@ -215,19 +235,28 @@ router.post('/login', loginRateLimiter, async (req: Request, res: Response) => {
 // GET /auth/me
 router.get('/me', authMiddleware, async (req: Request, res: Response) => {
   try {
-    const user = await User.findById(req.user?.userId).select('-passwordHash');
-    if (!user) {
-      return res.status(404).json({ error: 'User not found' });
+    const user = await User.findById(req.user!.userId)
+      .select('-avatarUrl -passwordHash -pushToken').lean();
+    // Re-check against the fresh document: the middleware's answer can be a minute
+    // old, and a session that was just revoked must never be able to renew itself.
+    if (!user || isSessionRevoked(req.user!.tokenIssuedAt, user.sessionsValidAfter)) {
+      return res.status(401).json({ error: 'Invalid or expired token', code: 'SESSION_INVALID' });
     }
-    // Defensive default — even if a legacy doc somehow slipped past the
-    // startup backfill we always hand the client a complete prefs object.
-    const userObj = user.toObject();
-    if (!userObj.notificationPreferences) {
-      userObj.notificationPreferences = { ...DEFAULT_NOTIFICATION_PREFERENCES };
+    if (!user.avatarVersion) {
+      // Legacy images become available on a subsequent fetch without loading a blob here.
+      runInBackground(backfillAvatarVersion(req.user!.userId), 'Avatar backfill');
+    }
+    const { sessionsValidAfter, ...profile } = user;
+    const userObj = {
+      ...profile,
+      notificationPreferences: user.notificationPreferences || { ...DEFAULT_NOTIFICATION_PREFERENCES },
+    };
+    if (Math.floor(Date.now() / 1000) - req.user!.tokenIssuedAt > 86400) {
+      res.set('X-Renewed-Token', createSessionToken(req.user!.userId, sessionsValidAfter));
     }
     res.json(userObj);
   } catch (error) {
-    console.error('Get me error:', error);
+    console.error('Get me error:', safeError(error));
     res.status(500).json({ error: 'Internal server error' });
   }
 });
@@ -254,7 +283,7 @@ router.patch(
       }
 
       const updates = notificationPreferencesSchema.parse(req.body);
-      const user = await User.findById(userId);
+      const user = await User.findById(userId).select('-avatarUrl -pushToken');
       if (!user) {
         return res.status(404).json({ error: 'User not found' });
       }
@@ -268,7 +297,7 @@ router.patch(
       if (error instanceof z.ZodError) {
         return res.status(400).json({ error: 'Invalid input', details: error.errors });
       }
-      console.error('Update notification preferences error:', error);
+      console.error('Update notification preferences error:', safeError(error));
       res.status(500).json({ error: 'Internal server error' });
     }
   }
@@ -283,7 +312,7 @@ router.patch('/me', authMiddleware, async (req: Request, res: Response) => {
     }
 
     const data = updateProfileSchema.parse(req.body);
-    const user = await User.findById(userId);
+    const user = await User.findById(userId).select('-avatarUrl -pushToken');
     if (!user) {
       return res.status(404).json({ error: 'User not found' });
     }
@@ -291,10 +320,15 @@ router.patch('/me', authMiddleware, async (req: Request, res: Response) => {
     if (typeof data.name === 'string') {
       user.name = data.name.trim();
     }
-    if (typeof data.avatarUrl === 'string') {
-      user.avatarUrl = data.avatarUrl.trim();
+    if (typeof data.avatarUrl === 'string' && !/^https?:\/\//i.test(data.avatarUrl)) {
+      if (!parseImageDataUrl(data.avatarUrl)) {
+        return res.status(400).json({ error: 'avatarUrl must be a supported base64 image' });
+      }
+      user.avatarUrl = data.avatarUrl;
     } else if (data.avatarUrl === null) {
       user.avatarUrl = undefined;
+      user.markModified('avatarUrl');
+      user.avatarVersion = undefined;
     }
     await user.save();
 
@@ -303,13 +337,13 @@ router.patch('/me', authMiddleware, async (req: Request, res: Response) => {
       name: user.name,
       email: user.email,
       isEmailVerified: user.isEmailVerified,
-      avatarUrl: user.avatarUrl,
+      avatarVersion: user.avatarVersion,
     });
   } catch (error) {
     if (error instanceof z.ZodError) {
       return res.status(400).json({ error: 'Invalid input', details: error.errors });
     }
-    console.error('Update profile error:', error);
+    console.error('Update profile error:', safeError(error));
     res.status(500).json({ error: 'Internal server error' });
   }
 });
@@ -325,7 +359,7 @@ router.post('/request-email-change', authMiddleware, async (req: Request, res: R
     const { newEmail } = requestEmailChangeSchema.parse(req.body);
     const userIdObj = new mongoose.Types.ObjectId(userId);
 
-    const user = await User.findById(userIdObj);
+    const user = await User.findById(userIdObj).select('-avatarUrl -pushToken');
     if (!user) {
       return res.status(404).json({ error: 'User not found' });
     }
@@ -334,7 +368,7 @@ router.post('/request-email-change', authMiddleware, async (req: Request, res: R
       return res.status(400).json({ error: 'This is already your email address' });
     }
 
-    const taken = await User.findOne({
+    const taken = await User.exists({
       email: newEmail,
       _id: { $ne: userIdObj },
     });
@@ -355,7 +389,7 @@ router.post('/request-email-change', authMiddleware, async (req: Request, res: R
     try {
       await sendEmailChangeVerificationEmail(newEmail, user.name, otp);
     } catch (emailError) {
-      console.error('Failed to send email change verification:', emailError);
+      console.error('Failed to send email change verification:', safeError(emailError));
       await EmailVerificationToken.deleteOne({ _id: verificationToken._id });
       return res.status(500).json({ error: 'Failed to send verification email' });
     }
@@ -365,7 +399,7 @@ router.post('/request-email-change', authMiddleware, async (req: Request, res: R
     if (error instanceof z.ZodError) {
       return res.status(400).json({ error: 'Invalid input', details: error.errors });
     }
-    console.error('Request email change error:', error);
+    console.error('Request email change error:', safeError(error));
     res.status(500).json({ error: 'Internal server error' });
   }
 });
@@ -381,7 +415,7 @@ router.post('/confirm-email-change', authMiddleware, async (req: Request, res: R
     const { newEmail, otp } = confirmEmailChangeSchema.parse(req.body);
     const userIdObj = new mongoose.Types.ObjectId(userId);
 
-    const user = await User.findById(userIdObj);
+    const user = await User.findById(userIdObj).select('-avatarUrl -pushToken');
     if (!user) {
       return res.status(404).json({ error: 'User not found' });
     }
@@ -404,14 +438,15 @@ router.post('/confirm-email-change', authMiddleware, async (req: Request, res: R
       return res.status(410).json({ error: 'OTP has expired' });
     }
 
-    if (!matchesOtp(verificationToken, otp)) {
-      const canRetry = await registerFailedOtpAttempt(verificationToken);
+    const attempt = await checkOtp(verificationToken, otp);
+    if (attempt !== 'ok') {
+      const canRetry = attempt === 'retry';
       return res.status(400).json({
         error: canRetry ? 'Invalid OTP' : 'Too many invalid attempts. Request a new code.',
       });
     }
 
-    const taken = await User.findOne({
+    const taken = await User.exists({
       email: newEmail,
       _id: { $ne: userIdObj },
     });
@@ -423,20 +458,18 @@ router.post('/confirm-email-change', authMiddleware, async (req: Request, res: R
     user.isEmailVerified = true;
     await user.save();
 
-    await EmailVerificationToken.deleteOne({ _id: verificationToken._id });
-
     res.json({
       _id: user._id,
       name: user.name,
       email: user.email,
       isEmailVerified: user.isEmailVerified,
-      avatarUrl: user.avatarUrl,
+      avatarVersion: user.avatarVersion,
     });
   } catch (error) {
     if (error instanceof z.ZodError) {
       return res.status(400).json({ error: 'Invalid input', details: error.errors });
     }
-    console.error('Confirm email change error:', error);
+    console.error('Confirm email change error:', safeError(error));
     res.status(500).json({ error: 'Internal server error' });
   }
 });
@@ -450,8 +483,9 @@ router.post('/change-password', authMiddleware, async (req: Request, res: Respon
     }
 
     const data = changePasswordSchema.parse(req.body);
+    if (passwordTooLong(data.newPassword)) return res.status(400).json(PASSWORD_TOO_LONG);
 
-    const user = await User.findById(userId);
+    const user = await User.findById(userId).select('-avatarUrl -pushToken');
     if (!user) {
       return res.status(404).json({ error: 'User not found' });
     }
@@ -462,14 +496,18 @@ router.post('/change-password', authMiddleware, async (req: Request, res: Respon
     }
 
     user.passwordHash = await bcrypt.hash(data.newPassword, 10);
+    if (data.signOutOthers) user.sessionsValidAfter = sessionRevocationTime(user.sessionsValidAfter);
     await user.save();
+    invalidateSessionCache(userId);
 
-    res.json({ success: true });
+    res.json(data.signOutOthers
+      ? { success: true, token: createSessionToken(userId, user.sessionsValidAfter) }
+      : { success: true });
   } catch (error) {
     if (error instanceof z.ZodError) {
       return res.status(400).json({ error: 'Invalid input', details: error.errors });
     }
-    console.error('Change password error:', error);
+    console.error('Change password error:', safeError(error));
     res.status(500).json({ error: 'Internal server error' });
   }
 });
@@ -485,7 +523,7 @@ router.post('/delete-account', authMiddleware, async (req: Request, res: Respons
     const data = deleteAccountSchema.parse(req.body);
     const userIdObj = new mongoose.Types.ObjectId(userId);
 
-    const user = await User.findById(userIdObj);
+    const user = await User.findById(userIdObj).select('-avatarUrl -pushToken');
     if (!user) {
       return res.status(404).json({ error: 'User not found' });
     }
@@ -514,13 +552,14 @@ router.post('/delete-account', authMiddleware, async (req: Request, res: Respons
 
     // Delete user
     await User.deleteOne({ _id: userIdObj });
+    invalidateSessionCache(userId);
 
     res.json({ success: true });
   } catch (error) {
     if (error instanceof z.ZodError) {
       return res.status(400).json({ error: 'Invalid input', details: error.errors });
     }
-    console.error('Delete account error:', error);
+    console.error('Delete account error:', safeError(error));
     res.status(500).json({ error: 'Internal server error' });
   }
 });
@@ -531,7 +570,7 @@ router.post('/verify-email', otpRateLimiter, async (req: Request, res: Response)
     const { email, otp } = verifyOtpSchema.parse(req.body);
     
     // Find user
-    const user = await User.findOne({ email });
+    const user = await User.findOne({ email }).select('-avatarUrl -pushToken');
     if (!user) {
       return res.status(404).json({ error: 'User not found' });
     }
@@ -553,8 +592,9 @@ router.post('/verify-email', otpRateLimiter, async (req: Request, res: Response)
       return res.status(410).json({ error: 'OTP has expired' });
     }
 
-    if (!matchesOtp(verificationToken, otp)) {
-      const canRetry = await registerFailedOtpAttempt(verificationToken);
+    const attempt = await checkOtp(verificationToken, otp);
+    if (attempt !== 'ok') {
+      const canRetry = attempt === 'retry';
       return res.status(400).json({
         error: canRetry ? 'Invalid OTP' : 'Too many invalid attempts. Request a new code.',
       });
@@ -564,15 +604,12 @@ router.post('/verify-email', otpRateLimiter, async (req: Request, res: Response)
     user.isEmailVerified = true;
     await user.save();
 
-    // Delete OTP
-    await EmailVerificationToken.deleteOne({ _id: verificationToken._id });
-
     res.json({ success: true });
   } catch (error) {
     if (error instanceof z.ZodError) {
       return res.status(400).json({ error: 'Invalid input', details: error.errors });
     }
-    console.error('Verify email error:', error);
+    console.error('Verify email error:', safeError(error));
     res.status(500).json({ error: 'Internal server error' });
   }
 });
@@ -582,7 +619,7 @@ router.post('/resend-verification', otpRateLimiter, async (req: Request, res: Re
   try {
     const { email } = resendVerificationSchema.parse(req.body);
 
-    const user = await User.findOne({ email });
+    const user = await User.findOne({ email }).select('-avatarUrl -pushToken');
     if (!user) {
       // Don't reveal if email exists
       return res.json({ message: 'If the email exists and is not verified, a verification email has been sent' });
@@ -611,7 +648,7 @@ router.post('/resend-verification', otpRateLimiter, async (req: Request, res: Re
     try {
       await sendVerificationEmail(user.email, user.name, otp);
     } catch (emailError) {
-      console.error('Failed to send verification email:', emailError);
+      console.error('Failed to send verification email:', safeError(emailError));
       return res.status(500).json({ error: 'Failed to send email' });
     }
 
@@ -620,7 +657,7 @@ router.post('/resend-verification', otpRateLimiter, async (req: Request, res: Re
     if (error instanceof z.ZodError) {
       return res.status(400).json({ error: 'Invalid input', details: error.errors });
     }
-    console.error('Resend verification error:', error);
+    console.error('Resend verification error:', safeError(error));
     res.status(500).json({ error: 'Internal server error' });
   }
 });
@@ -630,7 +667,7 @@ router.post('/forgot-password', otpRateLimiter, async (req: Request, res: Respon
   try {
     const { email } = forgotPasswordSchema.parse(req.body);
 
-    const user = await User.findOne({ email });
+    const user = await User.findOne({ email }).select('-avatarUrl -pushToken');
     if (!user) {
       return res.json({
         message: 'If an account exists for this email, a reset code has been sent',
@@ -650,7 +687,7 @@ router.post('/forgot-password', otpRateLimiter, async (req: Request, res: Respon
     try {
       await sendPasswordResetEmail(user.email, user.name, otp);
     } catch (emailError) {
-      console.error('Failed to send password reset email:', emailError);
+      console.error('Failed to send password reset email:', safeError(emailError));
       await EmailVerificationToken.deleteOne({ _id: verificationToken._id });
       return res.status(500).json({ error: 'Failed to send reset email' });
     }
@@ -662,7 +699,7 @@ router.post('/forgot-password', otpRateLimiter, async (req: Request, res: Respon
     if (error instanceof z.ZodError) {
       return res.status(400).json({ error: 'Invalid input', details: error.errors });
     }
-    console.error('Forgot password error:', error);
+    console.error('Forgot password error:', safeError(error));
     res.status(500).json({ error: 'Internal server error' });
   }
 });
@@ -671,8 +708,9 @@ router.post('/forgot-password', otpRateLimiter, async (req: Request, res: Respon
 router.post('/reset-password', otpRateLimiter, async (req: Request, res: Response) => {
   try {
     const { email, otp, newPassword } = resetPasswordSchema.parse(req.body);
+    if (passwordTooLong(newPassword)) return res.status(400).json(PASSWORD_TOO_LONG);
 
-    const user = await User.findOne({ email });
+    const user = await User.findOne({ email }).select('-avatarUrl -pushToken');
     if (!user) {
       return res.status(400).json({ error: 'Invalid or expired reset code' });
     }
@@ -691,24 +729,25 @@ router.post('/reset-password', otpRateLimiter, async (req: Request, res: Respons
       return res.status(410).json({ error: 'Reset code has expired' });
     }
 
-    if (!matchesOtp(verificationToken, otp)) {
-      const canRetry = await registerFailedOtpAttempt(verificationToken);
+    const attempt = await checkOtp(verificationToken, otp);
+    if (attempt !== 'ok') {
+      const canRetry = attempt === 'retry';
       return res.status(400).json({
         error: canRetry ? 'Invalid or expired reset code' : 'Too many invalid attempts. Request a new reset code.',
       });
     }
 
     user.passwordHash = await bcrypt.hash(newPassword, 10);
+    user.sessionsValidAfter = sessionRevocationTime(user.sessionsValidAfter);
     await user.save();
-
-    await EmailVerificationToken.deleteOne({ _id: verificationToken._id });
+    invalidateSessionCache(user._id.toString());
 
     res.json({ success: true });
   } catch (error) {
     if (error instanceof z.ZodError) {
       return res.status(400).json({ error: 'Invalid input', details: error.errors });
     }
-    console.error('Reset password error:', error);
+    console.error('Reset password error:', safeError(error));
     res.status(500).json({ error: 'Internal server error' });
   }
 });
@@ -729,6 +768,8 @@ router.post('/push-token', authMiddleware, async (req: Request, res: Response) =
 
     const { pushToken } = pushTokenSchema.parse(req.body);
 
+    // A phone belongs to whoever signed in last; otherwise it keeps getting the previous person's alerts.
+    await User.updateMany({ pushToken, _id: { $ne: userId } }, { $unset: { pushToken: 1 } });
     await User.findByIdAndUpdate(userId, { pushToken });
 
     res.json({ success: true });
@@ -736,7 +777,7 @@ router.post('/push-token', authMiddleware, async (req: Request, res: Response) =
     if (error instanceof z.ZodError) {
       return res.status(400).json({ error: 'Invalid input', details: error.errors });
     }
-    console.error('Push token error:', error);
+    console.error('Push token error:', safeError(error));
     res.status(500).json({ error: 'Internal server error' });
   }
 });
@@ -753,7 +794,7 @@ router.delete('/push-token', authMiddleware, async (req: Request, res: Response)
 
     res.json({ success: true });
   } catch (error) {
-    console.error('Remove push token error:', error);
+    console.error('Remove push token error:', safeError(error));
     res.status(500).json({ error: 'Internal server error' });
   }
 });

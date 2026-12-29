@@ -1,0 +1,21 @@
+/** Keep digits and one decimal point with at most two places. Accepts the comma key used by many locales. */
+export const cleanAmountInput = (text: string): string => {
+  const [whole, ...rest] = text.replace(/,/g, '.').replace(/[^0-9.]/g, '').split('.');
+  return rest.length ? `${whole}.${rest.join('').slice(0, 2)}` : whole;
+};
+
+/** Whole cents of a typed amount; 0 when it isn't a number. */
+export const parseCents = (text: string | undefined): number => {
+  const value = parseFloat((text ?? '').replace(',', '.'));
+  return Number.isFinite(value) ? Math.round((value + Number.EPSILON) * 100) : 0;
+};
+
+export const parseAmount = (text: string | undefined): number => parseCents(text) / 100;
+
+/** Parts that always add up to the total; leftover cents go one each to the first people. */
+export const splitEvenly = (cents: number, userIds: string[]): { userId: string; amount: number }[] => {
+  if (userIds.length === 0) return [];
+  const base = Math.floor(cents / userIds.length);
+  const leftover = cents - base * userIds.length;
+  return userIds.map((userId, i) => ({ userId, amount: (base + (i < leftover ? 1 : 0)) / 100 }));
+};

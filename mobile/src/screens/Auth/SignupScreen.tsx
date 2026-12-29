@@ -1,3 +1,4 @@
+import { authErrorMessage } from '../../utils/authErrorMessage';
 import React, { useState } from 'react';
 import { View, StyleSheet, Alert, TouchableOpacity } from 'react-native';
 import { AuthScreenLayout } from './AuthScreenLayout';
@@ -42,7 +43,7 @@ export const SignupScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
       await signup(nameTrim, emailTrim, password);
       navigation.navigate('VerifyEmail', { email: emailTrim });
     } catch (error: any) {
-      Alert.alert(t('common.error'), error.response?.data?.error || t('alerts.somethingWentWrong'));
+      Alert.alert(t('common.error'), authErrorMessage(error, t));
     } finally {
       setLoading(false);
     }
@@ -58,8 +59,8 @@ export const SignupScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
         onChangeText={setEmail}
         placeholder={t('auth.email')}
         keyboardType="email-address"
-        textContentType="emailAddress"
-        autoComplete="email"
+        textContentType="username"
+        autoComplete="username"
         autoCorrect={false}
         returnKeyType="next"
       />
