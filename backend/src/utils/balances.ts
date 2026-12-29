@@ -1,5 +1,6 @@
 import { IExpense } from '../models/Expense';
 import { ISettlement } from '../models/Settlement';
+import { roundMoney } from './money';
 
 export interface PairwiseBalance {
   fromUserId: string;
@@ -65,7 +66,7 @@ export function computeBalances(
       
       const debtAtoB = debts[userIdA][userIdB] || 0;
       const debtBtoA = debts[userIdB][userIdA] || 0;
-      const net = debtAtoB - debtBtoA;
+      const net = roundMoney(debtAtoB - debtBtoA);
       
       if (Math.abs(net) > 0.01) { // Only include if significant (> 1 cent)
         if (net > 0) {

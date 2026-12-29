@@ -1,6 +1,6 @@
 import express, { Request, Response } from 'express';
 import { z } from 'zod';
-import { Expense, IExpenseShare } from '../models/Expense';
+import { Expense } from '../models/Expense';
 import { Settlement } from '../models/Settlement';
 import { User } from '../models/User';
 import { authMiddleware } from '../middleware/auth';
@@ -13,6 +13,7 @@ import { runInBackground } from '../utils/background';
 import mongoose from 'mongoose';
 import { isoDateSchema, objectIdSchema, optionalTrimmedString, trimmedString } from '../utils/validation';
 import { USER_SUMMARY_SELECT } from '../utils/mediaLinks';
+import { resolveShares, roundMoney } from '../utils/money';
 
 const router = express.Router();
 
@@ -22,24 +23,26 @@ const expenseShareSchema = z.object({
 });
 
 const createExpenseSchema = z.object({
+  /** Client-generated id, reused on retries so a lost response can't add an expense twice. */
+  clientId: objectIdSchema.optional(),
   householdId: objectIdSchema,
   description: trimmedString(1, 200),
-  totalAmount: z.number().min(0.01),
+  totalAmount: z.number().min(0.01).max(1e10),
   paidBy: objectIdSchema,
-  participants: z.array(objectIdSchema).min(1),
+  participants: z.array(objectIdSchema).min(1).max(100),
   splitMethod: z.enum(['even', 'manual']),
-  shares: z.array(expenseShareSchema),
+  shares: z.array(expenseShareSchema).max(100),
   date: isoDateSchema,
   category: optionalTrimmedString(80),
 });
 
 const updateExpenseSchema = z.object({
   description: trimmedString(1, 200),
-  totalAmount: z.number().min(0.01),
+  totalAmount: z.number().min(0.01).max(1e10),
   paidBy: objectIdSchema,
-  participants: z.array(objectIdSchema).min(1),
+  participants: z.array(objectIdSchema).min(1).max(100),
   splitMethod: z.enum(['even', 'manual']),
-  shares: z.array(expenseShareSchema),
+  shares: z.array(expenseShareSchema).max(100),
   date: isoDateSchema,
   category: optionalTrimmedString(80),
 });
@@ -230,42 +233,43 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
       return res.status(400).json({ error: 'Payer must be a member of the household' });
     }
 
-    // Validate shares
-    if (data.shares.length !== data.participants.length) {
-      return res.status(400).json({ error: 'Number of shares must match number of participants' });
+    const resolved = resolveShares(data);
+    if (!resolved.ok) {
+      return res.status(400).json({ error: resolved.error });
     }
 
-    // Validate all share userIds are in participants
-    const shareUserIds = data.shares.map(s => s.userId);
-    for (const shareUserId of shareUserIds) {
-      if (!participantIds.includes(shareUserId)) {
-        return res.status(400).json({ error: 'All share userIds must be in participants' });
-      }
-    }
-
-    // Validate sum of shares equals totalAmount
-    const sumShares = data.shares.reduce((sum, share) => sum + share.amount, 0);
-    if (Math.abs(sumShares - data.totalAmount) > 0.02) {
-      return res.status(400).json({ error: 'Share amounts must add up to totalAmount' });
-    }
-
-    // Create expense
-    const expense = new Expense({
+    let expense = new Expense({
+      ...(data.clientId ? { _id: data.clientId } : {}),
       householdId: data.householdId,
       createdBy: userIdObjectId,
       description: data.description,
-      totalAmount: data.totalAmount,
+      totalAmount: roundMoney(data.totalAmount),
       paidBy: data.paidBy,
       participants: data.participants,
       splitMethod: data.splitMethod,
-      shares: data.shares.map(share => ({
-        userId: share.userId,
-        amount: share.amount,
-      })),
+      shares: resolved.shares,
       date: new Date(data.date),
       category: data.category,
     });
-    await expense.save();
+    let alreadySaved = false;
+    try {
+      await expense.save();
+    } catch (error) {
+      if (!data.clientId || (error as { code?: number }).code !== 11000) throw error;
+      // A retry of a request that already went through: return the original record.
+      const existing = await Expense.findOne({
+        _id: data.clientId,
+        householdId: data.householdId,
+        createdBy: userIdObjectId,
+        totalAmount: roundMoney(data.totalAmount),
+        paidBy: data.paidBy,
+      });
+      if (!existing) {
+        return res.status(409).json({ error: 'This expense was already saved with different details' });
+      }
+      expense = existing;
+      alreadySaved = true;
+    }
 
     const [, creator] = await Promise.all([
       expense.populate([
@@ -277,7 +281,7 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
     ]);
 
     // Send notification to household members
-    if (creator) {
+    if (creator && !alreadySaved) {
       runInBackground(
       notificationService.notifyExpenseAdded(
         household.members.map(m => m.toString()),
@@ -292,7 +296,7 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
     );
     }
 
-    res.status(201).json(expense);
+    res.status(alreadySaved ? 200 : 201).json(expense);
   } catch (error) {
     if (error instanceof z.ZodError) {
       return res.status(400).json({ error: 'Invalid input', details: error.errors });
@@ -392,28 +396,17 @@ router.put('/:id', authMiddleware, async (req: Request, res: Response) => {
       return res.status(400).json({ error: 'Payer must be a member of the household' });
     }
 
-    if (data.shares.length !== data.participants.length) {
-      return res.status(400).json({ error: 'Number of shares must match number of participants' });
-    }
-
-    const shareUserIds = data.shares.map(s => s.userId);
-    for (const shareUserId of shareUserIds) {
-      if (!participantIds.includes(shareUserId)) {
-        return res.status(400).json({ error: 'All share userIds must be in participants' });
-      }
-    }
-
-    const sumShares = data.shares.reduce((sum, share) => sum + share.amount, 0);
-    if (Math.abs(sumShares - data.totalAmount) > 0.02) {
-      return res.status(400).json({ error: 'Share amounts must add up to totalAmount' });
+    const resolved = resolveShares(data);
+    if (!resolved.ok) {
+      return res.status(400).json({ error: resolved.error });
     }
 
     expense.description = data.description;
-    expense.totalAmount = data.totalAmount;
+    expense.totalAmount = roundMoney(data.totalAmount);
     expense.paidBy = data.paidBy as any;
     expense.participants = data.participants as any;
     expense.splitMethod = data.splitMethod;
-    expense.shares = data.shares.map(s => ({ userId: s.userId as any, amount: s.amount }));
+    expense.shares = resolved.shares as any;
     expense.date = new Date(data.date);
     expense.category = data.category;
 

@@ -38,6 +38,8 @@ import { BottomSheetModal } from '../../components/ui/BottomSheetModal';
 import { useLanguage } from '../../context/LanguageContext';
 import { invalidateCache, updateCached } from '../../utils/queryCache';
 import { toBcp47Locale } from '../../utils/dateLocales';
+import { cleanAmountInput, parseAmount, parseCents, splitEvenly } from '../../utils/money';
+import { newClientId } from '../../utils/clientId';
 
 /** Mirrors the snapshot shape cached by ExpensesScreen — keep in sync. */
 type ExpensesSnapshot = {
@@ -85,6 +87,9 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: any }> = ({
   const [splitMethod, setSplitMethod] = useState<'even' | 'manual'>('even');
   const [manualShares, setManualShares] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
+  // Blocks a second tap before the button re-renders; the id makes a retry safe.
+  const submittingRef = useRef(false);
+  const clientIdRef = useRef(newClientId());
   const [templates, setTemplates] = useState<ExpenseTemplate[]>([]);
   const [showTemplatesModal, setShowTemplatesModal] = useState(false);
   const [showSaveTemplateModal, setShowSaveTemplateModal] = useState(false);
@@ -598,7 +603,7 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: any }> = ({
       const defaultShares = splitMethod === 'manual' 
         ? selectedParticipants.map(userId => ({
             userId,
-            amount: parseFloat(manualShares[userId] || '0'),
+            amount: parseAmount(manualShares[userId]),
           }))
         : undefined;
 
@@ -710,55 +715,43 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: any }> = ({
     setSelectedParticipants(allMemberIds);
   };
 
-  const calculateEvenShares = (): ExpenseShare[] => {
-    if (!totalAmount || selectedParticipants.length === 0) return [];
-    const amount = parseFloat(totalAmount);
-    const shareAmount = amount / selectedParticipants.length;
-    return selectedParticipants.map(userId => ({
-      userId,
-      amount: Math.round(shareAmount * 100) / 100, // Round to 2 decimals
-    }));
-  };
+  const totalCents = parseCents(totalAmount);
 
-  const getRemainingAmount = (): number => {
-    if (!totalAmount) return 0;
-    const total = parseFloat(totalAmount);
-    const sumShares = Object.values(manualShares).reduce((sum, val) => {
-      return sum + (parseFloat(val) || 0);
-    }, 0);
-    return total - sumShares;
-  };
+  /** Whole cents still to assign; only counts the people currently selected. */
+  const getRemainingCents = (): number =>
+    totalCents - selectedParticipants.reduce((sum, id) => sum + parseCents(manualShares[id]), 0);
 
   const handleSubmit = async () => {
-    if (!selectedHousehold || !user) return;
+    if (!selectedHousehold || !user || submittingRef.current) return;
 
-    if (!description.trim() || !totalAmount || selectedParticipants.length === 0) {
+    if (!description.trim() || totalCents <= 0 || !paidBy || selectedParticipants.length === 0) {
       Alert.alert(t('common.error'), t('alerts.fillRequiredFields'));
       return;
     }
 
     let shares: ExpenseShare[] = [];
     if (splitMethod === 'even') {
-      shares = calculateEvenShares();
+      shares = splitEvenly(totalCents, selectedParticipants);
     } else {
       shares = selectedParticipants.map(userId => ({
         userId,
-        amount: parseFloat(manualShares[userId] || '0'),
+        amount: parseAmount(manualShares[userId]),
       }));
 
-      const remaining = getRemainingAmount();
-      if (Math.abs(remaining) > 0.01) {
-        Alert.alert(t('common.error'), t('alerts.sharesMustMatch', { amount: formatCurrency(remaining, currency) }));
+      const remainingCents = getRemainingCents();
+      if (remainingCents !== 0) {
+        Alert.alert(t('common.error'), t('alerts.sharesMustMatch', { amount: formatCurrency(remainingCents / 100, currency) }));
         return;
       }
     }
 
+    submittingRef.current = true;
     setLoading(true);
     try {
       const saved = isEditing && editingExpense
         ? await expensesApi.updateExpense(editingExpense._id, {
             description,
-            totalAmount: parseFloat(totalAmount),
+            totalAmount: totalCents / 100,
             paidBy,
             participants: selectedParticipants,
             splitMethod,
@@ -767,9 +760,10 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: any }> = ({
             category: category ? getCategoryById(category)?.name : undefined,
           })
         : await expensesApi.createExpense({
+            clientId: clientIdRef.current,
             householdId: selectedHousehold._id,
             description,
-            totalAmount: parseFloat(totalAmount),
+            totalAmount: totalCents / 100,
             paidBy,
             participants: selectedParticipants,
             splitMethod,
@@ -815,6 +809,7 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: any }> = ({
     } catch (error: any) {
       Alert.alert(t('common.error'), error.response?.data?.error || t('alerts.somethingWentWrong'));
     } finally {
+      submittingRef.current = false;
       setLoading(false);
     }
   };
@@ -829,8 +824,8 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: any }> = ({
     );
   }
 
-  const remaining = getRemainingAmount();
-  const canSubmit = splitMethod === 'even' || Math.abs(remaining) < 0.01;
+  const remaining = getRemainingCents() / 100;
+  const canSubmit = splitMethod === 'even' || remaining === 0;
   const paidByMember = selectedHousehold.members.find((member) => member._id === paidBy);
   const selectedCategory = category ? getCategoryById(category) : undefined;
   const participantCount = selectedParticipants.length;
@@ -893,7 +888,7 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: any }> = ({
             <>
               <SectionHeading title={`${t('expenses.shares')} (${t('expenses.evenSplit')})`} />
               <Group>
-                {calculateEvenShares().map((share, index) => {
+                {splitEvenly(totalCents, selectedParticipants).map((share, index) => {
                   const member = selectedHousehold.members.find((m) => m._id === share.userId);
                   return <GroupRow key={index} title={member?.name || ''} titleLines={0}
                     leading={<Avatar name={member?.name} uri={member?.avatarUrl} size={32} />}
@@ -1038,7 +1033,7 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: any }> = ({
                           <AppText style={styles.manualShareName} numberOfLines={2}>{member?.name}</AppText>
                           <TextInput accessibilityLabel={`${member?.name}: ${t('expenses.amount')} (${currency})`}
                             value={manualShares[userId] || ''}
-                            onChangeText={(text) => setManualShares({ ...manualShares, [userId]: text })}
+                            onChangeText={(text) => setManualShares({ ...manualShares, [userId]: cleanAmountInput(text) })}
                             placeholder="0.00" placeholderTextColor={colors.textTertiary}
                             selectionColor={colors.primary}
                             keyboardType="decimal-pad" style={styles.manualAmountInput} />

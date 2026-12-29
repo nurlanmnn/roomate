@@ -21,6 +21,8 @@ export interface Expense {
 }
 
 export interface CreateExpenseData {
+  /** Reuse the same id when retrying, so the server saves the expense only once. */
+  clientId?: string;
   householdId: string;
   description: string;
   totalAmount: number;
@@ -32,7 +34,7 @@ export interface CreateExpenseData {
   category?: string;
 }
 
-export type UpdateExpenseData = Omit<CreateExpenseData, 'householdId'>;
+export type UpdateExpenseData = Omit<CreateExpenseData, 'householdId' | 'clientId'>;
 
 export interface PairwiseBalance {
   fromUserId: string;

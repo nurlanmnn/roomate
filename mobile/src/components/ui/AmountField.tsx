@@ -1,6 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { AppText } from '../AppText';
+import { cleanAmountInput } from '../../utils/money';
 import { useThemeColors, fonts, fontSizes, spacing, DISPLAY_MAX_FONT_SCALE } from '../../theme';
 
 type AmountFieldProps = {
@@ -63,7 +64,7 @@ export const AmountField: React.FC<AmountFieldProps> = ({
         <TextInput
           ref={inputRef}
           value={value}
-          onChangeText={(text) => onChangeText(text.replace(',', '.').replace(/[^0-9.]/g, ''))}
+          onChangeText={(text) => onChangeText(cleanAmountInput(text))}
           placeholder="0"
           placeholderTextColor={colors.textTertiary}
           selectionColor={colors.primary}

@@ -1,11 +1,10 @@
 import express, { Request, Response } from 'express';
 import { z } from 'zod';
-import mongoose from 'mongoose';
 import { Settlement } from '../models/Settlement';
-import { Expense } from '../models/Expense';
 import { authMiddleware } from '../middleware/auth';
 import { checkHouseholdMember } from '../utils/householdAccess';
 import { isoDateSchema, objectIdSchema, optionalTrimmedString } from '../utils/validation';
+import { roundMoney } from '../utils/money';
 import { USER_SUMMARY_SELECT } from '../utils/mediaLinks';
 import { config } from '../config/env';
 import { mediaOrigin } from '../middleware/mediaJson';
@@ -19,16 +18,11 @@ const createSettlementSchema = z.object({
   householdId: objectIdSchema,
   fromUserId: objectIdSchema,
   toUserId: objectIdSchema,
-  amount: z.number().min(0.01),
+  amount: z.number().min(0.01).max(1e10),
   method: optionalTrimmedString(120),
   note: optionalTrimmedString(2000),
   date: isoDateSchema,
   proofImageUrl: z.string().trim().max(1000000).optional(), // Accept data URLs (base64 images can be large)
-});
-
-const netBalanceSchema = z.object({
-  householdId: objectIdSchema,
-  otherUserId: objectIdSchema,
 });
 
 const householdParamsSchema = z.object({
@@ -119,6 +113,7 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
     }
 
     const data = createSettlementSchema.parse(req.body);
+    data.amount = roundMoney(data.amount);
 
     // Verify household exists and user is member
     const access = await checkHouseholdMember(data.householdId, userId);
@@ -137,6 +132,11 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
     }
     if (data.fromUserId === data.toUserId) {
       return res.status(400).json({ error: 'fromUserId and toUserId must be different' });
+    }
+
+    // Payments are recorded by the people involved, never on someone else's behalf.
+    if (userId !== data.fromUserId && userId !== data.toUserId) {
+      return res.status(403).json({ error: 'You can only record payments you made or received' });
     }
 
     // Create settlement
@@ -192,127 +192,4 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
   }
 });
 
-// POST /settlements/net-balance
-router.post('/net-balance', authMiddleware, async (req: Request, res: Response) => {
-  try {
-    const userId = req.user?.userId;
-    if (!userId) {
-      return res.status(401).json({ error: 'Unauthorized' });
-    }
-
-    const data = netBalanceSchema.parse(req.body);
-
-    // Verify household exists and user is member
-    const access = await checkHouseholdMember(data.householdId, userId);
-    if (!access.ok) {
-      return res.status(access.status).json({ error: access.error });
-    }
-    const household = access.household;
-
-    const otherUserIdObjectId = new mongoose.Types.ObjectId(data.otherUserId);
-    if (!household.members.some(m => m.equals(otherUserIdObjectId))) {
-      return res.status(400).json({ error: 'otherUserId must be a member of the household' });
-    }
-
-    if (userId === data.otherUserId) {
-      return res.status(400).json({ error: 'Cannot net balance with yourself' });
-    }
-
-    // Get all expenses and settlements (only the fields needed to net debts —
-    // crucially skipping the base64 proofImageUrl on settlements).
-    const [expenses, existingSettlements] = await Promise.all([
-      Expense.find({ householdId: data.householdId }).select('paidBy shares').lean(),
-      Settlement.find({ householdId: data.householdId }).select('fromUserId toUserId amount').lean(),
-    ]);
-
-    // Calculate raw debts (before settlements) between the two users
-    let debtUserToOther = 0;
-    let debtOtherToUser = 0;
-
-    expenses.forEach(expense => {
-      const paidById = expense.paidBy.toString();
-      
-      expense.shares.forEach(share => {
-        const shareUserId = share.userId.toString();
-        if (shareUserId === userId && paidById === data.otherUserId) {
-          debtUserToOther += share.amount;
-        } else if (shareUserId === data.otherUserId && paidById === userId) {
-          debtOtherToUser += share.amount;
-        }
-      });
-    });
-
-    // Subtract existing settlements
-    existingSettlements.forEach(settlement => {
-      const fromId = settlement.fromUserId.toString();
-      const toId = settlement.toUserId.toString();
-      
-      if (fromId === userId && toId === data.otherUserId) {
-        debtUserToOther -= settlement.amount;
-      } else if (fromId === data.otherUserId && toId === userId) {
-        debtOtherToUser -= settlement.amount;
-      }
-    });
-
-    // Calculate net balance
-    const netBalance = debtUserToOther - debtOtherToUser;
-
-    // If there are mutual debts (both > 0), create settlement to net them
-    if (debtUserToOther > 0.01 && debtOtherToUser > 0.01) {
-      const smallerDebt = Math.min(debtUserToOther, debtOtherToUser);
-      
-      // Create settlement for the smaller amount from the person who owes more
-      // to the person who owes less. This nets out the smaller debt.
-      // Example: A owes B $20, B owes A $15 -> Create settlement $15 from A to B
-      // Result: A owes B $5, B owes A $0
-      let fromUserId: string;
-      let toUserId: string;
-      
-      if (debtUserToOther >= debtOtherToUser) {
-        // User owes more, so user pays the smaller amount to other
-        fromUserId = userId;
-        toUserId = data.otherUserId;
-      } else {
-        // Other owes more, so other pays the smaller amount to user
-        fromUserId = data.otherUserId;
-        toUserId = userId;
-      }
-
-      const settlement = new Settlement({
-        householdId: data.householdId,
-        fromUserId,
-        toUserId,
-        amount: smallerDebt,
-        method: 'Net Balance',
-        note: `Automated net balance settlement`,
-        date: new Date(),
-      });
-      await settlement.save();
-
-      await settlement.populate([
-        { path: 'fromUserId', select: 'name email' },
-        { path: 'toUserId', select: 'name email' },
-      ]);
-
-      // Calculate the new net balance after settlement
-      // After settlement: the smaller debt is cancelled, leaving only the difference
-      const newNetBalance = Math.abs(debtUserToOther - debtOtherToUser);
-      
-      res.status(201).json({
-        settlement,
-        newNetBalance: newNetBalance,
-      });
-    } else {
-      return res.status(400).json({ error: 'No mutual debts to net. One person already owes the other.' });
-    }
-  } catch (error) {
-    if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors });
-    }
-    console.error('Net balance error:', error);
-    res.status(500).json({ error: 'Internal server error' });
-  }
-});
-
 export default router;
-

@@ -13,10 +13,7 @@ export interface Settlement {
   createdAt: string;
 }
 
-/** 24-hex id (Mongo ObjectId shape) for `clientId`. */
-export const newSettlementId = () =>
-  Math.floor(Date.now() / 1000).toString(16).padStart(8, '0') +
-  Array.from({ length: 16 }, () => Math.floor(Math.random() * 16).toString(16)).join('');
+export { newClientId as newSettlementId } from '../utils/clientId';
 
 export interface CreateSettlementData {
   /** Reuse the same id when retrying, so the server records the payment only once. */
@@ -29,16 +26,6 @@ export interface CreateSettlementData {
   note?: string;
   date: string;
   proofImageUrl?: string;
-}
-
-export interface NetBalanceData {
-  householdId: string;
-  otherUserId: string;
-}
-
-export interface NetBalanceResponse {
-  settlement: Settlement;
-  newNetBalance: number;
 }
 
 export interface PaginatedSettlements {
@@ -70,11 +57,6 @@ export const settlementsApi = {
 
   createSettlement: async (data: CreateSettlementData): Promise<Settlement> => {
     const response = await apiClient.instance.post('/settlements', data);
-    return response.data;
-  },
-
-  netBalance: async (data: NetBalanceData): Promise<NetBalanceResponse> => {
-    const response = await apiClient.instance.post('/settlements/net-balance', data);
     return response.data;
   },
 };

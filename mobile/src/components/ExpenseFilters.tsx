@@ -16,6 +16,7 @@ import { EXPENSE_CATEGORIES, getExpenseCategoryLabel } from '../constants/expens
 import { useLanguage } from '../context/LanguageContext';
 import { fontSizes, fontWeights, radii, spacing, useTheme, useThemeColors } from '../theme';
 import { toBcp47Locale } from '../utils/dateLocales';
+import { cleanAmountInput } from '../utils/money';
 import { AppText } from './AppText';
 import { BottomSheetModal } from './ui/BottomSheetModal';
 import { FormTextInput } from './FormTextInput';
@@ -666,7 +667,7 @@ export const ExpenseFilters: React.FC<ExpenseFiltersProps> = ({
                           <View style={styles.amountInput}>
                             <FormTextInput
                               value={filters.amountMin || ''}
-                              onChangeText={(text) => updateFilter('amountMin', text)}
+                              onChangeText={(text) => updateFilter('amountMin', cleanAmountInput(text))}
                               placeholder={t('expenses.min')}
                               keyboardType="decimal-pad"
                               containerStyle={{ marginBottom: 0 }}
@@ -675,7 +676,7 @@ export const ExpenseFilters: React.FC<ExpenseFiltersProps> = ({
                           <View style={styles.amountInput}>
                             <FormTextInput
                               value={filters.amountMax || ''}
-                              onChangeText={(text) => updateFilter('amountMax', text)}
+                              onChangeText={(text) => updateFilter('amountMax', cleanAmountInput(text))}
                               placeholder={t('expenses.max')}
                               keyboardType="decimal-pad"
                               containerStyle={{ marginBottom: 0 }}

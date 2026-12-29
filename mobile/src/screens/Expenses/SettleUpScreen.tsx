@@ -30,6 +30,7 @@ import { Group, GroupRow, SectionHeading } from '../../components/ui/Group';
 import { Amount } from '../../components/ui/Amount';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { formatCurrency } from '../../utils/formatCurrency';
+import { parseAmount } from '../../utils/money';
 import { useHouseholdCurrency } from '../../utils/useHouseholdCurrency';
 import { dedupedFetch, getCached, invalidateCache } from '../../utils/queryCache';
 import {
@@ -296,59 +297,10 @@ export const SettleUpScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
     loadBalances();
   };
 
-  const handleNetBalance = async (balance: PairwiseBalance) => {
-    if (!selectedHousehold || !user) return;
-
-    // Find the reverse balance
-    const reverseBalance = balances.find(
-      b => b.fromUserId === balance.toUserId && b.toUserId === user._id
-    );
-
-    if (!reverseBalance) {
-      Alert.alert(t('common.error'), t('alerts.noMutualDebt'));
-      return;
-    }
-
-    const otherUserName = getUserName(balance.toUserId);
-    const userOwes = balance.amount;
-    const otherOwes = reverseBalance.amount;
-    const netAmount = Math.abs(userOwes - otherOwes);
-    const debtor = userOwes >= otherOwes ? t('home.youOwe').split(' ')[0] : otherUserName;
-    const creditor = userOwes >= otherOwes ? otherUserName : t('home.youOwe').split(' ')[0];
-
-    Alert.alert(
-      t('settleUp.netBalance'),
-      `${t('home.youOwe')} ${otherUserName} ${formatCurrency(userOwes, currency)} ${t('common.and')} ${otherUserName} ${t('settleUp.owesYou').toLowerCase()} ${formatCurrency(otherOwes, currency)}.\n\n${debtor} ${t('settleUp.willOwe')} ${formatCurrency(netAmount, currency)} ${t('common.to')} ${creditor}.\n\n${t('common.continue')}?`,
-      [
-        { text: t('common.cancel'), style: 'cancel' },
-        {
-          text: t('settleUp.netBalance'),
-          onPress: async () => {
-            if (!beginSubmit()) return;
-            try {
-              await settlementsApi.netBalance({
-                householdId: selectedHousehold._id,
-                otherUserId: balance.toUserId,
-              });
-              Alert.alert(t('common.success'), t('alerts.balanceNetted'));
-              refreshBalances();
-            } catch (error: any) {
-              // It may have gone through even though the response was lost, so show the real balances.
-              refreshBalances();
-              Alert.alert(t('common.error'), error.response?.data?.error || t('alerts.somethingWentWrong'));
-            } finally {
-              endSubmit();
-            }
-          },
-        },
-      ]
-    );
-  };
-
   const handleSubmitSettlement = async () => {
     if (!selectedHousehold || !user || !selectedBalance) return;
 
-    if (!amount || !method) {
+    if (parseAmount(amount) <= 0 || !method.trim()) {
       Alert.alert(t('common.error'), t('alerts.fillRequiredFields'));
       return;
     }
@@ -360,7 +312,7 @@ export const SettleUpScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
         householdId: selectedHousehold._id,
         fromUserId: selectedBalance.fromUserId,
         toUserId: selectedBalance.toUserId,
-        amount: parseFloat(amount),
+        amount: parseAmount(amount),
         method,
         note: note || undefined,
         date: new Date().toISOString(),
@@ -435,14 +387,6 @@ export const SettleUpScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
   const userOwedToBalances = balances.filter(b => b.toUserId === user._id);
   
   // Find mutual debts (where user owes someone AND that person owes user)
-  const mutualDebts = balances.filter(b => {
-    if (b.fromUserId === user._id) {
-      // User owes this person - check if this person also owes user
-      return balances.some(other => other.fromUserId === b.toUserId && other.toUserId === user._id);
-    }
-    return false;
-  });
-
   const fullySettled =
     userOwedBalances.length === 0 &&
     userOwedToBalances.length === 0 &&
@@ -460,8 +404,8 @@ export const SettleUpScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
   const handleSubmitForgive = async () => {
     if (!selectedHousehold || !user || !selectedForgiveBalance) return;
 
-    const amountToForgive = parseFloat(forgiveAmount);
-    if (isNaN(amountToForgive) || amountToForgive <= 0) {
+    const amountToForgive = parseAmount(forgiveAmount);
+    if (amountToForgive <= 0) {
       Alert.alert(t('common.error'), t('alerts.invalidAmount'));
       return;
     }
@@ -524,21 +468,16 @@ export const SettleUpScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
               <Group>
                 {userOwedBalances.map((balance) => {
                   const toUserName = getUserName(balance.toUserId);
-                  const hasMutualDebt = mutualDebts.some(b => b.toUserId === balance.toUserId);
                   return (
                     <View key={`${balance.fromUserId}-${balance.toUserId}`} style={styles.balanceItem}>
                       <GroupRow title={toUserName} titleLines={0}
-                        subtitle={hasMutualDebt ? `${toUserName} ${t('settleUp.alsoOwesYou')}` : t('settleUp.youOwe')}
+                        subtitle={t('settleUp.youOwe')}
                         leading={<Avatar name={toUserName} uri={getUserAvatar(balance.toUserId)} size={40} />}
                         trailing={<Amount value={balance.amount} currency={currency} direction="owe" size={22} fit
                           accessibilityLabel={`${t('home.youOwe')} ${toUserName}: −${formatCurrency(balance.amount, currency)}`} />} />
                       <View style={styles.inlineActions}>
                         <InlineAction icon="checkmark-circle-outline" label={t('settleUp.markAsPaid')}
                           onPress={() => handleMarkAsPaid(balance)} />
-                        {hasMutualDebt ? (
-                          <InlineAction icon="swap-horizontal-outline" label={t('settleUp.netBalance')}
-                            onPress={() => handleNetBalance(balance)} />
-                        ) : null}
                       </View>
                     </View>
                   );

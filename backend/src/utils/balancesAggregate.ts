@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import { Expense } from '../models/Expense';
 import { Settlement } from '../models/Settlement';
+import { roundMoney } from './money';
 
 export interface BalanceWithSince {
   fromUserId: string;
@@ -99,8 +100,9 @@ export async function computeBalancesWithSince(
       const b = ids[j];
       const debtAtoB = debts[a]?.[b] || 0;
       const debtBtoA = debts[b]?.[a] || 0;
-      const net = debtAtoB - debtBtoA;
+      const net = roundMoney(debtAtoB - debtBtoA);
 
+      // A single cent is leftover rounding from older even splits, not a debt.
       if (Math.abs(net) <= 0.01) continue;
 
       const fromUserId = net > 0 ? a : b;
