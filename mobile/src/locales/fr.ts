@@ -243,6 +243,19 @@ export default {
 
   // Home Screen
   home: {
+    sinceDate: 'depuis le %{date}',
+    toPerson: 'À %{name}',
+    fromPerson: 'De %{name}',
+    morePeople: '%{count} de plus',
+    settledShort: 'Réglé',
+    youOwePerson: 'Vous devez à %{name}',
+    owesYouPerson: '%{name} vous doit',
+    settledHero: 'Tout est réglé',
+    monthTogether: '%{amount} au total',
+    yourShare: 'Votre part',
+    settledHeroLabel: 'Vous et vos colocataires',
+    youPaid: 'Vous avez payé %{amount}',
+    personPaid: '%{name} a payé %{amount}',
     owesYou: 'Vous doit',
     owesYouLine: '%{name} vous doit %{amount}',
     youOweLine: 'Vous devez %{amount} à %{name}',

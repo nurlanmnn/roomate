@@ -27,7 +27,7 @@ import { LoadFailed } from '../../components/ui/LoadFailed';
 import { AppText } from '../../components/AppText';
 import { formatCalendarListDateHeader } from '../../utils/dateHelpers';
 import { getDateFnsLocale } from '../../utils/dateLocales';
-import { useThemeColors, fonts, fontSizes, fontWeights, spacing, radii, DISPLAY_MAX_FONT_SCALE } from '../../theme';
+import { useThemeColors, fonts, fontSizes, fontWeights, spacing, TAB_BAR_HEIGHT, radii, DISPLAY_MAX_FONT_SCALE } from '../../theme';
 import { Ionicons } from '@expo/vector-icons';
 import {
   addDays,
@@ -616,7 +616,7 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
 const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   scrollView: { flex: 1 },
-  scrollContent: { paddingBottom: spacing.xxl },
+  scrollContent: { paddingBottom: TAB_BAR_HEIGHT + spacing.md },
   selectedDay: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: spacing.sm, paddingTop: spacing.sm },
   selectedDayNumber: { fontFamily: fonts.displayExtrabold, fontSize: 56, color: colors.onEnamel, fontVariant: ['tabular-nums'] },
   selectedDayLabel: { fontSize: fontSizes.md, color: colors.onEnamelSecondary, flexShrink: 1 },

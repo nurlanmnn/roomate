@@ -62,6 +62,14 @@ export const ShoppingListScreen: React.FC = () => {
   const { selectedHousehold, setSelectedHousehold } = useHousehold();
   const { user } = useAuth();
   const { t } = useLanguage();
+  // The add bar clears the floating tabs, except while the keyboard covers them.
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
+  useEffect(() => {
+    const ios = Platform.OS === 'ios';
+    const show = Keyboard.addListener(ios ? 'keyboardWillShow' : 'keyboardDidShow', () => setKeyboardOpen(true));
+    const hide = Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', () => setKeyboardOpen(false));
+    return () => { show.remove(); hide.remove(); };
+  }, []);
   const colors = useThemeColors();
   const reduceMotion = useShoppingMotion();
   const insets = useSafeAreaInsets();
@@ -904,7 +912,7 @@ export const ShoppingListScreen: React.FC = () => {
           </ScrollView>
 
           {selectedList ? (
-            <View style={styles.addBar}>
+            <View style={[styles.addBar, keyboardOpen && { paddingBottom: spacing.xs }]}>
               <View style={styles.addBarRow}>
                 <TextInput
                   value={name}
@@ -1210,7 +1218,7 @@ const createStyles = (colors: ThemeColors, bottomInset: number) => StyleSheet.cr
   remainingCount: { fontFamily: fonts.displayExtrabold, fontSize: 56, color: colors.onEnamel, fontVariant: ['tabular-nums'] },
   remainingLabel: { fontSize: fontSizes.md, color: colors.onEnamelSecondary, flexShrink: 1 },
   scrollView: { flex: 1 },
-  scrollContent: { paddingTop: 0, paddingBottom: TAB_BAR_HEIGHT },
+  scrollContent: { paddingTop: 0, paddingBottom: spacing.xs },
   activeSection: { marginTop: spacing.sm },
   searchPad: { marginHorizontal: spacing.md, marginBottom: spacing.sm },
   currentList: { marginTop: spacing.md },

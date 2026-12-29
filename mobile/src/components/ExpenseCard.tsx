@@ -14,6 +14,8 @@ import { Amount } from './ui/Amount';
 import { Ionicons } from '@expo/vector-icons';
 import { formatCurrency } from '../utils/formatCurrency';
 import { GroupRow } from './ui/Group';
+import { ListRow } from './ui/ListRow';
+import { format, parseISO } from 'date-fns';
 
 interface ExpenseCardProps {
   expense: Expense;
@@ -22,6 +24,8 @@ interface ExpenseCardProps {
   canDelete?: boolean;
   canEdit?: boolean;
   onEdit?: (expense: Expense) => void;
+  /** Quiet-list row: who paid and when on the left, your share on the right. */
+  plain?: boolean;
 }
 
 const ExpenseCardInner: React.FC<ExpenseCardProps> = ({
@@ -31,6 +35,7 @@ const ExpenseCardInner: React.FC<ExpenseCardProps> = ({
   canDelete = false,
   canEdit = false,
   onEdit,
+  plain = false,
 }) => {
   const colors = useThemeColors();
   const { user } = useAuth();
@@ -193,6 +198,11 @@ const ExpenseCardInner: React.FC<ExpenseCardProps> = ({
     );
   };
 
+  // Paying for something you have no part in is a share of zero, not "not involved".
+  const showsShare = myShare >= 0.005 || (!!paidById && paidById === user?._id);
+  const paidLine = paidById && paidById === user?._id
+    ? t('home.youPaid', { amount: formatCurrency(expense.totalAmount, currency) })
+    : t('home.personPaid', { name: paidByName, amount: formatCurrency(expense.totalAmount, currency) });
   const category = getCategoryById(expense.category ?? '') ?? getCategoryByName(expense.category ?? '');
 
   return (
@@ -204,7 +214,24 @@ const ExpenseCardInner: React.FC<ExpenseCardProps> = ({
       leftActionIcon="trash-outline"
       rightActionIcon="cash-outline"
     >
-      <View style={styles.card}>
+      <View style={[styles.card, plain && { backgroundColor: colors.canvas, paddingVertical: 0 }]}>
+        {plain ? (
+          <ListRow
+            title={expense.description}
+            subtitle={`${paidLine}, ${format(parseISO(expense.date), 'EEE d', { locale: dateLocale })}`}
+            separator={!expanded}
+            trailing={
+              showsShare ? (
+                <Amount value={myShare} currency={currency} size={17} weight="semibold" plain fit style={{ maxWidth: '45%' }} />
+              ) : (
+                <AppText style={{ fontSize: fontSizes.sm, color: colors.textSecondary }}>{t('expenses.notInvolved')}</AppText>
+              )
+            }
+            onPress={() => setExpanded((v) => !v)}
+            accessibilityLabel={`${expense.description}, ${paidLine}${showsShare ? `, ${t('home.yourShare')} ${formatCurrency(myShare, currency)}` : `, ${t('expenses.notInvolved')}`}`}
+            accessibilityState={{ expanded }}
+          />
+        ) : (
         <GroupRow
           title={expense.description}
           subtitle={`${t('expenses.paidBy')} ${paidByName}`}
@@ -226,8 +253,9 @@ const ExpenseCardInner: React.FC<ExpenseCardProps> = ({
           accessibilityLabel={`${expense.description}, ${t('expenses.paidBy')} ${paidByName}, ${formatCurrency(expense.totalAmount, currency)}${effect ? `, ${effect.text}` : ''}`}
           accessibilityState={{ expanded }}
         />
+        )}
         {expanded ? (
-          <View style={styles.details}>
+          <View style={[styles.details, plain && { marginHorizontal: spacing.xl, paddingHorizontal: 0, paddingBottom: spacing.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border }]}>
             <AppText style={styles.detailLine}>
               {[
                 expense.category ? getExpenseCategoryLabel(t, expense.category) : null,

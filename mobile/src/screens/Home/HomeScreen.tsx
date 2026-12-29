@@ -1,6 +1,6 @@
 import { fetchHomeDashboard, homeDashboardKey, HomeDashboardSnapshot } from '../../api/homeDashboard';
 import React, { useEffect, useState, useRef } from 'react';
-import { View, StyleSheet, ScrollView, RefreshControl, Share } from 'react-native';
+import { View, StyleSheet, ScrollView, RefreshControl, Share, useWindowDimensions } from 'react-native';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { AppText } from '../../components/AppText';
@@ -13,34 +13,34 @@ import { PairwiseBalance, HomeExpenseSummary } from '../../api/expensesApi';
 import { choresApi, ChoreRotation } from '../../api/choresApi';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { HomeInviteCard } from '../../components/Home/HomeInviteCard';
-import { EnamelHeader, StatusBarStrip } from '../../components/ui/EnamelHeader';
+import { Level } from '../../components/Home/Level';
+import { CheckCircle, ListRow, RowIcon } from '../../components/ui/ListRow';
+import { placePeople } from '../../utils/levelLayout';
+import { useChoreCompletion } from '../../hooks/useChoreCompletion';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Group, GroupRow, SectionHeading } from '../../components/ui/Group';
 import { Amount } from '../../components/ui/Amount';
 import { Avatar } from '../../components/ui/Avatar';
 import { LoadingSkeleton } from '../../components/LoadingSkeleton';
 import { formatCurrency } from '../../utils/formatCurrency';
-import { formatDate } from '../../utils/dateHelpers';
 import { getChoreAssigneeAt, isPeriodCompleted } from '../../utils/choreSchedule';
-import { getDateFnsLocale } from '../../utils/dateLocales';
+import { getDateFnsLocale, toBcp47Locale } from '../../utils/dateLocales';
 import { useHouseholdCurrency } from '../../utils/useHouseholdCurrency';
-import { useThemeColors, fonts, fontSizes, fontWeights, spacing, radii, TAB_BAR_HEIGHT, DISPLAY_MAX_FONT_SCALE } from '../../theme';
-import { format, type Locale } from 'date-fns';
+import { useThemeColors, fontSizes, fontWeights, spacing, radii, TAB_BAR_HEIGHT, DISPLAY_MAX_FONT_SCALE } from '../../theme';
+import { differenceInCalendarDays, format, parseISO } from 'date-fns';
 import { getCached, dedupedFetch, DEFAULT_STALE_TIME_MS } from '../../utils/queryCache';
 
 /** A snapshot restored from disk can hold events that have since passed. */
 const upcomingOnly = (events: Event[]): Event[] => events.filter((e) => new Date(e.date) >= new Date());
 
-/** How far the action buttons ride up over the enamel field. */
-const ACTIONS_OVERLAP = 27;
-const HOME_EVENTS_SHOWN = 3;
-
-/** First word of a display name, so the balance line on the enamel stays short. */
-const firstName = (name?: string | null): string => (name ?? '').trim().split(/\s+/)[0] || (name ?? '');
+const HOME_EVENTS_SHOWN = 1;
 
 export const HomeScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const { selectedHousehold, setSelectedHousehold } = useHousehold();
   const { user } = useAuth();
+  const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const colors = useThemeColors();
   const { t, language } = useLanguage();
   const dateLocale = React.useMemo(() => getDateFnsLocale(language), [language]);
@@ -53,6 +53,8 @@ export const HomeScreen: React.FC = () => {
   const [shoppingStats, setShoppingStats] = useState(() => initialSnapshot?.shoppingStats ?? { total: 0, pending: 0 });
   const [chores, setChores] = useState<ChoreRotation[]>(() =>
     (householdId ? getCached<ChoreRotation[]>(`home:chores:${householdId}`) : undefined) ?? []);
+  const [tickedChores, setTickedChores] = useState<ReadonlySet<string>>(new Set());
+  const { handleToggleChoreComplete } = useChoreCompletion({ selectedHousehold, user, setChores, t, cacheKeyPrefix: 'chores' });
   const [loading, setLoading] = useState(false);
   const [initialLoading, setInitialLoading] = useState(!initialSnapshot);
   const [loadError, setLoadError] = useState(false);
@@ -156,7 +158,7 @@ export const HomeScreen: React.FC = () => {
   useFocusEffect(React.useCallback(() => {
     scrollRef.current?.scrollTo({ y: 0, animated: false });
     void loadData({ allowStale: true });
-    return () => { loadGenRef.current += 1; };
+    return () => { loadGenRef.current += 1; setTickedChores(new Set()); };
   }, [loadData]));
 
   const getUserName = (userId: string): string => {
@@ -266,142 +268,120 @@ export const HomeScreen: React.FC = () => {
       : net > 0
         ? t('home.youAreOwed')
         : t('home.youOwe');
-  const heroPeople = myBalances.slice(0, 2);
-  const heroLines = heroPeople.map((b) =>
-    b.owedToMe
-      ? t('home.owesYouLine', { name: firstName(b.name), amount: formatCurrency(b.amount, currency) })
-      : t('home.youOweLine', { name: firstName(b.name), amount: formatCurrency(b.amount, currency) })
+  const balanceLines = myBalances.map((b) =>
+    t(b.owedToMe ? 'home.owesYouLine' : 'home.youOweLine', { name: b.name, amount: formatCurrency(b.amount, currency) })
   );
+  const spokenBalance = [heroLabel, settled ? null : formatCurrency(Math.abs(net), currency), ...balanceLines].filter(Boolean).join('. ');
+  const levelPeople = myBalances.map((b) => ({ id: b.otherId, name: b.name, avatar: b.avatar, amount: b.amount, owedToMe: b.owedToMe }));
+  const hiddenBalances = placePeople(levelPeople, width).hidden;
+  const flatmates = selectedHousehold.members
+    .filter((m) => m._id !== user?._id)
+    .slice(0, 4)
+    .map((m) => ({ id: m._id, name: m.name, avatar: m.avatarUrl }));
+  // You join the line when that makes the number even, so nobody sits on the pivot.
+  const settledPeople = user && flatmates.length % 2 === 1
+    ? [{ id: user._id, name: user.name, avatar: user.avatarUrl }, ...flatmates]
+    : flatmates;
 
+  // A chore ticked here stays, checked, until the screen is left, so a mis-tap can be undone.
   const myChores = user
-    ? chores.filter((c) => getChoreAssigneeAt(c, new Date())?._id === user._id && !isPeriodCompleted(c, new Date()))
+    ? chores.filter((c) => getChoreAssigneeAt(c, new Date())?._id === user._id
+        && (!isPeriodCompleted(c, new Date()) || tickedChores.has(c._id)))
     : [];
   const nextEvents = events.slice(0, HOME_EVENTS_SHOWN);
-  const relativeDays = { today: t('time.today'), tomorrow: t('time.tomorrow'), yesterday: t('time.yesterday') };
+  const relativeDays = { today: t('time.today'), tomorrow: t('time.tomorrow') };
+  // "Today 19:00", "Thu 19:00" within the week, then "14 Jan".
+  const eventWhen = (iso: string) => {
+    const date = parseISO(iso);
+    const days = differenceInCalendarDays(date, new Date());
+    const time = date.toLocaleTimeString(toBcp47Locale(language), { hour: 'numeric', minute: '2-digit' });
+    if (days >= 0 && days <= 1) return `${days === 0 ? relativeDays.today : relativeDays.tomorrow} ${time}`;
+    if (days > 1 && days < 7) return `${format(date, 'EEE', { locale: dateLocale })} ${time}`;
+    return format(date, 'd MMM', { locale: dateLocale });
+  };
   const showSetup = dashboardLoadOk && !hasData;
 
-  const householdSwitcher = (
-    <PressableScale
-      onPress={() => navigation.getParent()?.navigate('HouseholdSelect')}
-      accessibilityRole="button"
-      accessibilityLabel={`${selectedHousehold.name}. ${t('householdSettingsScreen.switchHousehold')}`}
-      hitSlop={8}
-      style={({ pressed }) => [styles.switcher, pressed && styles.pressed]}
-    >
-      <AppText style={[styles.switcherText, { color: colors.onEnamel }]} numberOfLines={1}>
-        {selectedHousehold.name}
-      </AppText>
-      <Ionicons name="chevron-down" size={16} color={colors.onEnamel} />
-    </PressableScale>
-  );
-
-  const profileButton = (
-    <PressableScale
-      onPress={() => navigation.getParent()?.navigate('Settings')}
-      accessibilityRole="button"
-      accessibilityLabel={t('settings.title')}
-      hitSlop={6}
-      style={({ pressed }) => [styles.profileButton, { borderColor: colors.marigold }, pressed && styles.pressed]}
-    >
-      <Avatar name={user?.name} uri={user?.avatarUrl} size={36} />
-    </PressableScale>
-  );
+  const openSettleUp = () => navigation.getParent()?.navigate('SettleUp');
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.background }]}>
-      <StatusBarStrip />
+    <View style={[styles.root, { backgroundColor: colors.tint }]}>
       <ScrollView
         ref={scrollRef}
         style={styles.root}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl refreshing={loading} onRefresh={() => { void loadData(); }} tintColor={colors.onEnamel} />
+          <RefreshControl refreshing={loading} onRefresh={() => { void loadData(); }} tintColor={colors.primary} progressViewOffset={insets.top} />
         }
       >
-        {/* Keeps the pull-to-refresh overscroll area enamel instead of exposing the ground. */}
-        <View style={[styles.overscrollFill, { backgroundColor: colors.enamel }]} />
+        {/* Pulling down shows the ground above the level, not the field below it. */}
+        <View style={[styles.overscrollFill, { backgroundColor: colors.canvas }]} />
 
-        <EnamelHeader
-          leading={householdSwitcher}
-          right={profileButton}
-          overlap={radii.xl + ACTIONS_OVERLAP}
-        >
-          {/* No snapshot yet (still loading, or the first load failed): don't claim a balance we never received. */}
-          {initialLoading || !homeSummary ? (
-            <View style={styles.heroSkeleton}>
-              <LoadingSkeleton width={120} height={16} />
-              <LoadingSkeleton width={220} height={84} style={{ marginTop: spacing.sm }} />
-            </View>
-          ) : (
+        <View style={{ backgroundColor: colors.canvas, paddingTop: insets.top + spacing.xs }}>
+          <View style={styles.topRow}>
             <PressableScale
-              onPress={openBalances}
+              onPress={() => navigation.getParent()?.navigate('HouseholdSelect')}
               accessibilityRole="button"
-              accessibilityLabel={`${heroLabel}${settled ? '' : ` ${formatCurrency(Math.abs(net), currency)}`}. ${heroLines.join('. ')}`}
-              accessibilityHint={t('home.balanceSummary')}
-              style={({ pressed }) => [styles.hero, pressed && styles.pressed]}
+              accessibilityLabel={`${selectedHousehold.name}. ${t('householdSettingsScreen.switchHousehold')}`}
+              hitSlop={8}
+              style={({ pressed }) => [styles.switcher, pressed && styles.pressed]}
             >
-              <AppText style={[styles.heroLabel, { color: colors.onEnamelSecondary }]}>{heroLabel}</AppText>
-              <Amount
-                value={Math.abs(net)}
-                currency={currency}
-                size={124}
-                weight="extrabold"
-                color={colors.onEnamel}
-                fit
-                style={styles.heroAmount}
-              />
-              {heroPeople.length > 0 ? (
-                <View style={styles.heroPeople}>
-                  <View style={styles.avatarStack}>
-                    {heroPeople.map((b, i) => (
-                      <View
-                        key={b.otherId}
-                        style={[styles.stackedAvatar, { borderColor: colors.enamel, marginLeft: i === 0 ? 0 : -8 }]}
-                      >
-                        <Avatar name={b.name} uri={b.avatar} size={26} />
-                      </View>
-                    ))}
-                  </View>
-                  <View style={styles.heroLines}>
-                    {heroLines.map((line, index) => (
-                      <AppText
-                        key={`${heroPeople[index].otherId}-${index}`}
-                        style={[styles.heroLine, { color: colors.onEnamel }]}
-                      >
-                        {line}
-                      </AppText>
-                    ))}
-                  </View>
-                </View>
-              ) : null}
+              <AppText style={[styles.switcherText, { color: colors.text }]} numberOfLines={1} maxFontSizeMultiplier={1.3}>
+                {selectedHousehold.name}
+              </AppText>
+              <Ionicons name="chevron-down" size={18} color={colors.textSecondary} />
             </PressableScale>
-          )}
-        </EnamelHeader>
-
-        <View style={[styles.sheet, { backgroundColor: colors.background }]}>
-          <View style={styles.actions}>
-            <PrimaryButton
-              variant="ink"
-              icon="add"
-              title={t('home.addExpense')}
-              onPress={() => navigation.getParent()?.navigate('CreateExpense')}
-              style={styles.action}
-            />
-            <PrimaryButton
-              variant="secondary"
-              icon="swap-horizontal"
-              title={t('home.settleUp')}
-              onPress={() => navigation.getParent()?.navigate('SettleUp')}
-              style={styles.action}
-            />
+            <PressableScale
+              onPress={() => navigation.getParent()?.navigate('Settings')}
+              accessibilityRole="button"
+              accessibilityLabel={t('settings.title')}
+              hitSlop={6}
+              style={({ pressed }) => [styles.profileButton, pressed && styles.pressed]}
+            >
+              <Avatar name={user?.name} uri={user?.avatarUrl} size={38} />
+            </PressableScale>
           </View>
 
-          {loadError ? (
-            <View
-              style={[styles.errorBanner, { backgroundColor: colors.dangerSoft }]}
-              accessibilityRole="alert"
+          {/* No snapshot yet (still loading, or the first load failed): don't claim a balance we never received. */}
+          {initialLoading || !homeSummary ? (
+            <View style={styles.hero}>
+              <LoadingSkeleton width={90} height={18} />
+              <LoadingSkeleton width={210} height={54} style={{ marginTop: spacing.sm }} />
+              <View style={styles.levelPlaceholder} />
+            </View>
+          ) : showSetup ? null : (
+            <PressableScale
+              onPress={openBalances}
+              pressedScale={1}
+              accessibilityRole="button"
+              accessibilityLabel={spokenBalance}
+              accessibilityHint={t('home.balanceSummary')}
             >
+              <View style={styles.hero}>
+                <AppText style={[styles.heroLabel, { color: colors.textSecondary }]}>
+                  {settled ? t('home.settledHeroLabel') : heroLabel}
+                </AppText>
+                {settled ? (
+                  <AppText
+                    style={[styles.heroSettled, { color: colors.text }]}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    maxFontSizeMultiplier={DISPLAY_MAX_FONT_SCALE}
+                  >
+                    {t('home.settledHero')}
+                  </AppText>
+                ) : (
+                  <Amount value={Math.abs(net)} currency={currency} size={60} plain fit />
+                )}
+              </View>
+              <Level people={levelPeople} settledPeople={settledPeople} currency={currency} />
+            </PressableScale>
+          )}
+        </View>
+
+        <View style={[styles.field, { backgroundColor: colors.tint }]}>
+          {loadError ? (
+            <View style={[styles.errorBanner, { backgroundColor: colors.dangerSoft }]} accessibilityRole="alert">
               <Ionicons name="cloud-offline-outline" size={20} color={colors.danger} />
               <AppText style={[styles.errorText, { color: colors.text }]}>{t('home.couldNotConnect')}</AppText>
             </View>
@@ -409,8 +389,7 @@ export const HomeScreen: React.FC = () => {
 
           {initialLoading ? (
             <View style={styles.listSkeleton}>
-              <LoadingSkeleton width={110} height={20} />
-              <LoadingSkeleton width="100%" height={180} borderRadius={radii.lg} style={{ marginTop: spacing.sm }} />
+              {[0, 1, 2].map((i) => <LoadingSkeleton key={i} width="100%" height={22} style={{ marginBottom: spacing.xxl }} />)}
             </View>
           ) : null}
 
@@ -454,84 +433,59 @@ export const HomeScreen: React.FC = () => {
             </>
           ) : null}
 
-          {/* Without a snapshot these would claim "all settled up" and "nothing to buy". */}
-          {!initialLoading && !showSetup && homeSummary ? (
+          {!initialLoading && homeSummary && !settled ? (
             <>
-              <SectionHeading title={t('time.today')} />
-              <Group>
-                {myChores.map((chore) => (
-                  <GroupRow
-                    key={`chore-${chore._id}`}
-                    icon="sparkles-outline"
-                    iconTone="marigold"
-                    title={chore.name}
-                    subtitle={t('home.yourTurn')}
-                    onPress={() => navigation.getParent()?.navigate('ChoreRotation')}
-                    chevron
-                  />
-                ))}
-                <GroupRow
-                  key="shopping"
-                  icon="cart-outline"
-                  title={t('home.shoppingList')}
-                  subtitle={
-                    shoppingStats.pending > 0
-                      ? t('home.itemsToBuy', { count: shoppingStats.pending })
-                      : t('home.nothingToBuy')
-                  }
-                  onPress={() => navigation.navigate('Shopping')}
-                  chevron
-                />
-                {nextEvents.map((event) => (
-                  <GroupRow
-                    key={`event-${event._id}`}
-                    leading={<DateTile date={event.date} locale={dateLocale} />}
-                    title={event.title}
-                    subtitle={formatDate(event.date, dateLocale, relativeDays)}
-                    onPress={() => navigation.navigate('Calendar')}
-                    chevron
-                  />
-                ))}
-              </Group>
-
-              <SectionHeading
-                title={t('home.balanceSummary')}
-                actionLabel={myBalances.length > 0 ? t('common.seeAll') : undefined}
-                onAction={openBalances}
-              />
-              <Group>
-                {myBalances.length === 0 ? (
-                  <GroupRow icon="checkmark-circle-outline" iconTone="neutral" title={t('home.allSettled')} />
-                ) : (
-                  myBalances.map((b) => (
-                    <GroupRow
-                      key={`balance-${b.otherId}`}
-                      leading={<Avatar name={b.name} uri={b.avatar} size={36} />}
-                      title={b.name}
-                      subtitle={b.owedToMe ? t('home.owesYou') : t('home.youOwe')}
-                      trailing={<Amount value={b.amount} currency={currency} size={22} direction={b.owedToMe ? 'owed' : 'owe'} />}
-                      onPress={openBalances}
-                      accessibilityLabel={
-                        b.owedToMe
-                          ? t('home.owesYouLine', { name: b.name, amount: formatCurrency(b.amount, currency) })
-                          : t('home.youOweLine', { name: b.name, amount: formatCurrency(b.amount, currency) })
-                      }
-                    />
-                  ))
-                )}
-              </Group>
-
-              <SectionHeading title={t('home.thisMonth')} />
-              <Group>
-                <GroupRow
-                  icon="stats-chart-outline"
-                  title={t('home.householdSpending')}
-                  trailing={<Amount value={stats.monthlyExpenses} currency={currency} size={22} />}
-                  onPress={() => navigation.navigate('Expenses')}
-                  chevron
-                />
-              </Group>
+              <PrimaryButton title={t('home.settleUp')} onPress={openSettleUp} style={styles.settleButton} />
+              {hiddenBalances > 0 ? (
+                <PressableScale onPress={openBalances} accessibilityRole="button" style={styles.moreButton}>
+                  <AppText style={[styles.moreText, { color: colors.primary }]}>{t('home.morePeople', { count: hiddenBalances })}</AppText>
+                </PressableScale>
+              ) : null}
             </>
+          ) : null}
+
+          {/* Without a snapshot this would claim "nothing to buy". */}
+          {!initialLoading && !showSetup && homeSummary ? (
+            <View style={styles.list}>
+              {myChores.map((chore) => {
+                const done = isPeriodCompleted(chore, new Date());
+                return (
+                  <ListRow
+                    key={`chore-${chore._id}`}
+                    control={
+                      <CheckCircle
+                        checked={done}
+                        label={chore.name}
+                        onPress={() => {
+                          setTickedChores((prev) => new Set(prev).add(chore._id));
+                          void handleToggleChoreComplete(chore);
+                        }}
+                      />
+                    }
+                    title={chore.name}
+                    muted={done}
+                    value={t('home.yourTurn')}
+                    onPress={() => navigation.getParent()?.navigate('ChoreRotation')}
+                  />
+                );
+              })}
+              {nextEvents.map((event) => (
+                <ListRow
+                  key={`event-${event._id}`}
+                  leading={<RowIcon name="calendar-outline" />}
+                  title={event.title}
+                  value={eventWhen(event.date)}
+                  onPress={() => navigation.navigate('Calendar')}
+                />
+              ))}
+              <ListRow
+                leading={<RowIcon name="cart-outline" />}
+                title={t('tabs.shopping')}
+                value={shoppingStats.pending > 0 ? t('home.itemsToBuy', { count: shoppingStats.pending }) : t('home.nothingToBuy')}
+                separator={false}
+                onPress={() => navigation.navigate('Shopping')}
+              />
+            </View>
           ) : null}
         </View>
       </ScrollView>
@@ -539,156 +493,49 @@ export const HomeScreen: React.FC = () => {
   );
 };
 
-/** An event's day as a tiny calendar leaf: month in caps over the day in signage numerals. */
-const DateTile: React.FC<{ date: string | Date; locale?: Locale }> = ({ date, locale }) => {
-  const colors = useThemeColors();
-  const d = new Date(date);
-  if (Number.isNaN(d.getTime())) return null;
-  return (
-    <View style={styles.dateTile} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <AppText style={[styles.dateMonth, { color: colors.textSecondary }]} maxFontSizeMultiplier={1.2}>
-        {format(d, 'MMM', { locale }).replace('.', '').toUpperCase()}
-      </AppText>
-      <AppText style={[styles.dateDay, { color: colors.text }]} maxFontSizeMultiplier={DISPLAY_MAX_FONT_SCALE}>
-        {format(d, 'd')}
-      </AppText>
-    </View>
-  );
-};
-
 const styles = StyleSheet.create({
-  dateTile: { width: 30, alignItems: 'center' },
-  dateMonth: { fontSize: 10, fontWeight: fontWeights.semibold, letterSpacing: 0.5 },
-  dateDay: { fontFamily: fonts.displayExtrabold, fontSize: 22, lineHeight: 23, includeFontPadding: false },
-  root: {
-    flex: 1,
-  },
-  centered: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: spacing.xxl,
-  },
-  bodyText: {
-    fontSize: fontSizes.md,
-    textAlign: 'center',
-  },
-  scrollContent: {
-    flexGrow: 1,
-    paddingBottom: 0,
-  },
-  overscrollFill: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    top: -600,
-    height: 600,
-  },
-  switcher: {
+  root: { flex: 1 },
+  centered: { alignItems: 'center', justifyContent: 'center', padding: spacing.xxl },
+  bodyText: { fontSize: fontSizes.md, textAlign: 'center' },
+  scrollContent: { flexGrow: 1 },
+  overscrollFill: { position: 'absolute', left: 0, right: 0, top: -600, height: 600 },
+  topRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    alignSelf: 'flex-start',
-    gap: spacing.xxs + 2,
-    minHeight: 44,
-    maxWidth: '100%',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+    minHeight: 48,
+    paddingHorizontal: spacing.xl,
   },
-  switcherText: {
-    fontSize: fontSizes.md + 1,
-    fontWeight: fontWeights.semibold,
-    flexShrink: 1,
-  },
-  profileButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    borderWidth: 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  hero: {
-    paddingTop: spacing.md,
-  },
-  heroSkeleton: {
-    paddingTop: spacing.md,
-    opacity: 0.35,
-  },
-  heroLabel: {
-    fontSize: fontSizes.md - 1,
-    fontWeight: fontWeights.medium,
-  },
-  heroAmount: {
-    marginTop: spacing.xxs,
-  },
-  heroPeople: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs + 2,
-    marginTop: spacing.sm,
-  },
-  avatarStack: {
-    flexDirection: 'row',
-  },
-  stackedAvatar: {
-    borderWidth: 2,
-    borderRadius: 15,
-  },
-  heroLines: {
-    flex: 1,
-    minWidth: 0,
-  },
-  heroLine: {
-    fontSize: fontSizes.sm,
-    lineHeight: 19,
-  },
-  sheet: {
-    flexGrow: 1,
-    marginTop: -radii.xl,
-    borderTopLeftRadius: radii.xl,
-    borderTopRightRadius: radii.xl,
-    paddingBottom: TAB_BAR_HEIGHT + spacing.xxl,
-  },
-  actions: {
-    flexDirection: 'row',
-    gap: spacing.xs + 2,
-    marginHorizontal: spacing.md,
-    marginTop: -ACTIONS_OVERLAP,
-  },
-  action: {
-    flex: 1,
-    minHeight: 54,
-    paddingHorizontal: spacing.sm,
-  },
+  switcher: { flexDirection: 'row', alignItems: 'center', gap: spacing.xxs + 2, minHeight: 44, flexShrink: 1 },
+  switcherText: { fontSize: fontSizes.xxl, fontWeight: fontWeights.bold, letterSpacing: -0.5, flexShrink: 1 },
+  profileButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  hero: { paddingTop: spacing.xl, paddingHorizontal: spacing.xl },
+  heroLabel: { fontSize: 17, lineHeight: 23 },
+  heroSettled: { fontSize: 52, lineHeight: 72, fontWeight: fontWeights.bold, letterSpacing: -1.6 },
+  levelPlaceholder: { height: 226 },
+  field: { flexGrow: 1, paddingBottom: TAB_BAR_HEIGHT },
+  settleButton: { marginHorizontal: spacing.xl, borderRadius: 26, minHeight: 52 },
+  moreButton: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  moreText: { fontSize: 15, fontWeight: fontWeights.semibold },
+  list: { paddingTop: spacing.sm },
   errorBanner: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    marginHorizontal: spacing.md,
-    marginTop: spacing.md,
+    marginHorizontal: spacing.xl,
+    marginBottom: spacing.md,
     padding: spacing.md,
     borderRadius: radii.md,
   },
-  errorText: {
-    flex: 1,
-    fontSize: fontSizes.sm,
-  },
-  listSkeleton: {
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.xl,
-  },
+  errorText: { flex: 1, fontSize: fontSizes.sm },
+  listSkeleton: { paddingHorizontal: spacing.xl, paddingTop: spacing.md },
   sectionNote: {
     fontSize: fontSizes.sm,
     paddingHorizontal: spacing.lg,
     marginTop: -spacing.xxs,
     marginBottom: spacing.sm,
   },
-  inviteWrap: {
-    marginHorizontal: spacing.md,
-  },
-  count: {
-    fontSize: fontSizes.md,
-    fontWeight: fontWeights.semibold,
-    fontVariant: ['tabular-nums'],
-  },
-  pressed: {
-    opacity: 0.7,
-  },
+  inviteWrap: { marginHorizontal: spacing.md },
+  pressed: { opacity: 0.7 },
 });

@@ -17,6 +17,8 @@ type AmountProps = {
   /** Overrides the direction colour (e.g. `colors.onEnamel` on the header field). */
   color?: string;
   weight?: 'semibold' | 'bold' | 'extrabold';
+  /** System face on one baseline, as in the quiet lists: no raised cents. */
+  plain?: boolean;
   /** Shrinks as one piece to stay on one line inside narrow containers (default on). */
   fit?: boolean;
   style?: ViewStyle;
@@ -63,6 +65,7 @@ export const Amount: React.FC<AmountProps> = ({
   direction = 'neutral',
   color,
   weight = 'bold',
+  plain = false,
   fit = true,
   style,
   accessibilityLabel,
@@ -75,7 +78,7 @@ export const Amount: React.FC<AmountProps> = ({
   const family =
     weight === 'extrabold' ? fonts.displayExtrabold : weight === 'semibold' ? fonts.displaySemibold : fonts.displayBold;
   const label = accessibilityLabel ?? `${sign}${formatted}`;
-  const split = size >= 24;
+  const split = size >= 24 && !plain;
 
   // Split layout: an off-screen copy at full size gives the natural width, the
   // outer view reports the room it gets, and every part scales by the same factor.
@@ -116,15 +119,15 @@ export const Amount: React.FC<AmountProps> = ({
   );
 
   const base: TextStyle = {
-    fontFamily: family,
+    ...(plain ? { fontWeight: weight === 'extrabold' ? '800' : weight === 'semibold' ? '600' : '700' } : { fontFamily: family }),
     color: tint,
-    fontVariant: size < 40 ? ['tabular-nums'] : undefined,
+    fontVariant: plain || size < 40 ? ['tabular-nums'] : undefined,
   };
 
   if (!split) {
     const renderSingle = (k: number, measuring: boolean) => (
       <AppText
-        style={[base, measuring ? styles.noShrink : styles.head, { fontSize: size * k, lineHeight: Math.round(size * k * 1.2), letterSpacing: displayTracking(size * k) }]}
+        style={[base, measuring ? styles.noShrink : styles.head, { fontSize: size * k, lineHeight: Math.round(size * k * 1.2), letterSpacing: plain && size >= 40 ? -0.033 * size * k : displayTracking(size * k) }]}
         numberOfLines={1}
         maxFontSizeMultiplier={DISPLAY_MAX_FONT_SCALE}
       >

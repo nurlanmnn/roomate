@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
-import { parseISO } from 'date-fns';
+import { format, isThisYear, parseISO, type Locale } from 'date-fns';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -14,7 +14,6 @@ import {
 } from 'react-native';
 import { Expense, expensesApi, HomeExpenseSummary, PairwiseBalance } from '../../api/expensesApi';
 import { AppText } from '../../components/AppText';
-import { BalanceSummary } from '../../components/BalanceSummary';
 import { ExpenseCard } from '../../components/ExpenseCard';
 import { ExpenseFilters, ExpenseFilters as ExpenseFiltersType } from '../../components/ExpenseFilters';
 import { SkeletonCard } from '../../components/LoadingSkeleton';
@@ -23,9 +22,14 @@ import { SpendingChart } from '../../components/SpendingChart';
 import { Amount } from '../../components/ui/Amount';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { LoadFailed } from '../../components/ui/LoadFailed';
-import { EnamelHeader, HeaderIconButton, SheetCap, StatusBarStrip } from '../../components/ui/EnamelHeader';
-import { Group, GroupRow, SectionHeading } from '../../components/ui/Group';
-import { Sheet } from '../../components/ui/Sheet';
+import { Avatar } from '../../components/ui/Avatar';
+import { ListRow } from '../../components/ui/ListRow';
+import { PressableScale } from '../../components/ui/PressableScale';
+import { PrimaryButton } from '../../components/PrimaryButton';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { formatCurrency } from '../../utils/formatCurrency';
+import { Group, SectionHeading } from '../../components/ui/Group';
 import {
   EXPENSE_CATEGORIES,
   getCategoryByName,
@@ -36,7 +40,7 @@ import { useHousehold } from '../../context/HouseholdContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { fontSizes, fontWeights, radii, spacing, TAB_BAR_HEIGHT, useThemeColors } from '../../theme';
 import { fetchExpensesFullSnapshot } from '../../utils/balanceHistoryDataCache';
-import { toBcp47Locale } from '../../utils/dateLocales';
+import { getDateFnsLocale, toBcp47Locale } from '../../utils/dateLocales';
 import {
   dedupedFetch,
   DEFAULT_STALE_TIME_MS,
@@ -60,13 +64,48 @@ type ExpensesSnapshot = {
   mode: boolean; // true === full list, false === paginated first page
 };
 
+/** "December"; with the year once it is not this one. Spanish and French months are lowercase in date-fns. */
+const monthTitle = (date: Date, locale: Locale) => {
+  const text = format(date, isThisYear(date) ? 'LLLL' : 'LLLL yyyy', { locale });
+  return text.charAt(0).toUpperCase() + text.slice(1);
+};
+
+const screen = StyleSheet.create({
+  title: { fontSize: fontSizes.xxl, lineHeight: 48, fontWeight: fontWeights.bold, letterSpacing: -0.5, paddingHorizontal: spacing.xl },
+  people: { paddingTop: spacing.xs },
+  settle: { marginHorizontal: spacing.xl, marginTop: spacing.sm, borderRadius: 26, minHeight: 52 },
+  section: { fontSize: 20, lineHeight: 26, fontWeight: fontWeights.bold, letterSpacing: -0.2 },
+  month: { paddingHorizontal: spacing.xl, paddingTop: spacing.xl, paddingBottom: spacing.xxs },
+  monthRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    columnGap: spacing.sm,
+    minHeight: 44,
+    marginTop: spacing.xl,
+    paddingHorizontal: spacing.xl,
+  },
+  monthTotal: { flexDirection: 'row', alignItems: 'center', gap: spacing.xxs },
+  note: { fontSize: 15 },
+  share: { textAlign: 'right', paddingHorizontal: spacing.xl },
+  fade: { position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 5 },
+  statusBar: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10 },
+});
+
 const expensesKey = (householdId: string, fullMode: boolean) =>
   `expenses:${householdId}:${fullMode ? 'full' : 'page0'}`;
 
 /** All cache keys that depend on household expenses — used on mutations. */
 const expensesInvalidatePrefix = (householdId: string) => `expenses:${householdId}`;
 
-export const ExpensesScreen: React.FC<{ navigation: any; }> = ({ navigation }) => {
+type ExpensesViewProps = {
+  navigation: any;
+  /** The month's own page: insights, search, filters and sorting. Off, it is the Money tab. */
+  details?: boolean;
+};
+
+const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false }) => {
   const { selectedHousehold, setSelectedHousehold } = useHousehold();
   const { user } = useAuth();
   const { t, language } = useLanguage();
@@ -76,13 +115,13 @@ export const ExpensesScreen: React.FC<{ navigation: any; }> = ({ navigation }) =
       StyleSheet.create({
         container: {
           flex: 1,
-          backgroundColor: colors.background,
+          backgroundColor: details ? colors.background : colors.canvas,
         },
         scrollView: {
           flex: 1,
         },
         scrollContent: {
-          paddingBottom: TAB_BAR_HEIGHT + spacing.xl,
+          paddingBottom: details ? spacing.xxxl : TAB_BAR_HEIGHT,
         },
         emptyContainer: {
           flex: 1,
@@ -143,8 +182,10 @@ export const ExpensesScreen: React.FC<{ navigation: any; }> = ({ navigation }) =
           color: colors.primary,
         },
       }),
-    [colors]
+    [colors, details]
   );
+  const insets = useSafeAreaInsets();
+  const dateLocale = useMemo(() => getDateFnsLocale(language), [language]);
   const currency = useHouseholdCurrency();
   const initialPage = selectedHousehold ? getCached<ExpensesSnapshot>(expensesKey(selectedHousehold._id, false)) : undefined;
   const [summary, setSummary] = useState<{ householdId: string; data: HomeExpenseSummary; } | null>(() => {
@@ -610,6 +651,18 @@ export const ExpensesScreen: React.FC<{ navigation: any; }> = ({ navigation }) =
   }, [displayedFilteredExpenses, filters.groupBy, language, t]);
 
   const listRows: ExpenseListRow[] = useMemo(() => {
+    if (!details) {
+      // The current month is headed by the row above the list; only earlier or later months are named here.
+      let month = format(new Date(), 'yyyy-MM');
+      return displayedFilteredExpenses.flatMap((expense): ExpenseListRow[] => {
+        const date = parseISO(expense.date);
+        const next = format(date, 'yyyy-MM');
+        const row: ExpenseListRow = { kind: 'expense', expense };
+        if (next === month) return [row];
+        month = next;
+        return [{ kind: 'groupHeader', title: monthTitle(date, dateLocale) }, row];
+      });
+    }
     if (filters.groupBy === 'none') {
       const rows: ExpenseListRow[] = [];
       let lastDate = '';
@@ -627,7 +680,7 @@ export const ExpensesScreen: React.FC<{ navigation: any; }> = ({ navigation }) =
       group.forEach((e) => rows.push({ kind: 'expense', expense: e }));
     });
     return rows;
-  }, [displayedFilteredExpenses, groupedExpenses, filters.groupBy, language]);
+  }, [displayedFilteredExpenses, groupedExpenses, filters.groupBy, language, details, dateLocale]);
 
   const memberNames = selectedHousehold?.members.map((m) => ({ id: m._id, name: m.name })) || [];
 
@@ -636,6 +689,9 @@ export const ExpensesScreen: React.FC<{ navigation: any; }> = ({ navigation }) =
   const renderItem: ListRenderItem<ExpenseListRow> = useCallback(
     ({ item, index }) => {
       if (item.kind === 'groupHeader') {
+        if (!details) {
+          return <AppText accessibilityRole="header" style={[screen.section, screen.month, { color: colors.text }]}>{item.title}</AppText>;
+        }
         return (
           <View style={styles.groupHeaderContainer}>
             <AppText style={styles.groupTitle}>{item.title}</AppText>
@@ -651,6 +707,19 @@ export const ExpensesScreen: React.FC<{ navigation: any; }> = ({ navigation }) =
         !!currentUserId &&
         ((creatorId && creatorId === currentUserId) ||
           (!creatorId && (expense as any).paidBy?._id === currentUserId));
+      if (!details) {
+        return (
+          <ExpenseCard
+            plain
+            expense={expense}
+            onDelete={handleDeleteExpense}
+            onQuickSettle={handleQuickSettle}
+            canDelete={canEdit}
+            canEdit={canEdit}
+            onEdit={handleEditExpense}
+          />
+        );
+      }
       return (
         <View style={[
           styles.listItemContainer,
@@ -672,7 +741,8 @@ export const ExpensesScreen: React.FC<{ navigation: any; }> = ({ navigation }) =
     [
       currentUserId,
       listRows,
-      colors.borderLight,
+      colors,
+      details,
       handleDeleteExpense,
       handleQuickSettle,
       handleEditExpense,
@@ -691,12 +761,9 @@ export const ExpensesScreen: React.FC<{ navigation: any; }> = ({ navigation }) =
   if (!selectedHousehold) {
     return (
       <SanctuaryScreenShell edges={[]} innerStyle={styles.container}>
-        <EnamelHeader title={t('tabs.money')} />
-        <Sheet>
-          <View style={styles.emptyContainer}>
-            <AppText style={styles.emptyText}>{t('home.pleaseSelectHousehold')}</AppText>
-          </View>
-        </Sheet>
+        <View style={styles.emptyContainer}>
+          <AppText style={styles.emptyText}>{t('home.pleaseSelectHousehold')}</AppText>
+        </View>
       </SanctuaryScreenShell>
     );
   }
@@ -704,29 +771,95 @@ export const ExpensesScreen: React.FC<{ navigation: any; }> = ({ navigation }) =
   const showCategoryHint = expenses.length > 0 && expenses.some((e) => !e.category);
   const hasMoreFilteredMatches =
     needsFullExpenseList && filteredAndSortedExpenses.length > displayedFilteredExpenses.length;
-  const listHeader = (
+  const insights = (
     <>
-      <EnamelHeader
-        scrolls
-        overlap={0}
-        title={t('tabs.money')}
-        subtitle={selectedHousehold.name}
-        right={<HeaderIconButton icon="add-outline" accessibilityLabel={t('expenses.addExpense')} onPress={() => navigation.navigate('CreateExpense')} />}
-      >
-        <AppText style={{ color: colors.onEnamelSecondary, fontSize: fontSizes.sm, marginTop: spacing.md, marginBottom: spacing.xs }}>{t('time.thisMonth')}</AppText>
-        {moneySummary ? <Amount value={moneySummary.calendarMonthTotal} currency={currency} color={colors.onEnamel} size={56} weight="extrabold" fit /> : <AppText style={{ color: colors.onEnamel, fontSize: 40 }}>—</AppText>}
-      </EnamelHeader>
-      <SheetCap />
-      {user && (
-        <>
-          <SectionHeading title={t('expenses.sectionBalances')} style={{ paddingTop: 0 }} />
-          <Group>
-            {hasLoaded ? <BalanceSummary balances={balances} currentUserId={user._id} getUserName={getUserName} getUserAvatar={getUserAvatar} hideTitle variant="plain" /> : null}
-            <GroupRow title={t('expenses.settleUp')} subtitle={t('expenses.settleUpSubtitle')} icon="swap-horizontal-outline" chevron onPress={() => navigation.navigate('SettleUp')} />
-          </Group>
-        </>
+      <SectionHeading title={t('home.spendingInsights')} />
+      {moneySummary ? (
+        <SpendingChart
+          byCategory={moneySummary.categoryTotals[insightRange]}
+          monthlyTrend={moneySummary.insights.monthlyTrend}
+          predictions={moneySummary.insights.predictions}
+          selectedRange={insightRange}
+          onChangeRange={setInsightRange}
+        />
+      ) : (
+        <View style={{ padding: spacing.lg }}><AppText style={{ color: colors.textSecondary }}>{t('spendingChart.noSpendingData')}</AppText></View>
       )}
+    </>
+  );
 
+  const mine = balances.filter((b) => b.amount >= 0.005 && (b.fromUserId === user?._id || b.toUserId === user?._id));
+  const settledMembers = selectedHousehold.members.filter(
+    (m) => m._id !== user?._id && !mine.some((b) => b.fromUserId === m._id || b.toUserId === m._id)
+  );
+  const moneyHeader = (
+    <View style={{ paddingTop: insets.top + spacing.xs }}>
+      <AppText accessibilityRole="header" style={[screen.title, { color: colors.text }]} maxFontSizeMultiplier={1.3}>{t('tabs.money')}</AppText>
+      {hasLoaded ? (
+        <View style={screen.people}>
+          {[...mine].sort((a, b) => b.amount - a.amount).map((b, i) => {
+            const owedToMe = b.toUserId === user?._id;
+            const otherId = owedToMe ? b.fromUserId : b.toUserId;
+            const name = getUserName(otherId);
+            const since = b.sinceDate
+              ? t('home.sinceDate', {
+                  date: parseISO(b.sinceDate).toLocaleDateString(toBcp47Locale(language), {
+                    day: 'numeric', month: 'short', ...(isThisYear(parseISO(b.sinceDate)) ? {} : { year: 'numeric' }),
+                  }),
+                })
+              : undefined;
+            return (
+              <ListRow
+                key={otherId}
+                leading={<Avatar name={name} uri={getUserAvatar(otherId)} size={40} />}
+                title={t(owedToMe ? 'home.owesYouPerson' : 'home.youOwePerson', { name })}
+                subtitle={since}
+                trailing={<Amount value={b.amount} currency={currency} size={17} weight="semibold" color={owedToMe ? colors.owed : colors.owe} plain fit style={{ maxWidth: '45%' }} />}
+                separator={i < mine.length - 1 || settledMembers.length > 0}
+              />
+            );
+          })}
+          {settledMembers.map((m, i) => (
+            <ListRow
+              key={m._id}
+              leading={<Avatar name={m.name} uri={m.avatarUrl} size={40} />}
+              title={m.name}
+              value={t('home.settledShort')}
+              separator={i < settledMembers.length - 1}
+            />
+          ))}
+        </View>
+      ) : null}
+      <PrimaryButton
+        title={t('expenses.settleUp')}
+        // Still reachable when nothing is open: payment history lives there.
+        variant={hasLoaded && mine.length === 0 ? 'secondary' : 'primary'}
+        onPress={() => navigation.navigate('SettleUp')}
+        style={screen.settle}
+      />
+      <PressableScale
+        onPress={() => navigation.navigate('ExpenseDetails')}
+        accessibilityRole="button"
+        accessibilityHint={t('home.spendingInsights')}
+        style={({ pressed }) => [screen.monthRow, pressed && { opacity: 0.6 }]}
+      >
+        <AppText style={[screen.section, { color: colors.text }]}>{monthTitle(new Date(), dateLocale)}</AppText>
+        <View style={screen.monthTotal}>
+          <AppText style={[screen.note, { color: colors.textSecondary }]}>
+            {moneySummary ? t('home.monthTogether', { amount: formatCurrency(moneySummary.calendarMonthTotal, currency) }) : '—'}
+          </AppText>
+          <Ionicons name="chevron-forward" size={16} color={colors.textSecondary} />
+        </View>
+      </PressableScale>
+      {expenses.length > 0 ? (
+        <AppText style={[screen.note, screen.share, { color: colors.textSecondary }]}>{t('home.yourShare')}</AppText>
+      ) : null}
+    </View>
+  );
+
+  const listHeader = !details ? moneyHeader : (
+    <>
+      {insights}
       {showCategoryHint && (
         <View style={{ paddingHorizontal: spacing.md, marginTop: spacing.md }}>
           <Group style={{ marginHorizontal: 0 }}>
@@ -780,7 +913,17 @@ export const ExpensesScreen: React.FC<{ navigation: any; }> = ({ navigation }) =
 
   return (
     <SanctuaryScreenShell edges={[]} innerStyle={styles.container}>
-      <StatusBarStrip />
+        {/* Rows fade out before they reach the floating tab bar. */}
+        {details ? null : (
+          <LinearGradient
+            pointerEvents="none"
+            colors={[`${colors.canvas}00`, colors.canvas]}
+            locations={[0, 0.55]}
+            style={[screen.fade, { height: TAB_BAR_HEIGHT + 24 }]}
+          />
+        )}
+        {/* Keeps the clock legible while the list scrolls under it. */}
+        {details ? null : <View pointerEvents="none" style={[screen.statusBar, { height: insets.top, backgroundColor: colors.canvas }]} />}
         <FlatList
           ref={listRef}
           data={listRows}
@@ -829,18 +972,6 @@ export const ExpensesScreen: React.FC<{ navigation: any; }> = ({ navigation }) =
                   </AppText>
                 </TouchableOpacity>
               ) : null}
-              <SectionHeading title={t('home.spendingInsights')} />
-              {moneySummary ? (
-                <SpendingChart
-                  byCategory={moneySummary.categoryTotals[insightRange]}
-                  monthlyTrend={moneySummary.insights.monthlyTrend}
-                  predictions={moneySummary.insights.predictions}
-                  selectedRange={insightRange}
-                  onChangeRange={setInsightRange}
-                />
-              ) : (
-                <View style={{ padding: spacing.lg }}><AppText style={{ color: colors.textSecondary }}>{t('spendingChart.noSpendingData')}</AppText></View>
-              )}
             </>
           }
           contentContainerStyle={styles.scrollContent}
@@ -856,3 +987,9 @@ export const ExpensesScreen: React.FC<{ navigation: any; }> = ({ navigation }) =
     </SanctuaryScreenShell>
   );
 };
+
+/** The Money tab: who owes whom, one Settle up button, and what was spent. */
+export const ExpensesScreen: React.FC<{ navigation: any; }> = ({ navigation }) => <ExpensesView navigation={navigation} />;
+
+/** Opened from the month on the Money tab. */
+export const ExpenseDetailsScreen: React.FC<{ navigation: any; }> = ({ navigation }) => <ExpensesView navigation={navigation} details />;

@@ -6,7 +6,6 @@ import { NavigationContainer, useNavigation } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Platform, View, ActivityIndicator } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
 import { useHousehold } from '../context/HouseholdContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -26,7 +25,8 @@ import { HouseholdSelectScreen } from '../screens/Household/HouseholdSelectScree
 
 // Main Screens
 import { HomeScreen } from '../screens/Home/HomeScreen';
-import { ExpensesScreen } from '../screens/Expenses/ExpensesScreen';
+import { FloatingTabBar } from './FloatingTabBar';
+import { ExpensesScreen, ExpenseDetailsScreen } from '../screens/Expenses/ExpensesScreen';
 import { CreateExpenseScreen } from '../screens/Expenses/CreateExpenseScreen';
 import { SettleUpScreen } from '../screens/Expenses/SettleUpScreen';
 import { SettlementHistoryScreen } from '../screens/Expenses/SettlementHistoryScreen';
@@ -73,41 +73,12 @@ const AuthNavigator = () => {
   );
 };
 
-type TabIconName = React.ComponentProps<typeof Ionicons>['name'];
-
-const TAB_ICONS: Record<string, { on: TabIconName; off: TabIconName }> = {
-  Home: { on: 'home', off: 'home-outline' },
-  Expenses: { on: 'wallet', off: 'wallet-outline' },
-  Shopping: { on: 'cart', off: 'cart-outline' },
-  Calendar: { on: 'calendar', off: 'calendar-outline' },
-};
-
-/** Four top-level sections on the standard docked tab bar. Settings lives behind the Home avatar. */
+/** Four top-level sections on a floating tab bar. Settings lives behind the Home avatar. */
 const MainTabs = () => {
   const { t } = useLanguage();
-  const colors = useThemeColors();
 
   return (
-    <Tab.Navigator
-      screenOptions={({ route }) => ({
-        headerShown: false,
-        lazy: true,
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.textTertiary,
-        tabBarStyle: {
-          backgroundColor: colors.surface,
-          borderTopColor: colors.borderLight,
-        },
-        tabBarLabelStyle: {
-          fontSize: 11,
-          fontWeight: fontWeights.semibold,
-        },
-        tabBarIcon: ({ focused, color }) => {
-          const set = TAB_ICONS[route.name] ?? TAB_ICONS.Home;
-          return <Ionicons name={focused ? set.on : set.off} size={25} color={color} />;
-        },
-      })}
-    >
+    <Tab.Navigator tabBar={(props) => <FloatingTabBar {...props} />} screenOptions={{ headerShown: false, lazy: true }}>
       <Tab.Screen name="Home" component={HomeScreen} options={{ tabBarLabel: t('tabs.home') }} />
       <Tab.Screen name="Expenses" component={ExpensesScreen} options={{ tabBarLabel: t('tabs.money') }} />
       <Tab.Screen name="Shopping" component={ShoppingListScreen} options={{ tabBarLabel: t('tabs.shopping') }} />
@@ -194,6 +165,11 @@ const MainNavigator = () => {
           title: t('expenses.settleUp'),
           headerBackTitleVisible: false,
         }}
+      />
+      <MainStack.Screen
+        name="ExpenseDetails"
+        component={ExpenseDetailsScreen}
+        options={{ title: t('expenses.title') }}
       />
       <MainStack.Screen
         name="SettlementHistory"
