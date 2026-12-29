@@ -50,7 +50,7 @@ export const SignupScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   };
 
   return (
-    <AuthScreenLayout title={t('auth.createAccount')} subtitle={t('auth.getStarted')} onBack={() => navigation.navigate('Landing')}>
+    <AuthScreenLayout title={t('auth.createAccount')} onBack={() => navigation.navigate('Landing')}>
       <FormTextInput label={t('auth.name')} value={name} onChangeText={setName} autoCapitalize="words" textContentType="name" autoComplete="name" returnKeyType="next" />
 
       <FormTextInput
@@ -83,7 +83,7 @@ export const SignupScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
         autoComplete="new-password"
       />
 
-      <PrimaryButton title={t('auth.signup')} onPress={handleSignup} loading={loading} />
+      <PrimaryButton title={t('auth.createAccount')} onPress={handleSignup} loading={loading} />
 
       <View style={styles.footer}>
         <AppText style={[styles.footerText, { color: colors.textSecondary }]}>{t('auth.haveAccount')} </AppText>

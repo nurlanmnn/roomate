@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Localization from 'expo-localization';
 import { SanctuaryScreenShell } from '../../components/sanctuary/SanctuaryScreenShell';
 import { householdsApi, Household } from '../../api/householdsApi';
+import { useAuth } from '../../context/AuthContext';
 import { useHousehold } from '../../context/HouseholdContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { AddressField } from '../../components/AddressField';
@@ -24,8 +25,10 @@ import { guessDefaultCurrencyFromLocale } from '../../constants/currencies';
 import { useThemeColors, fontSizes, fontWeights, spacing } from '../../theme';
 import { AppText } from '../../components/AppText';
 import { HeaderIconButton, ScreenHeader } from '../../components/ui/ScreenHeader';
-import { EmptyState } from '../../components/ui/EmptyState';
+import { PrimaryButton } from '../../components/PrimaryButton';
+import { Level } from '../../components/Home/Level';
 import { LoadFailed } from '../../components/ui/LoadFailed';
+import { authErrorMessage } from '../../utils/authErrorMessage';
 import { getCached, dedupedFetch, invalidateCache } from '../../utils/queryCache';
 
 export const HouseholdSelectScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
@@ -46,6 +49,8 @@ export const HouseholdSelectScreen: React.FC<{ navigation: any }> = ({ navigatio
     guessDefaultCurrencyFromLocale(Localization.getLocales()[0]?.languageTag)
   );
   const [joinCode, setJoinCode] = useState('');
+  const [saving, setSaving] = useState(false);
+  const { user } = useAuth();
   const { selectedHousehold, setSelectedHousehold } = useHousehold();
 
   useEffect(() => {
@@ -83,6 +88,7 @@ export const HouseholdSelectScreen: React.FC<{ navigation: any }> = ({ navigatio
       return;
     }
 
+    setSaving(true);
     try {
       const household = await householdsApi.createHousehold({
         name: householdName,
@@ -96,14 +102,13 @@ export const HouseholdSelectScreen: React.FC<{ navigation: any }> = ({ navigatio
       setHouseholdName('');
       setHouseholdAddress('');
       setHouseholdAddressLocation(null);
-      Alert.alert(
-        t('common.success'),
-        `${t('household.householdCreated')}! ${t('householdSettingsScreen.inviteCode')}: ${household.joinCode}`,
-        [{ text: t('common.ok'), onPress: () => handleSelectHousehold(household) }]
-      );
+      // Home opens on the invite code.
+      handleSelectHousehold(household);
     } catch (error: unknown) {
       const err = error as { response?: { data?: { error?: string } } };
       Alert.alert(t('common.error'), err.response?.data?.error || t('alerts.somethingWentWrong'));
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -113,6 +118,7 @@ export const HouseholdSelectScreen: React.FC<{ navigation: any }> = ({ navigatio
       return;
     }
 
+    setSaving(true);
     try {
       const household = await householdsApi.joinHousehold({ joinCode: joinCode.trim().toUpperCase() });
       invalidateCache('households:list');
@@ -121,8 +127,10 @@ export const HouseholdSelectScreen: React.FC<{ navigation: any }> = ({ navigatio
       setJoinCode('');
       handleSelectHousehold(household);
     } catch (error: unknown) {
-      const err = error as { response?: { data?: { error?: string } } };
-      Alert.alert(t('common.error'), err.response?.data?.error || t('household.invalidCode'));
+      const status = (error as { response?: { status?: number } }).response?.status;
+      Alert.alert(t('common.error'), status === 404 ? t('household.invalidCode') : authErrorMessage(error, t));
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -133,14 +141,29 @@ export const HouseholdSelectScreen: React.FC<{ navigation: any }> = ({ navigatio
     navigation.reset({ index: 0, routes: [{ name: 'Main' }] });
   };
 
+  /** Known to have none: the first thing a new account sees. */
+  const firstTime = households.length === 0 && !loading && !loadFailed;
+
   return (
     <SanctuaryScreenShell edges={[]} innerStyle={styles.safeArea}>
       <ScreenHeader
-        title={t('household.yourHouseholds')}
+        title={firstTime ? t('household.setupTitle') : households.length > 0 ? t('household.yourHouseholds') : ''}
         right={<HeaderIconButton icon="sliders"
           accessibilityLabel={t('settings.title')}
           onPress={() => navigation.navigate('Settings', { fromHouseholdSelect: true })} />}
       />
+      {firstTime ? (
+        <ScrollView style={styles.scrollView} contentContainerStyle={styles.setup} bounces={false}>
+          <AppText style={styles.setupBody}>{t('household.setupBody')}</AppText>
+          <View style={styles.setupLevel} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            <Level people={[]} settledPeople={user ? [{ id: user._id, name: user.name, avatar: user.avatarUrl }] : []} myId={user?._id} />
+          </View>
+          <View style={styles.setupActions}>
+            <PrimaryButton title={t('household.createHousehold')} onPress={() => setCreateModalVisible(true)} />
+            <PrimaryButton title={t('household.joinWithCode')} variant="outline" style={{ backgroundColor: colors.canvas }} onPress={() => setJoinModalVisible(true)} />
+          </View>
+        </ScrollView>
+      ) : (
       <View style={{ flex: 1 }}>
         <ScrollView
           style={styles.scrollView}
@@ -167,11 +190,7 @@ export const HouseholdSelectScreen: React.FC<{ navigation: any }> = ({ navigatio
             </View>
           ) : loadFailed ? (
             <LoadFailed onRetry={() => { setLoading(true); void loadHouseholds(); }} />
-          ) : (
-            <EmptyState variant="minimal" icon="home"
-              title={t('household.noHouseholds')}
-              message={t('household.noHouseholdsDescription')} />
-          )}
+          ) : null}
 
           <View style={styles.actionsSection}>
             <ListRow leading={<RowIcon name="plus" />} title={t('household.createHousehold')} onPress={() => setCreateModalVisible(true)} />
@@ -179,6 +198,7 @@ export const HouseholdSelectScreen: React.FC<{ navigation: any }> = ({ navigatio
           </View>
         </ScrollView>
       </View>
+      )}
 
       <BottomSheetModal visible={createModalVisible} closeLabel={t('common.close')} onClose={() => setCreateModalVisible(false)}>
         <FormHeader title={t('household.createHousehold')} onCancel={() => { Keyboard.dismiss(); setCreateModalVisible(false); }} />
@@ -203,14 +223,14 @@ export const HouseholdSelectScreen: React.FC<{ navigation: any }> = ({ navigatio
             </View>
           </View>
         </ScrollView>
-        <FormFooter title={t('common.create')} onPress={handleCreateHousehold} disabled={!householdName.trim()} />
+        <FormFooter title={t('common.create')} onPress={handleCreateHousehold} loading={saving} disabled={!householdName.trim()} />
       </BottomSheetModal>
 
       <BottomSheetModal visible={joinModalVisible} closeLabel={t('common.close')} onClose={() => setJoinModalVisible(false)}>
         <FormHeader title={t('household.joinHousehold')} onCancel={() => { Keyboard.dismiss(); setJoinModalVisible(false); }} />
         <NameField label={t('householdSettingsScreen.inviteCode')} value={joinCode} onChangeText={(v) => setJoinCode(v.toUpperCase())}
           placeholder={t('household.enterCode')} autoCapitalize="characters" autoCorrect={false} autoFocus />
-        <FormFooter title={t('household.joinHousehold')} onPress={handleJoinHousehold} disabled={!joinCode.trim()} />
+        <FormFooter title={t('household.joinHousehold')} onPress={handleJoinHousehold} loading={saving} disabled={!joinCode.trim()} />
       </BottomSheetModal>
     </SanctuaryScreenShell>
   );
@@ -220,6 +240,10 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>, insetBottom: nu
   safeArea: { flex: 1 },
   scrollView: { flex: 1 },
   scrollContent: { flexGrow: 1, paddingTop: spacing.xl, paddingBottom: Math.max(spacing.xl, insetBottom + spacing.lg) },
+  setup: { flexGrow: 1 },
+  setupBody: { fontSize: 17, lineHeight: 24, color: colors.textSecondary, paddingHorizontal: spacing.xl, paddingTop: spacing.xs },
+  setupLevel: { flexGrow: 1, justifyContent: 'flex-end' },
+  setupActions: { backgroundColor: colors.tint, paddingHorizontal: spacing.xl, paddingTop: spacing.xl, paddingBottom: insetBottom + spacing.lg, gap: spacing.md },
   section: { marginBottom: spacing.lg },
   loadingBlock: { paddingVertical: spacing.xxxl, alignItems: 'center', justifyContent: 'center' },
   actionsSection: { marginTop: spacing.md },

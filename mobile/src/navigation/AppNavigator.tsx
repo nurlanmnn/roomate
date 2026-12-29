@@ -1,7 +1,6 @@
 import { AppText } from '../components/AppText';
 import { PrimaryButton } from '../components/PrimaryButton';
 import React, { useEffect } from 'react';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { NavigationContainer, useNavigation } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -13,7 +12,6 @@ import { useThemeColors } from '../theme';
 
 // Auth Screens
 import { LandingScreen } from '../screens/Auth/LandingScreen';
-import { IntroScreen, INTRO_SEEN_KEY } from '../screens/Auth/IntroScreen';
 import { LoginScreen } from '../screens/Auth/LoginScreen';
 import { SignupScreen } from '../screens/Auth/SignupScreen';
 import { VerifyEmailScreen } from '../screens/Auth/VerifyEmailScreen';
@@ -47,24 +45,14 @@ const MainStack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
 
 const AuthNavigator = () => {
-  // First launch on this device shows the short intro before Landing.
-  const [introSeen, setIntroSeen] = React.useState<boolean | null>(null);
-  React.useEffect(() => {
-    AsyncStorage.getItem(INTRO_SEEN_KEY)
-      .then((v) => setIntroSeen(v === '1'))
-      .catch(() => setIntroSeen(true));
-  }, []);
-  if (introSeen === null) return null;
-
   return (
     <AuthStack.Navigator
       screenOptions={{
         headerShown: false,
         contentStyle: { backgroundColor: 'transparent' },
       }}
-      initialRouteName={introSeen ? 'Landing' : 'Intro'}
+      initialRouteName="Landing"
     >
-      <AuthStack.Screen name="Intro" component={IntroScreen} />
       <AuthStack.Screen name="Landing" component={LandingScreen} />
       <AuthStack.Screen name="Login" component={LoginScreen} />
       <AuthStack.Screen name="Signup" component={SignupScreen} />
