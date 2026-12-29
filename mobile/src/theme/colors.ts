@@ -1,19 +1,21 @@
 /**
- * House Number palette.
+ * Quiet list palette: a plain ground, one cobalt accent, ink text. Red and green only ever mark
+ * the direction of money, and always next to words that say the same thing.
  *
- * Light: porcelain ground, cobalt enamel, ink text, marigold for the single loudest action.
- * Dark ("night enamel"): deep navy ground, brighter enamel, lemon marigold.
- *
- * `primary` is the interactive tint: safe as text/icon on `surface` and `background`,
- * and as a fill behind `onPrimary` text. `enamel` is the plaque/header field and always
- * carries `onEnamel` (white) content.
+ * `primary` is the interactive tint: safe as text or icon on `background` and `tint`, and as a
+ * fill behind `onPrimary`. `tint` is the soft field (under the level, icon buttons, sheets' chips).
  */
 const lightColors = {
   // Ground and surfaces
-  background: '#F4F5F8',
-  backgroundGradient: ['#F4F5F8', '#F4F5F8'],
+  background: '#FFFFFF',
+  backgroundGradient: ['#FFFFFF', '#FFFFFF'],
+  // Quiet list: plain ground, the field under the level, and the floating tab bar.
+  canvas: '#FFFFFF',
+  tint: '#EEF1F9',
+  tabBar: '#FFFFFF',
+  tabActive: '#E6EBF8',
   surface: '#FFFFFF',
-  surfaceAlt: '#F8F9FB',
+  surfaceAlt: '#F3F5FA',
   surfaceElevated: '#FFFFFF',
   border: '#D5DAE6',
   borderLight: '#E4E7EE',
@@ -26,18 +28,13 @@ const lightColors = {
   ink: '#10151F',
   onInk: '#FFFFFF',
 
-  // Enamel (brand / interactive)
+  // Brand and interactive
   primary: '#1D3BA8',
   primaryDark: '#162E86',
   primaryLight: '#3D5BD0',
   primarySoft: '#DCE3F8',
   primaryUltraSoft: '#EEF1FB',
   onPrimary: '#FFFFFF',
-  enamel: '#1D3BA8',
-  enamelDeep: '#162E86',
-  onEnamel: '#FFFFFF',
-  onEnamelSecondary: '#D3DCFA',
-  enamelKeyline: 'rgba(255,255,255,0.28)',
 
   // Marigold (the one loud accent; always carries ink text)
   marigold: '#F2B705',
@@ -64,7 +61,7 @@ const lightColors = {
   successSoft: '#DDF1E6',
 
   // Balance direction (always paired with a sign and a word, never colour alone)
-  owed: '#1D3BA8',
+  owed: '#1F6B45',
   owe: '#C42F17',
 
   shadow: 'rgba(16, 21, 31, 0.08)',
@@ -72,32 +69,31 @@ const lightColors = {
 };
 
 const darkColors: typeof lightColors = {
-  background: '#0A0F26',
-  backgroundGradient: ['#0A0F26', '#0A0F26'],
-  surface: '#131A3A',
-  surfaceAlt: '#161D40',
-  surfaceElevated: '#1A2248',
-  border: '#2C3768',
-  borderLight: '#252E57',
+  background: '#0D1122',
+  backgroundGradient: ['#0D1122', '#0D1122'],
+  canvas: '#0D1122',
+  tint: '#181E36',
+  tabBar: '#262E4D',
+  tabActive: '#38426B',
+  surface: '#0D1122',
+  surfaceAlt: '#181E36',
+  surfaceElevated: '#1E2540',
+  border: '#38426B',
+  borderLight: '#2B3352',
 
   text: '#FFFFFF',
   textSecondary: '#AAB3D3',
   textTertiary: '#8C96BB',
   muted: '#8C96BB',
   ink: '#FFFFFF',
-  onInk: '#0A0F26',
+  onInk: '#0D1122',
 
-  primary: '#7C98FF',
-  primaryDark: '#5B7DF5',
+  primary: '#93A8FF',
+  primaryDark: '#7C98FF',
   primaryLight: '#A3B7FF',
   primarySoft: '#1E2A5E',
   primaryUltraSoft: '#161F47',
-  onPrimary: '#0A0F26',
-  enamel: '#2B50D8',
-  enamelDeep: '#2347C8',
-  onEnamel: '#FFFFFF',
-  onEnamelSecondary: '#D6DEFF',
-  enamelKeyline: 'rgba(255,255,255,0.3)',
+  onPrimary: '#0D1122',
 
   marigold: '#FFD84A',
   marigoldSoft: '#3A3212',
@@ -120,7 +116,7 @@ const darkColors: typeof lightColors = {
   success: '#5FD39A',
   successSoft: '#143D2B',
 
-  owed: '#A3B7FF',
+  owed: '#83D9AC',
   owe: '#FF8A76',
 
   shadow: 'rgba(0, 0, 0, 0.3)',

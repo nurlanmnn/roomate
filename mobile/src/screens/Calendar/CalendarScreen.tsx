@@ -10,7 +10,6 @@ import {
   RefreshControl,
   ActivityIndicator,
 } from 'react-native';
-import { SanctuaryScreenShell } from '../../components/sanctuary/SanctuaryScreenShell';
 import { useFocusEffect } from '@react-navigation/native';
 import { useHousehold } from '../../context/HouseholdContext';
 import { useAuth } from '../../context/AuthContext';
@@ -18,28 +17,21 @@ import { useLanguage } from '../../context/LanguageContext';
 import { eventsApi, Event } from '../../api/eventsApi';
 import { choresApi, ChoreRotation } from '../../api/choresApi';
 import { EventCard } from '../../components/EventCard';
-import { EnamelHeader, HeaderIconButton } from '../../components/ui/EnamelHeader';
-import { Sheet } from '../../components/ui/Sheet';
-import { Group, GroupRow, SectionHeading } from '../../components/ui/Group';
+import { ScreenHeader, HeaderIconButton, StatusBarCover } from '../../components/ui/ScreenHeader';
+import { ChipRow } from '../../components/ui/ChipRow';
+import { ListRow, RowIcon } from '../../components/ui/ListRow';
 import { CalendarView } from '../../components/CalendarView';
-import { EmptyState } from '../../components/ui/EmptyState';
-import { LoadFailed } from '../../components/ui/LoadFailed';
 import { AppText } from '../../components/AppText';
 import { formatCalendarListDateHeader } from '../../utils/dateHelpers';
-import { getDateFnsLocale } from '../../utils/dateLocales';
-import { useThemeColors, fonts, fontSizes, fontWeights, spacing, radii, DISPLAY_MAX_FONT_SCALE } from '../../theme';
-import { Ionicons } from '@expo/vector-icons';
+import { getDateFnsLocale, shortDatePattern } from '../../utils/dateLocales';
+import { useThemeColors, fontWeights, spacing, TAB_BAR_HEIGHT } from '../../theme';
 import {
-  addDays,
-  addMonths,
-  endOfMonth,
-  endOfWeek,
   format,
   isSameDay,
+  isToday,
+  isThisYear,
   parseISO,
-  startOfMonth,
   startOfWeek,
-  subMonths,
 } from 'date-fns';
 import {
   getCached,
@@ -54,10 +46,8 @@ import { useChoreCompletion } from '../../hooks/useChoreCompletion';
 import {
   getChoreAssigneeAt,
   getChorePeriodBounds,
-  getChoreCompletionForDate,
   getChorePeriodStart,
   toServerDay,
-  isPeriodCompleted,
 } from '../../utils/choreSchedule';
 
 type CalendarSnapshot = { events: Event[]; chores: ChoreRotation[] };
@@ -102,11 +92,13 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
   const [events, setEvents] = useState<Event[]>(() => initialSnapshot?.events ?? []);
   const [chores, setChores] = useState<ChoreRotation[]>(() => initialSnapshot?.chores ?? []);
   const [loading, setLoading] = useState(false);
-  /** Nothing is claimed to be empty until it has really been read. */
+  // Show empty states only after loading.
   const [loadedHouseholdId, setLoadedHouseholdId] = useState(initialSnapshot ? selectedHousehold?._id : undefined);
   const hasLoaded = !!selectedHousehold && loadedHouseholdId === selectedHousehold._id;
   const [loadFailed, setLoadFailed] = useState(false);
   const [selectedDate, setSelectedDate] = useState(new Date());
+  const [showMonth, setShowMonth] = useState(false);
+  const [visibleMonth, setVisibleMonth] = useState(new Date());
   const [viewMode, setViewMode] = useState<ViewMode>('upcoming');
   const [calendarListVisibleCount, setCalendarListVisibleCount] = useState(CALENDAR_LIST_PAGE_SIZE);
   const scrollRef = useRef<ScrollView>(null);
@@ -134,8 +126,7 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
     const weekKey = format(weekStart, 'yyyy-MM-dd');
     const key = calendarKey(householdId, weekKey);
 
-    // Paint from cache synchronously; only show the spinner if we truly
-    // have nothing yet for this household + week.
+    // Show cached data before fetching.
     const cached = getCached<CalendarSnapshot>(key);
     if (cached) {
       setEvents(cached.events);
@@ -184,12 +175,7 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
     if (selectedHousehold) loadEvents();
   }, [selectedHousehold, loadEvents]);
 
-  /**
-   * Keep the list in sync with the shared query cache. When CreateEventScreen
-   * patches the cache after saving, this subscription fires and copies the
-   * updated snapshot into local state — so the new event is visible the
-   * instant we pop back, without waiting for the focus refetch to round-trip.
-   */
+  // Reflect event saves from the shared cache immediately.
   useEffect(() => {
     if (!selectedHousehold) return;
     const weekStart = startOfWeek(new Date(), { weekStartsOn: 1 });
@@ -232,9 +218,20 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
     ]);
   };
 
-  const handleAddEventOnDate = (date: Date) => {
+  const handleAddEventOnDate = useCallback((date: Date) => {
     navigation.navigate('CreateEvent', { preselectedDate: date.toISOString() });
-  };
+  }, [navigation]);
+
+  useEffect(() => {
+    return navigation.addListener('tabAdd' as any, () => {
+      if (selectedHousehold) handleAddEventOnDate(selectedDate);
+    });
+  }, [navigation, selectedHousehold, selectedDate, handleAddEventOnDate]);
+
+  const handleSelectDate = useCallback((date: Date) => {
+    setSelectedDate(date);
+    setVisibleMonth(date);
+  }, []);
 
   const { handleToggleChoreComplete } = useChoreCompletion({
     selectedHousehold,
@@ -299,66 +296,15 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
 
   const eventDates = useMemo(() => events.map((e) => e.date), [events]);
 
-  /**
-   * Pre-compute the ISO dates (yyyy-MM-dd) across the visible calendar window
-   * where the current user is the chore assignee. We scan a ~3 month range
-   * (prev / current / next) so scrolling the calendar to adjacent months
-   * still shows the indicator without another pass. Cheap — at most
-   * ~90 days * chores.length iterations of a constant-time modulo.
-   */
-  const userChoreDates = useMemo(() => {
-    if (!user || chores.length === 0) return [] as string[];
-    const today = new Date();
-    const rangeStart = startOfWeek(startOfMonth(subMonths(today, 1)), { weekStartsOn: 0 });
-    const rangeEnd = endOfWeek(endOfMonth(addMonths(today, 1)), { weekStartsOn: 0 });
-    const set = new Set<string>();
-    for (let d = rangeStart; d <= rangeEnd; d = addDays(d, 1)) {
-      for (const chore of chores) {
-        const assignee = getChoreAssigneeAt(chore, d);
-        if (assignee?._id !== user._id) continue;
-        // Once the period is ticked off, stop painting it on the calendar —
-        // that's the whole point of "done": out of sight, out of mind.
-        if (isPeriodCompleted(chore, d)) continue;
-        set.add(format(d, 'yyyy-MM-dd'));
-        break;
-      }
-    }
-    return Array.from(set);
-  }, [chores, user]);
+  const calendarMonth = showMonth ? visibleMonth : selectedDate;
 
   const selectedDateEvents = useMemo(() => {
     return events.filter((e) => isSameDay(parseISO(e.date), selectedDate));
   }, [events, selectedDate]);
 
-  /** Chores whose current period contains the selected date, with the
-   *  assignee resolved for that period. Powers the "Selected Day" section so
-   *  tapping a future date tells you who's on duty that week. */
-  const selectedDateChores = useMemo(() => {
-    if (chores.length === 0) return [] as Array<{
-      chore: ChoreRotation;
-      assignee: ReturnType<typeof getChoreAssigneeAt>;
-      periodStart: Date;
-      periodEnd: Date;
-      completion: ReturnType<typeof getChoreCompletionForDate>;
-      isCompleted: boolean;
-    }>;
-    return chores
-      .map((chore) => {
-        const bounds = getChorePeriodBounds(chore, selectedDate);
-        const assignee = getChoreAssigneeAt(chore, selectedDate);
-        if (!bounds || !assignee) return null;
-        const completion = getChoreCompletionForDate(chore, selectedDate);
-        return {
-          chore,
-          assignee,
-          periodStart: bounds.start,
-          periodEnd: bounds.end,
-          completion,
-          isCompleted: completion !== null,
-        };
-      })
-      .filter((x): x is NonNullable<typeof x> => x !== null);
-  }, [chores, selectedDate]);
+  const selectedDateChores = useMemo(() => chores.filter((chore) => (
+    getChorePeriodBounds(chore, selectedDate) && getChoreAssigneeAt(chore, selectedDate)
+  )), [chores, selectedDate]);
 
   const filteredEvents = useMemo(() => {
     // Compare full date+time so today's events move to Past after they occur (not at midnight).
@@ -367,7 +313,8 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
     switch (viewMode) {
       case 'upcoming':
         return events
-          .filter((e) => new Date(e.date) >= now)
+          // The selected day's events are already listed above.
+          .filter((e) => new Date(e.date) >= now && !isSameDay(new Date(e.date), selectedDate))
           .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
       case 'past':
         return events
@@ -375,9 +322,9 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
           .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
       case 'all':
       default:
-        return events.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+        return [...events].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
     }
-  }, [events, viewMode]);
+  }, [events, viewMode, selectedDate]);
 
   const pagedListEvents = useMemo(
     () => filteredEvents.slice(0, calendarListVisibleCount),
@@ -408,318 +355,187 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
     return t('time.all');
   };
 
-  const renderEvent = (event: Event) => (
-    <View key={event._id}>
-      <EventCard event={event} />
-      {isCreator(event) ? (
-        <View style={styles.eventActions}>
-          <TouchableOpacity style={styles.action} onPress={() => handleEditEvent(event)} accessibilityRole="button">
-            <Ionicons name="pencil-outline" size={22} color={colors.primary} />
-            <AppText style={styles.actionText}>{t('common.edit')}</AppText>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.action} onPress={() => handleDeleteEvent(event)} accessibilityRole="button">
-            <Ionicons name="trash-outline" size={22} color={colors.danger} />
-            <AppText style={[styles.actionText, { color: colors.danger }]}>{t('common.delete')}</AppText>
-          </TouchableOpacity>
-        </View>
-      ) : null}
-    </View>
+  const renderEvent = (event: Event, index: number, dayEvents: Event[]) => (
+    <EventCard
+      key={event._id}
+      event={event}
+      separator={index < dayEvents.length - 1}
+      onPress={isCreator(event) ? () => Alert.alert(event.title, undefined, [
+        { text: t('common.edit'), onPress: () => handleEditEvent(event) },
+        { text: t('common.delete'), style: 'destructive', onPress: () => handleDeleteEvent(event) },
+        { text: t('common.cancel'), style: 'cancel' },
+      ]) : undefined}
+    />
+  );
+
+  const sentenceCase = (text: string) => text.charAt(0).toLocaleUpperCase(language) + text.slice(1);
+  const monthLabel = format(calendarMonth, isThisYear(calendarMonth) ? 'LLLL' : 'LLLL yyyy', { locale: dateFnsLocale });
+  const calendar = (
+    <CalendarView
+      embedded
+      mode={showMonth ? 'month' : 'week'}
+      selectedDate={selectedDate}
+      onSelectDate={handleSelectDate}
+      visibleMonth={visibleMonth}
+      onChangeMonth={setVisibleMonth}
+      eventDates={eventDates}
+      onAddEvent={handleAddEventOnDate}
+    />
   );
 
   return (
-    <SanctuaryScreenShell edges={[]} innerStyle={styles.container}>
-      <EnamelHeader
-        title={t('tabs.calendar')}
-        subtitle={selectedHousehold?.name}
+    <View style={styles.container}>
+      <ScreenHeader
+        title={showMonth ? t('tabs.calendar') : sentenceCase(monthLabel)}
         right={selectedHousehold ? <>
           <HeaderIconButton
-            icon="today-outline"
-            accessibilityLabel={t('calendar.today')}
-            onPress={() => setSelectedDate(new Date())}
+            icon="calendar"
+            accessibilityLabel={t(showMonth ? 'calendar.showWeek' : 'calendar.showMonth')}
+            onPress={() => {
+              setVisibleMonth(selectedDate);
+              setShowMonth((value) => !value);
+              scrollRef.current?.scrollTo({ y: 0, animated: !reduceMotionRef.current });
+            }}
           />
-          <HeaderIconButton
-            icon="add-outline"
-            accessibilityLabel={t('calendar.addEvent')}
-            onPress={() => navigation.navigate('CreateEvent')}
-          />
-        </> : undefined}
-      >
-        <View style={styles.selectedDay}>
-          <AppText style={styles.selectedDayNumber} maxFontSizeMultiplier={DISPLAY_MAX_FONT_SCALE}>
-            {format(selectedDate, 'd', { locale: dateFnsLocale })}
-          </AppText>
-          <AppText style={styles.selectedDayLabel}>
-            {format(selectedDate, 'EEEE, MMMM', { locale: dateFnsLocale })}
-          </AppText>
-        </View>
-      </EnamelHeader>
-      <Sheet>
-        {!selectedHousehold ? (
-          <View style={styles.emptyContainer}><AppText style={styles.emptyText}>{t('alerts.selectHousehold')}</AppText></View>
-        ) : (
-          <ScrollView
-            ref={scrollRef}
-            style={styles.scrollView}
-            contentContainerStyle={styles.scrollContent}
-            refreshControl={<RefreshControl refreshing={loading} onRefresh={loadEvents} tintColor={colors.primary} />}
-            keyboardShouldPersistTaps="handled"
-            keyboardDismissMode="on-drag"
-            automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
-            showsVerticalScrollIndicator={false}
-          >
-            <Group style={styles.calendarGroup}>
-              <View>
-                <CalendarView
-                  embedded
-                  selectedDate={selectedDate}
-                  onSelectDate={setSelectedDate}
-                  eventDates={eventDates}
-                  choreDates={userChoreDates}
-                  onAddEvent={handleAddEventOnDate}
-                />
-                <View style={styles.legend}>
-                  <View style={styles.legendItem}>
-                    <View style={[styles.eventDot, { backgroundColor: colors.primary }]} />
-                    <AppText style={styles.legendText}>{t('home.events')}</AppText>
-                  </View>
-                  <View style={styles.legendItem}>
-                    <View style={[styles.choreDot, { backgroundColor: colors.marigold }]} />
-                    <AppText style={styles.legendText}>{t('chores.yourTurn')}</AppText>
-                  </View>
-                </View>
-              </View>
-            </Group>
-
-            <Group style={styles.selectedDayGroup}>
-              <GroupRow
-                title={format(selectedDate, 'EEEE, MMM d', { locale: dateFnsLocale })}
-                trailing={
-                  <TouchableOpacity
-                    style={styles.iconButton}
-                    onPress={() => handleAddEventOnDate(selectedDate)}
-                    accessibilityRole="button"
-                    accessibilityLabel={t('calendar.addEvent')}
-                  >
-                    <Ionicons name="add-circle-outline" size={26} color={colors.primary} />
-                  </TouchableOpacity>
-                }
-              />
-              {selectedDateChores.map(({ chore }, index) => (
-                <ChoreRotationRow
-                  key={`sel-${chore._id}`}
-                  chore={chore}
-                  user={user}
-                  referenceDate={selectedDate}
-                  onToggleComplete={handleToggleChoreComplete}
-                  onGiveTo={handleGiveToChore}
-                  dateFnsLocale={dateFnsLocale}
-                  t={t}
-                  colors={colors}
-                  showDoneBy
-                  isLast={index === selectedDateChores.length - 1}
-                />
-              ))}
-              {selectedDateEvents.map(renderEvent)}
-              {hasLoaded && selectedDateEvents.length === 0 && selectedDateChores.length === 0 ? (
-                <GroupRow
-                  title={t('chores.noChoresOnDay')}
-                  subtitle={t('calendar.addEvent')}
-                  icon="add-circle-outline"
-                  onPress={() => handleAddEventOnDate(selectedDate)}
-                  chevron
-                />
-              ) : null}
-            </Group>
-
-            {hasLoaded ? <><SectionHeading
-              title={t('chores.choreRotation')}
-              actionLabel={chores.length > 0 ? t('chores.manage') : t('chores.setUp')}
-              onAction={() => navigation.getParent()?.navigate('ChoreRotation')}
+          {!isToday(selectedDate) ? (
+            <HeaderIconButton
+              icon="today"
+              accessibilityLabel={t('calendar.today')}
+              onPress={() => handleSelectDate(new Date())}
             />
-            <Group>
-              <GroupRow
-                title={chores.length > 0 ? t('chores.currentPeriod') : t('chores.setUpDescription')}
-                subtitle={chores.length > 0 ? `${format(startOfWeek(new Date(), { weekStartsOn: 1 }), 'MMM d', { locale: dateFnsLocale })} – ${format(addDays(startOfWeek(new Date(), { weekStartsOn: 1 }), 6), 'MMM d', { locale: dateFnsLocale })}` : undefined}
-                icon="repeat-outline"
-                chevron
+          ) : null}
+        </> : undefined}
+      />
+      {!selectedHousehold ? (
+        <View style={styles.emptyContainer}><AppText style={styles.emptyText}>{t('alerts.selectHousehold')}</AppText></View>
+      ) : <>
+        {!showMonth ? calendar : null}
+        <ScrollView
+          ref={scrollRef}
+          style={styles.scrollView}
+          contentContainerStyle={styles.scrollContent}
+          refreshControl={<RefreshControl refreshing={loading} onRefresh={loadEvents} tintColor={colors.primary} />}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
+          showsVerticalScrollIndicator={false}
+        >
+          {showMonth ? calendar : null}
+
+          <AppText accessibilityRole="header" style={styles.sectionHeading}>
+            {isToday(selectedDate) ? t('calendar.today') : sentenceCase(format(selectedDate, shortDatePattern(dateFnsLocale, { weekday: true }), { locale: dateFnsLocale }))}
+          </AppText>
+          {selectedDateChores.map((chore, index) => (
+            <ChoreRotationRow
+              key={`sel-${chore._id}`}
+              chore={chore}
+              user={user}
+              referenceDate={selectedDate}
+              onToggleComplete={handleToggleChoreComplete}
+              onGiveTo={handleGiveToChore}
+              t={t}
+              colors={colors}
+              showDoneBy
+              isLast={index === selectedDateChores.length - 1 && selectedDateEvents.length === 0}
+            />
+          ))}
+          {selectedDateEvents.map(renderEvent)}
+          {hasLoaded && selectedDateEvents.length === 0 && selectedDateChores.length === 0 ? (
+            <ListRow
+              title={t('calendar.addEvent')}
+              subtitle={t('chores.noChoresOnDay')}
+              leading={<RowIcon name="plus" />}
+              onPress={() => handleAddEventOnDate(selectedDate)}
+              separator={false}
+            />
+          ) : null}
+
+          {/* With no events at all, the line under the selected day already says so. */}
+          {hasLoaded && events.length === 0 ? null : <>
+          <AppText accessibilityRole="header" style={styles.sectionHeading}>{listSectionTitle}</AppText>
+          <ChipRow
+            options={VIEW_MODES.map((mode) => ({ value: mode, label: filterLabel(mode) }))}
+            selected={viewMode}
+            onSelect={setViewMode}
+            inset={spacing.xl}
+            style={styles.filterRow}
+          />
+          {loading && events.length === 0 ? (
+            <View style={styles.emptyContainer}><ActivityIndicator size="large" color={colors.primary} /></View>
+          ) : loadFailed && !hasLoaded ? (
+            <ListRow
+              title={t('common.loadFailed')}
+              subtitle={t('common.loadFailedHint')}
+              value={t('common.retry')}
+              leading={<RowIcon name="offline" />}
+              onPress={() => { void loadEvents(); }}
+              separator={false}
+            />
+          ) : Object.keys(eventsByDate).length === 0 ? (
+            <ListRow
+              title={t('calendar.noEvents')}
+              muted
+              separator={false}
+            />
+          ) : Object.entries(eventsByDate).map(([dateKey, dateEvents]) => (
+            <View key={dateKey}>
+              <AppText accessibilityRole="header" style={styles.dayHeading}>
+                {formatCalendarListDateHeader(dateKey, dateFnsLocale, listRelativeDayLabels)}
+              </AppText>
+              {dateEvents.map(renderEvent)}
+            </View>
+          ))}
+          {hasMoreCalendarEvents ? (
+            <TouchableOpacity
+              style={styles.loadMore}
+              onPress={() => setCalendarListVisibleCount((n) => n + CALENDAR_LIST_PAGE_SIZE)}
+              accessibilityRole="button"
+            >
+              <AppText style={styles.actionText}>{t('common.loadMore')} ({pagedListEvents.length}/{filteredEvents.length})</AppText>
+            </TouchableOpacity>
+          ) : null}
+          </>}
+
+          {hasLoaded ? <>
+            <View style={styles.sectionRow}>
+              <AppText accessibilityRole="header" style={styles.sectionTitle}>{t('chores.choreRotation')}</AppText>
+              <TouchableOpacity
+                style={styles.sectionAction}
+                accessibilityRole="button"
+                onPress={() => navigation.getParent()?.navigate('ChoreRotation')}
+              >
+                <AppText style={styles.actionText}>{t(chores.length > 0 ? 'chores.manage' : 'chores.setUp')}</AppText>
+              </TouchableOpacity>
+            </View>
+            {/* The chores themselves are listed under the selected day. */}
+            {chores.length === 0 ? (
+              <ListRow
+                title={t('chores.setUpDescription')}
+                leading={<RowIcon name="repeat" />}
+                separator={false}
                 onPress={() => navigation.getParent()?.navigate('ChoreRotation')}
               />
-              {chores.map((chore, index) => (
-                <ChoreRotationRow
-                  key={chore._id}
-                  chore={chore}
-                  user={user}
-                  referenceDate={new Date()}
-                  onToggleComplete={handleToggleChoreComplete}
-                  onGiveTo={handleGiveToChore}
-                  dateFnsLocale={dateFnsLocale}
-                  t={t}
-                  colors={colors}
-                  showPeriodRange
-                  isLast={index === chores.length - 1}
-                />
-              ))}
-            </Group></> : null}
-
-            <SectionHeading title={t('calendar.sectionShow')} />
-            <View style={styles.filterRow} accessibilityRole="tablist">
-              {VIEW_MODES.map((mode) => (
-                <TouchableOpacity
-                  key={mode}
-                  style={[styles.filterChip, viewMode === mode && styles.filterChipActive]}
-                  onPress={() => setViewMode(mode)}
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected: viewMode === mode }}
-                >
-                  <AppText style={[styles.filterText, viewMode === mode && styles.filterTextActive]}>{filterLabel(mode)}</AppText>
-                </TouchableOpacity>
-              ))}
-            </View>
-            {hasLoaded ? <AppText style={styles.eventCount}>{filteredEvents.length} {t('home.events')}</AppText> : null}
-            <SectionHeading title={listSectionTitle} />
-            {loading && events.length === 0 ? (
-              <View style={styles.emptyContainer}><ActivityIndicator size="large" color={colors.primary} /></View>
-            ) : loadFailed && !hasLoaded ? (
-              <Group><LoadFailed onRetry={() => { void loadEvents(); }} /></Group>
-            ) : Object.keys(eventsByDate).length === 0 ? (
-              <Group><EmptyState
-                icon="calendar-outline"
-                title={t('calendar.noEvents')}
-                message={t('calendar.longPressToAdd')}
-                variant="minimal"
-              /></Group>
-            ) : Object.entries(eventsByDate).map(([dateKey, dateEvents]) => (
-              <Group key={dateKey} style={styles.dateGroup}>
-                <GroupRow
-                  title={formatCalendarListDateHeader(dateKey, dateFnsLocale, listRelativeDayLabels)}
-                  icon="calendar-clear-outline"
-                />
-                {dateEvents.map(renderEvent)}
-              </Group>
-            ))}
-            {hasMoreCalendarEvents ? (
-              <TouchableOpacity
-                style={styles.loadMore}
-                onPress={() => setCalendarListVisibleCount((n) => n + CALENDAR_LIST_PAGE_SIZE)}
-                accessibilityRole="button"
-              >
-                <AppText style={styles.actionText}>{t('common.loadMore')} ({pagedListEvents.length}/{filteredEvents.length})</AppText>
-              </TouchableOpacity>
             ) : null}
-          </ScrollView>
-        )}
-      </Sheet>
-    </SanctuaryScreenShell>
+          </> : null}
+        </ScrollView>
+      </>}
+      <StatusBarCover />
+    </View>
   );
 };
 
 const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
+  container: { flex: 1, backgroundColor: colors.canvas },
   scrollView: { flex: 1 },
-  scrollContent: { paddingBottom: spacing.xxl },
-  selectedDay: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: spacing.sm, paddingTop: spacing.sm },
-  selectedDayNumber: { fontFamily: fonts.displayExtrabold, fontSize: 56, color: colors.onEnamel, fontVariant: ['tabular-nums'] },
-  selectedDayLabel: { fontSize: fontSizes.md, color: colors.onEnamelSecondary, flexShrink: 1 },
-  selectedDayGroup: { marginTop: spacing.sm },
-  calendarGroup: { marginTop: spacing.md },
+  scrollContent: { paddingBottom: TAB_BAR_HEIGHT + spacing.md },
+  sectionHeading: { fontSize: 20, lineHeight: 26, fontWeight: fontWeights.bold, color: colors.text, paddingHorizontal: spacing.xl, paddingTop: spacing.xl, paddingBottom: spacing.xs },
+  dayHeading: { fontSize: 15, lineHeight: 20, fontWeight: fontWeights.semibold, color: colors.textSecondary, paddingHorizontal: spacing.xl, paddingTop: spacing.lg },
+  sectionRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: spacing.sm, paddingHorizontal: spacing.xl, paddingTop: spacing.xl },
+  sectionTitle: { fontSize: 20, lineHeight: 26, fontWeight: fontWeights.bold, color: colors.text, flexShrink: 1 },
+  sectionAction: { minHeight: 44, minWidth: 44, justifyContent: 'center' },
   emptyContainer: { padding: spacing.xxl, alignItems: 'center' },
-  emptyText: {
-    fontSize: fontSizes.md,
-    color: colors.textSecondary,
-    textAlign: 'center'
-  },
-  legend: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs
-  },
-  legendItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    maxWidth: '100%'
-  },
-  eventDot: {
-    width: 6,
-    height: 6,
-    borderRadius: radii.pill
-  },
-  choreDot: {
-    width: 6,
-    height: 6,
-    borderRadius: radii.pill,
-    borderWidth: 1,
-    borderColor: colors.textSecondary
-  },
-  legendText: {
-    fontSize: fontSizes.sm,
-    color: colors.textSecondary,
-    flexShrink: 1
-  },
-  iconButton: {
-    minWidth: 44,
-    minHeight: 44,
-    alignItems: 'center',
-    justifyContent: 'center'
-  },
-  eventActions: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'flex-end',
-    paddingHorizontal: spacing.md,
-    paddingBottom: spacing.xs,
-    gap: spacing.sm
-  },
-  action: {
-    minHeight: 44,
-    minWidth: 44,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: spacing.xs,
-    gap: spacing.xs,
-    maxWidth: '100%'
-  },
-  actionText: {
-    fontSize: fontSizes.sm,
-    fontWeight: fontWeights.semibold,
-    color: colors.primary,
-    flexShrink: 1
-  },
-  filterRow: {
-    marginHorizontal: spacing.md,
-    padding: spacing.xxs,
-    flexDirection: 'row',
-    gap: spacing.xxs,
-    backgroundColor: colors.surface,
-    borderRadius: radii.md
-  },
-  filterChip: {
-    flex: 1,
-    minHeight: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: spacing.xs,
-    borderRadius: radii.sm
-  },
-  filterChipActive: { backgroundColor: colors.primary },
-  filterText: {
-    fontSize: fontSizes.sm,
-    color: colors.textSecondary,
-    textAlign: 'center'
-  },
-  filterTextActive: { color: colors.onPrimary, fontWeight: fontWeights.semibold },
-  eventCount: {
-    fontSize: fontSizes.sm,
-    color: colors.textSecondary,
-    textAlign: 'center',
-    marginTop: spacing.xs
-  },
-  dateGroup: { marginBottom: spacing.md },
-  loadMore: {
-    minHeight: 44,
-    padding: spacing.md,
-    alignItems: 'center'
-  },
+  emptyText: { fontSize: 17, color: colors.textSecondary, textAlign: 'center' },
+  actionText: { fontSize: 15, color: colors.primary, flexShrink: 1 },
+  filterRow: { marginBottom: spacing.xs },
+  loadMore: { minHeight: 44, padding: spacing.md, alignItems: 'center' },
 });

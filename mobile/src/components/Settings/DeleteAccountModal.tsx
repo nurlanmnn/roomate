@@ -12,7 +12,7 @@ import {
 import { AppText } from '../AppText';
 import { PrimaryButton } from '../PrimaryButton';
 import { FormTextInput } from '../FormTextInput';
-import { useThemeColors, fontSizes, fontWeights, radii, spacing } from '../../theme';
+import { useThemeColors, fontWeights, radii, spacing } from '../../theme';
 
 const DELETE_PHRASE = 'DELETE';
 
@@ -84,7 +84,7 @@ export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
           pointerEvents="box-none"
         >
           <ScrollView
-            style={[styles.card, { backgroundColor: colors.surface }]}
+            style={[styles.card, { backgroundColor: colors.canvas }]}
             contentContainerStyle={styles.content}
             keyboardShouldPersistTaps="handled"
             accessibilityViewIsModal
@@ -93,6 +93,8 @@ export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
             <AppText style={[styles.body, { color: colors.textSecondary }]}>{body}</AppText>
 
             <FormTextInput
+              variant="inset"
+              containerStyle={{ ...styles.field, borderBottomColor: colors.border }}
               label={passwordLabel}
               value={password}
               onChangeText={setPassword}
@@ -103,6 +105,7 @@ export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
             />
 
             <FormTextInput
+              variant="inset"
               label={typePhraseLabel}
               value={phrase}
               onChangeText={setPhrase}
@@ -110,7 +113,7 @@ export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
               autoCapitalize="characters"
               autoCorrect={false}
               editable={!loading}
-              containerStyle={{ marginBottom: spacing.xs }}
+              containerStyle={{ ...styles.field, borderBottomColor: colors.border }}
             />
             <AppText style={[styles.hint, { color: colors.textSecondary }]}>{typePhraseHint}</AppText>
 
@@ -138,7 +141,7 @@ const styles = StyleSheet.create({
   keyboard: {
     flex: 1,
     justifyContent: 'center',
-    padding: spacing.lg,
+    padding: spacing.xl,
   },
   card: {
     flexGrow: 0,
@@ -146,20 +149,24 @@ const styles = StyleSheet.create({
     borderRadius: radii.lg,
   },
   content: {
-    padding: spacing.lg,
+    padding: spacing.xl,
   },
   title: {
-    fontSize: fontSizes.xl,
+    fontSize: 20,
     fontWeight: fontWeights.bold,
     marginBottom: spacing.sm,
   },
   body: {
-    fontSize: fontSizes.sm,
+    fontSize: 14,
     marginBottom: spacing.lg,
   },
   hint: {
-    fontSize: fontSizes.sm,
+    fontSize: 14,
     marginBottom: spacing.lg,
+  },
+  field: {
+    paddingHorizontal: 0,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   actions: {
     gap: spacing.sm,

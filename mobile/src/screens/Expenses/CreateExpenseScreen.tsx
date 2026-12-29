@@ -7,14 +7,12 @@ import {
   Alert,
   TouchableOpacity,
   Platform,
-  KeyboardAvoidingView,
   Modal,
   Animated,
   PanResponder,
   Dimensions,
 } from 'react-native';
-import { useHeaderHeight } from '@react-navigation/elements';
-import { Group, GroupRow, SectionHeading } from '../../components/ui/Group';
+import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { Amount } from '../../components/ui/Amount';
 import { AmountField } from '../../components/ui/AmountField';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -24,15 +22,15 @@ import { useHousehold } from '../../context/HouseholdContext';
 import { useAuth } from '../../context/AuthContext';
 import { expensesApi, Expense, ExpenseShare, PairwiseBalance } from '../../api/expensesApi';
 import { expenseTemplatesApi, ExpenseTemplate } from '../../api/expenseTemplatesApi';
-import { FormTextInput } from '../../components/FormTextInput';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { formatCurrency } from '../../utils/formatCurrency';
 import { useHouseholdCurrency } from '../../utils/useHouseholdCurrency';
 import { getCurrencyOption } from '../../constants/currencies';
 import { Avatar } from '../../components/ui/Avatar';
-import { useThemeColors, useTheme, project, spring, springs, useReduceMotion, fontSizes, fontWeights, radii, spacing, fonts } from '../../theme';
+import { useThemeColors, useTheme, project, spring, springs, useReduceMotion, fontWeights, spacing } from '../../theme';
 import { EXPENSE_CATEGORIES, getCategoryById, getExpenseCategoryLabel } from '../../constants/expenseCategories';
-import { Ionicons } from '@expo/vector-icons';
+import { Icon } from '../../components/ui/Icon';
+import { FormScreen, FormHeader, NameField, FormRow, FormInputRow, FormFooter } from '../../components/ui/Form';
 import { AppText } from '../../components/AppText';
 import { BottomSheetModal } from '../../components/ui/BottomSheetModal';
 import { useLanguage } from '../../context/LanguageContext';
@@ -52,7 +50,9 @@ type ExpensesSnapshot = {
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const EDGE_SWIPE_WIDTH = 24; // iOS-like left edge swipe region
 
-export const CreateExpenseScreen: React.FC<{ navigation: any; route: any }> = ({ navigation, route }) => {
+type CreateExpenseRoute = { params?: { expense?: Expense; prefill?: { description?: string; category?: string } } };
+
+export const CreateExpenseScreen: React.FC<{ navigation: any; route: CreateExpenseRoute }> = ({ navigation, route }) => {
   const { selectedHousehold } = useHousehold();
   const { user } = useAuth();
   const colors = useThemeColors();
@@ -60,29 +60,21 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: any }> = ({
   const { t, language } = useLanguage();
   const intlLocale = useMemo(() => toBcp47Locale(language), [language]);
   const insets = useSafeAreaInsets();
-  const headerHeight = useHeaderHeight();
   const reduceMotion = useReduceMotion();
   const reduceMotionRef = useRef(reduceMotion);
   reduceMotionRef.current = reduceMotion;
-  useEffect(() => {
-    navigation.setOptions({
-      headerRight: () => (
-        <TouchableOpacity accessibilityRole="button" onPress={() => navigation.goBack()}
-          style={{ minHeight: 44, minWidth: 44, justifyContent: 'center', paddingHorizontal: spacing.xs }}>
-          <AppText style={{ color: colors.primary, fontSize: fontSizes.md }}>{t('common.cancel')}</AppText>
-        </TouchableOpacity>
-      ),
-    });
-  }, [navigation, colors, t]);
+  // On iOS this screen is a sheet: its top is already below the status bar, and the keyboard
+  // maths needs the gap above it.
   const currency = useHouseholdCurrency();
   const currencySymbol = getCurrencyOption(currency).symbol;
   const editingExpense: Expense | undefined = route?.params?.expense;
   const isEditing = !!editingExpense;
-  const [description, setDescription] = useState('');
+  const [description, setDescription] = useState(() => isEditing ? '' : route?.params?.prefill?.description ?? '');
+  const defaultsHouseholdRef = useRef<string | null>(null);
   const [totalAmount, setTotalAmount] = useState('');
   const [paidBy, setPaidBy] = useState('');
   const [date, setDate] = useState(new Date());
-  const [category, setCategory] = useState<string>('');
+  const [category, setCategory] = useState<string>(() => isEditing ? '' : route?.params?.prefill?.category ?? '');
   const [selectedParticipants, setSelectedParticipants] = useState<string[]>([]);
   const [splitMethod, setSplitMethod] = useState<'even' | 'manual'>('even');
   const [manualShares, setManualShares] = useState<Record<string, string>>({});
@@ -206,327 +198,81 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: any }> = ({
   ).current;
 
   const styles = useMemo(() => StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: colors.background,
-    },
-    keyboardAvoid: {
-      flex: 1,
-    },
-    scrollView: {
-      flex: 1,
-    },
-    emptyContainer: {
-      flex: 1,
-      justifyContent: 'center',
-      alignItems: 'center',
-    },
-    scrollContent: {
-      paddingTop: spacing.sm,
-      paddingBottom: spacing.xxl,
-    },
-    textClose: { minHeight: 44, minWidth: 44, maxWidth: '40%', justifyContent: 'center' },
-    textCloseLabel: { fontSize: fontSizes.md, color: colors.primary },
-    templateFormSheet: {
-      height: '80%',
-    },
-    templateFormContent: { paddingVertical: spacing.lg },
+    container: { flex: 1, backgroundColor: colors.canvas },
+    scrollView: { flex: 1 },
+    emptyContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: spacing.xl },
+    scrollContent: { paddingBottom: spacing.xxl },
+    formValue: { flexShrink: 1, maxWidth: '65%', fontSize: 17, lineHeight: 22, textAlign: 'right', color: colors.textSecondary },
+    avatars: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'center', gap: spacing.xxs, maxWidth: '50%' },
+    morePeople: { fontSize: 15, color: colors.textSecondary },
+    templateLinks: { marginTop: spacing.xl, marginHorizontal: spacing.xl },
+    templateLink: { minHeight: 60, justifyContent: 'center', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+    templateLinkText: { fontSize: 17, lineHeight: 22, color: colors.primary },
+    textClose: { minHeight: 44, minWidth: 44, flexShrink: 1, justifyContent: 'center' },
+    textCloseLabel: { fontSize: 17, color: colors.primary },
+    templateFormSheet: { height: '80%', backgroundColor: colors.canvas },
+    templateFormContent: { paddingBottom: spacing.lg },
     manualAmountInput: {
-      flex: 1, minWidth: 72, minHeight: 44, fontFamily: fonts.displaySemibold, fontSize: 24,
+      flex: 1, minWidth: 72, minHeight: 44, fontWeight: fontWeights.semibold, fontSize: 24,
       fontVariant: ['tabular-nums'], color: colors.text, textAlign: 'right', paddingVertical: spacing.xs,
     },
-    manualShareName: {
-      flexShrink: 1, maxWidth: '55%', fontSize: fontSizes.md, fontWeight: fontWeights.semibold, color: colors.text,
-    },
-    manualShareCurrency: { fontSize: fontSizes.sm, color: colors.textSecondary },
-    remainingLabel: { fontSize: fontSizes.sm, color: colors.textSecondary, flexShrink: 1 },
-    detailsGroup: { marginTop: spacing.lg },
-    cardPad: {
-      padding: spacing.lg,
-    },
-    fieldLabel: {
-      fontSize: fontSizes.sm,
-      fontWeight: fontWeights.semibold,
-      marginBottom: spacing.xs,
-      color: colors.textSecondary,
-    },
+    manualShareName: { flexShrink: 1, maxWidth: '55%', fontSize: 17, color: colors.text },
+    manualShareCurrency: { fontSize: 14, color: colors.textSecondary },
+    remainingLabel: { fontSize: 14, color: colors.textSecondary, flexShrink: 1 },
     selectableRow: {
-      minHeight: 60,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: spacing.sm,
-      paddingVertical: spacing.md,
-      paddingHorizontal: spacing.md,
+      minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.sm,
+      borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border,
     },
-    paidByRowSelected: {
-      backgroundColor: colors.primaryUltraSoft,
-    },
-    participantRowSelected: {
-      backgroundColor: colors.primaryUltraSoft,
-    },
-    rowName: {
-      fontSize: fontSizes.md,
-      fontWeight: fontWeights.medium,
-      color: colors.text,
-      flex: 1,
-    },
-    rowNameSelected: {
-      color: colors.primary,
-      fontWeight: fontWeights.semibold,
-    },
-    selectAllText: {
-      color: colors.primary,
-      fontWeight: fontWeights.semibold,
-      fontSize: fontSizes.sm,
-    },
+    rowName: { fontSize: 17, color: colors.text, flex: 1, minWidth: 0 },
+    rowNameSelected: { color: colors.primary, fontWeight: fontWeights.semibold },
+    selectAllText: { color: colors.primary, fontWeight: fontWeights.semibold, fontSize: 15 },
     participantsHeaderRow: {
-      gap: spacing.sm,
-      flexWrap: 'wrap',
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      marginBottom: spacing.sm,
+      gap: spacing.sm, flexWrap: 'wrap', flexDirection: 'row', alignItems: 'center',
+      justifyContent: 'space-between', marginBottom: spacing.sm,
     },
-    participantHeading: {
-      fontSize: 20,
-      fontWeight: fontWeights.bold,
-      color: colors.text,
-    },
-    sharesTitle: {
-      fontSize: fontSizes.md,
-      fontWeight: fontWeights.semibold,
-      marginBottom: spacing.sm,
-      color: colors.text,
-    },
-    manualShareRow: {
-      minHeight: 60,
-      paddingHorizontal: spacing.md,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: spacing.sm,
-    },
-    remaining: {
-      marginTop: spacing.sm, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.xs,
-    },
-    footerActions: {
-      paddingHorizontal: spacing.md,
-      paddingTop: spacing.md,
-      backgroundColor: colors.surface,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: colors.borderLight,
-    },
-    modalContent: {
-      flex: 1,
-      padding: spacing.md,
-    },
-    emptyTemplates: {
-      flex: 1,
-      justifyContent: 'center',
-      alignItems: 'center',
-      paddingVertical: spacing.xxl,
-    },
-    emptyTemplatesText: {
-      fontSize: fontSizes.lg,
-      fontWeight: fontWeights.semibold,
-      color: colors.text,
-      marginTop: spacing.md,
-    },
-    emptyTemplatesSubtext: {
-      fontSize: fontSizes.md,
-      color: colors.textSecondary,
-      textAlign: 'center',
-      marginTop: spacing.sm,
-      paddingHorizontal: spacing.lg,
-    },
-    templateCard: {
-      minHeight: 60,
-      padding: spacing.md,
-    },
-    templateCardHeader: {
-      gap: spacing.sm,
-      alignItems: 'flex-start',
-      justifyContent: 'space-between',
-      marginBottom: spacing.xs,
-    },
-    templateCardName: {
-      width: '100%',
-      fontSize: fontSizes.lg,
-      fontWeight: fontWeights.bold,
-      color: colors.text,
-      flex: 1,
-    },
-    templateCategoryBadge: {
-      maxWidth: '100%',
-      backgroundColor: colors.primaryUltraSoft,
-      paddingHorizontal: spacing.sm,
-      paddingVertical: spacing.xs,
-      borderRadius: radii.sm,
-    },
-    templateCategoryText: {
-      fontSize: fontSizes.xs,
-      fontWeight: fontWeights.semibold,
-      color: colors.primary,
-    },
-    templateCardDescription: {
-      fontSize: fontSizes.md,
-      color: colors.textSecondary,
-      marginBottom: spacing.sm,
-    },
-    templateCardFooter: {
-      marginTop: spacing.xs,
-    },
-    templateCardInfo: {
-      fontSize: fontSizes.sm,
-      color: colors.textTertiary,
-    },
-    templateCardContainer: {
-      marginHorizontal: 0,
-      marginBottom: spacing.md,
-    },
-    templateCardActions: {
-      flexWrap: 'wrap',
-      paddingHorizontal: spacing.sm,
-      flexDirection: 'row',
-      justifyContent: 'flex-end',
-      gap: spacing.md,
-      marginTop: spacing.xs,
-      paddingTop: spacing.xs,
-    },
-    templateActionButton: {
-      flexShrink: 1,
-      minHeight: 44,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: spacing.xxs,
-      paddingVertical: spacing.xs,
-      paddingHorizontal: spacing.sm,
-    },
-    templateActionText: {
-      flexShrink: 1,
-      fontSize: fontSizes.sm,
-      fontWeight: fontWeights.medium,
-      color: colors.primary,
-    },
-    saveTemplateModalDescription: {
-      paddingHorizontal: spacing.lg,
-      fontSize: fontSizes.md,
-      color: colors.textSecondary,
-      marginBottom: spacing.lg,
-      lineHeight: 20,
-    },
-    pickerSheet: {
-      maxHeight: '86%',
-      paddingBottom: Math.max(insets.bottom, spacing.md),
-    },
-    pickerHeader: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.md,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: colors.borderLight,
-    },
-    pickerTitle: {
-      flex: 1,
-      fontSize: 20,
-      fontWeight: fontWeights.bold,
-      color: colors.text,
-    },
-    pickerClose: {
-      width: 44,
-      height: 44,
-      borderRadius: radii.pill,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: colors.background,
-    },
-    pickerBody: {
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.md,
-    },
-    pickerDone: {
-      paddingHorizontal: spacing.md,
-      paddingTop: spacing.sm,
-    },
-    segment: {
-      flexDirection: 'row',
-      padding: spacing.xxs,
-      borderRadius: radii.lg,
-      backgroundColor: colors.borderLight,
-      marginBottom: spacing.lg,
-    },
+    participantHeading: { fontSize: 20, fontWeight: fontWeights.bold, color: colors.text },
+    sharesTitle: { fontSize: 20, fontWeight: fontWeights.bold, marginBottom: spacing.sm, color: colors.text },
+    manualShareRow: { minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+    remaining: { marginTop: spacing.sm, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.xs },
+    modalContent: { flex: 1, paddingHorizontal: spacing.xl },
+    emptyTemplates: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingVertical: spacing.xxl },
+    emptyTemplatesText: { fontSize: 20, fontWeight: fontWeights.bold, color: colors.text, marginTop: spacing.md, textAlign: 'center' },
+    emptyTemplatesSubtext: { fontSize: 14, color: colors.textSecondary, textAlign: 'center', marginTop: spacing.sm },
+    templateCard: { minHeight: 60, paddingVertical: spacing.md },
+    templateCardHeader: { gap: spacing.xs, alignItems: 'flex-start', marginBottom: spacing.xs },
+    templateCardName: { fontSize: 17, fontWeight: fontWeights.semibold, color: colors.text },
+    templateCategoryText: { fontSize: 14, color: colors.textSecondary },
+    templateCardDescription: { fontSize: 14, color: colors.textSecondary, marginBottom: spacing.sm },
+    templateCardFooter: { marginTop: spacing.xs },
+    templateCardInfo: { fontSize: 14, color: colors.textSecondary },
+    templateCardContainer: { marginHorizontal: 0, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+    templateCardActions: { flexWrap: 'wrap', flexDirection: 'row', justifyContent: 'flex-end', gap: spacing.md },
+    templateActionButton: { flexShrink: 1, minHeight: 44, minWidth: 44, flexDirection: 'row', alignItems: 'center', gap: spacing.xxs, paddingVertical: spacing.xs },
+    templateActionText: { flexShrink: 1, fontSize: 15, color: colors.primary },
+    saveTemplateModalDescription: { paddingHorizontal: spacing.xl, fontSize: 14, color: colors.textSecondary, marginBottom: spacing.lg, lineHeight: 20 },
+    pickerSheet: { maxHeight: '86%', paddingBottom: Math.max(insets.bottom, spacing.md), backgroundColor: colors.canvas },
+    pickerHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, paddingHorizontal: spacing.xl, paddingVertical: spacing.md },
+    pickerTitle: { flex: 1, fontSize: 20, fontWeight: fontWeights.bold, color: colors.text },
+    pickerClose: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+    pickerBody: { paddingHorizontal: spacing.xl, paddingVertical: spacing.md },
+    pickerDone: { paddingHorizontal: spacing.xl, paddingTop: spacing.sm },
+    segment: { marginBottom: spacing.lg },
     segmentOption: {
-      flexDirection: 'row',
-      gap: spacing.xs,
-      padding: spacing.xs,
-      flex: 1,
-      minHeight: 44,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderRadius: radii.md,
+      flexDirection: 'row', gap: spacing.sm, paddingVertical: spacing.sm, minHeight: 60,
+      alignItems: 'center', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border,
     },
-    segmentOptionActive: {
-      backgroundColor: colors.surface,
-    },
-    segmentText: {
-      flexShrink: 1,
-      textAlign: 'center',
-      fontSize: fontSizes.sm,
-      fontWeight: fontWeights.medium,
-      color: colors.textSecondary,
-    },
-    segmentTextActive: {
-      color: colors.primary,
-      fontWeight: fontWeights.semibold,
-    },
-    categoryRow: {
-      paddingVertical: spacing.sm,
-      paddingHorizontal: spacing.md,
-      flexDirection: 'row',
-      alignItems: 'center',
-      minHeight: 60,
-      gap: spacing.md,
-    },
-    categoryIcon: {
-      width: 34,
-      height: 34,
-      borderRadius: radii.md,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    amountInput: {
-      minHeight: 72,
-      fontFamily: fonts.displayBold,
-      fontSize: 48,
-      fontVariant: ['tabular-nums'],
-      color: colors.text,
-      paddingVertical: spacing.xs,
-    },
-    amountCurrency: {
-      color: colors.textSecondary,
-      fontSize: fontSizes.md,
-    },
-    householdName: {
-      paddingHorizontal: spacing.lg,
-      paddingTop: spacing.sm,
-      color: colors.textSecondary,
-      fontSize: fontSizes.sm,
-    },
-    categoryLabel: {
-      flex: 1,
-      fontSize: fontSizes.md,
-      color: colors.text,
-    },
+    segmentText: { flex: 1, fontSize: 17, color: colors.text },
+    segmentTextActive: { color: colors.primary, fontWeight: fontWeights.semibold },
+    categoryRow: { paddingVertical: spacing.sm, flexDirection: 'row', alignItems: 'center', minHeight: 60, gap: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+    categoryIcon: { width: 24, alignItems: 'center', justifyContent: 'center' },
+    categoryLabel: { flex: 1, fontSize: 17, color: colors.text },
   }), [colors, insets.bottom]);
 
-  // Only set default paidBy and participants when creating new (not editing)
   useEffect(() => {
-    if (isEditing) return; // Skip for edit mode
-    if (selectedHousehold && user) {
-      setPaidBy(user._id);
-      setSelectedParticipants([user._id]);
-    }
+    if (isEditing || !selectedHousehold || !user || defaultsHouseholdRef.current === selectedHousehold._id) return;
+    defaultsHouseholdRef.current = selectedHousehold._id;
+    setPaidBy(user._id);
+    setSelectedParticipants(selectedHousehold.members.map(member => member._id));
   }, [selectedHousehold, user, isEditing]);
 
   useEffect(() => {
@@ -687,9 +433,6 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: any }> = ({
       setManualShares(newShares);
     } else {
       setSelectedParticipants([...selectedParticipants, memberId]);
-      if (splitMethod === 'even' && selectedParticipants.length > 0) {
-        // Recalculate even split
-      }
     }
   };
 
@@ -814,9 +557,17 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: any }> = ({
     }
   };
 
+  const header = (
+    <View style={{ paddingTop: Platform.OS === 'ios' ? 0 : insets.top }}>
+      <FormHeader title={isEditing ? t('expenses.editExpense') : t('expenses.addExpense')}
+        onCancel={() => navigation.goBack()} />
+    </View>
+  );
+
   if (!selectedHousehold) {
     return (
       <SanctuaryScreenShell edges={['bottom']} innerStyle={styles.container}>
+        {header}
         <View style={styles.emptyContainer}>
           <AppText>{t('alerts.selectHousehold')}</AppText>
         </View>
@@ -831,21 +582,18 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: any }> = ({
   const participantCount = selectedParticipants.length;
   const participantLabel =
     participantCount === 1 ? t('expenses.participant') : t('expenses.participantPlural');
-  const splitSummary = `${splitMethod === 'even' ? t('expenses.splitEvenly') : t('expenses.splitManually')} • ${participantCount} ${participantLabel}`;
+  const splitSummary = `${splitMethod === 'even' ? t('expenses.splitEvenly') : t('expenses.splitManually')}, ${participantCount} ${participantLabel}`;
 
   return (
     <SanctuaryScreenShell edges={[]} innerStyle={styles.container}>
-      <KeyboardAvoidingView
-        style={styles.keyboardAvoid}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        keyboardVerticalOffset={headerHeight}
-      >
+      {header}
+      <FormScreen>
         <ScrollView
           style={styles.scrollView}
           contentContainerStyle={styles.scrollContent}
           contentInsetAdjustmentBehavior="automatic"
           keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="interactive"
+          keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
           showsVerticalScrollIndicator={false}
         >
           <AmountField
@@ -854,70 +602,52 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: any }> = ({
             currency={currency}
             symbol={currencySymbol}
             label={t('expenses.totalAmount')}
-            meta={selectedHousehold.name}
+            hideCaption
+            supportingText={splitMethod === 'even' && participantCount > 0 && totalCents > 0
+              ? t('expenses.amountEach', { amount: formatCurrency(Math.ceil(totalCents / participantCount) / 100, currency) })
+              : undefined}
             autoFocus={!isEditing}
           />
-          <Group>
-            <FormTextInput
-              variant="inset"
-              label={t('expenses.description')}
-              value={description}
-              onChangeText={setDescription}
-              placeholder={t('expenses.descriptionPlaceholder')}
-              autoCapitalize="sentences"
-              returnKeyType="done"
-            />
-          </Group>
-
-          <Group style={styles.detailsGroup}>
-            <GroupRow title={t('expenses.sectionPaidBy')} value={paidByMember?.name}
-              chevron onPress={() => setActivePicker('paidBy')} />
-            <GroupRow title={t('expenses.splitMethod')} subtitle={`${participantCount} ${participantLabel}`}
-              value={splitMethod === 'even' ? t('expenses.splitEvenly') : t('expenses.splitManually')}
-              accessibilityLabel={`${t('expenses.splitMethod')}: ${splitSummary}`}
-              chevron onPress={() => setActivePicker('split')} />
-            <GroupRow title={t('expenses.date')}
-              value={date.toLocaleDateString(intlLocale, { year: 'numeric', month: 'short', day: 'numeric' })}
-              chevron onPress={() => setActivePicker('date')} />
-            <GroupRow title={t('expenses.category')}
-              value={selectedCategory ? getExpenseCategoryLabel(t, selectedCategory.id) : t('common.optional')}
-              chevron onPress={() => setActivePicker('category')} />
-          </Group>
-
-          {splitMethod === 'even' && selectedParticipants.length > 0 && totalAmount ? (
-            <>
-              <SectionHeading title={`${t('expenses.shares')} (${t('expenses.evenSplit')})`} />
-              <Group>
-                {splitEvenly(totalCents, selectedParticipants).map((share, index) => {
-                  const member = selectedHousehold.members.find((m) => m._id === share.userId);
-                  return <GroupRow key={index} title={member?.name || ''} titleLines={0}
-                    leading={<Avatar name={member?.name} uri={member?.avatarUrl} size={32} />}
-                    trailing={<Amount value={share.amount} currency={currency} size={18} fit />} />;
+          <FormInputRow label={t('expenses.whatFor')} value={description} onChangeText={setDescription}
+            multiline placeholder={t('expenses.descriptionPlaceholder')} autoCapitalize="sentences" />
+          <FormRow label={t('expenses.sectionPaidBy')}
+            value={paidBy === user?._id ? t('expenses.you') : paidByMember?.name} onPress={() => setActivePicker('paidBy')} />
+          <FormRow label={t(splitMethod === 'even' ? 'expenses.splitEquallyBetween' : 'expenses.splitMethod')}
+            accessibilityLabel={`${t('expenses.splitMethod')}: ${splitSummary}${splitMethod === 'manual' && remaining !== 0 ? `. ${t('expenses.remainingToAssign')} ${formatCurrency(remaining, currency)}` : ''}`}
+            onPress={() => setActivePicker('split')}>
+            {splitMethod === 'even' ? (
+              <View style={styles.avatars} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                {selectedParticipants.slice(0, 4).map(id => {
+                  const member = selectedHousehold.members.find(item => item._id === id);
+                  return <Avatar key={id} name={member?.name} uri={member?.avatarUrl} size={28} />;
                 })}
-              </Group>
-            </>
-          ) : null}
-
-          <SectionHeading title={t('expenses.sectionTemplates')} />
-          <Group>
-            <View accessibilityState={{ disabled: loadingTemplates }}>
-              <GroupRow title={templates.length > 0 ? `${t('expenses.loadTemplate')} (${templates.length})` : t('expenses.loadTemplate')}
-                action titleLines={0}
-                onPress={loadingTemplates ? undefined : () => setShowTemplatesModal(true)} />
+                {participantCount > 4 ? <AppText style={styles.morePeople}>+{participantCount - 4}</AppText> : null}
+              </View>
+            ) : (
+              <AppText style={[styles.formValue, remaining !== 0 && { color: colors.danger }]}>
+                {remaining !== 0 ? `${t('expenses.remainingToAssign')} ${formatCurrency(remaining, currency)}` : t('expenses.splitManually')}
+              </AppText>
+            )}
+          </FormRow>
+          <FormRow label={t('expenses.date')}
+            value={date.toLocaleDateString(intlLocale, { year: 'numeric', month: 'short', day: 'numeric' })}
+            onPress={() => setActivePicker('date')} />
+          <FormRow label={t('expenses.category')}
+            value={selectedCategory ? getExpenseCategoryLabel(t, selectedCategory.id) : t('common.optional')}
+            onPress={() => setActivePicker('category')} />
+            <View style={styles.templateLinks}>
+              <TouchableOpacity style={styles.templateLink} accessibilityRole="button" disabled={loadingTemplates}
+                accessibilityState={{ disabled: loadingTemplates, busy: loadingTemplates }} onPress={() => setShowTemplatesModal(true)}>
+                <AppText style={styles.templateLinkText}>{templates.length > 0 ? `${t('expenses.loadTemplate')} (${templates.length})` : t('expenses.loadTemplate')}</AppText>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.templateLink} accessibilityRole="button" onPress={() => setShowSaveTemplateModal(true)}>
+                <AppText style={styles.templateLinkText}>{t('expenses.saveAsTemplate')}</AppText>
+              </TouchableOpacity>
             </View>
-            <GroupRow title={t('expenses.saveAsTemplate')} action titleLines={0}
-              onPress={() => setShowSaveTemplateModal(true)} />
-          </Group>
         </ScrollView>
-        <View style={[styles.footerActions, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
-          <PrimaryButton
-            title={isEditing ? t('expenses.updateExpense') : t('expenses.saveExpense')}
-            onPress={handleSubmit}
-            loading={loading}
-            disabled={!canSubmit}
-          />
-        </View>
-      </KeyboardAvoidingView>
+        <FormFooter title={isEditing ? t('expenses.updateExpense') : t('expenses.saveExpense')}
+          onPress={handleSubmit} loading={loading} disabled={!canSubmit} />
+      </FormScreen>
 
     <BottomSheetModal visible={activePicker !== null} onClose={() => setActivePicker(null)}
       closeLabel={t('common.close')} style={styles.pickerSheet}>
@@ -932,13 +662,13 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: any }> = ({
                     : t('expenses.selectCategory')}
             </AppText>
             <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('common.close')} style={styles.pickerClose} onPress={() => setActivePicker(null)}>
-              <Ionicons name="close-outline" size={20} color={colors.textSecondary} />
+              <Icon name="close" size={20} color={colors.textSecondary} />
             </TouchableOpacity>
           </View>
 
           {activePicker === 'paidBy' ? (
             <ScrollView contentContainerStyle={styles.pickerBody}>
-              <Group style={{ marginHorizontal: 0 }}>
+              <View>
               {selectedHousehold.members.map((member) => {
                 const selected = paidBy === member._id;
                 return (
@@ -946,10 +676,7 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: any }> = ({
                     accessibilityRole="radio"
                     accessibilityState={{ selected, checked: selected }}
                     key={member._id}
-                    style={[
-                      styles.selectableRow,
-                      selected && styles.paidByRowSelected,
-                    ]}
+                    style={styles.selectableRow}
                     onPress={() => {
                       setPaidBy(member._id);
                       setActivePicker(null);
@@ -957,11 +684,11 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: any }> = ({
                   >
                     <Avatar name={member.name} uri={member.avatarUrl} size={32} />
                     <AppText style={[styles.rowName, selected && styles.rowNameSelected]}>{member.name}</AppText>
-                    {selected ? <Ionicons name="checkmark-circle-outline" size={22} color={colors.primary} /> : null}
+                    {selected ? <Icon name="check" size={22} color={colors.primary} /> : null}
                   </TouchableOpacity>
                 );
               })}
-              </Group>
+              </View>
             </ScrollView>
           ) : null}
 
@@ -970,26 +697,26 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: any }> = ({
               <ScrollView contentContainerStyle={styles.pickerBody} keyboardShouldPersistTaps="handled">
                 <View style={styles.segment}>
                   <TouchableOpacity
-                    style={[styles.segmentOption, splitMethod === 'even' && styles.segmentOptionActive]}
+                    style={styles.segmentOption}
                     accessibilityRole="radio"
                     accessibilityState={{ selected: splitMethod === 'even', checked: splitMethod === 'even' }}
                     onPress={() => setSplitMethod('even')}
                   >
-                    <Ionicons name={splitMethod === 'even' ? 'checkmark-circle-outline' : 'ellipse-outline'} size={22} color={colors.primary} />
                     <AppText style={[styles.segmentText, splitMethod === 'even' && styles.segmentTextActive]}>
                       {t('expenses.splitEvenly')}
                     </AppText>
+                    {splitMethod === 'even' ? <Icon name="check" size={22} color={colors.primary} /> : null}
                   </TouchableOpacity>
                   <TouchableOpacity
-                    style={[styles.segmentOption, splitMethod === 'manual' && styles.segmentOptionActive]}
+                    style={styles.segmentOption}
                     accessibilityRole="radio"
                     accessibilityState={{ selected: splitMethod === 'manual', checked: splitMethod === 'manual' }}
                     onPress={() => setSplitMethod('manual')}
                   >
-                    <Ionicons name={splitMethod === 'manual' ? 'checkmark-circle-outline' : 'ellipse-outline'} size={22} color={colors.primary} />
                     <AppText style={[styles.segmentText, splitMethod === 'manual' && styles.segmentTextActive]}>
                       {t('expenses.splitManually')}
                     </AppText>
+                    {splitMethod === 'manual' ? <Icon name="check" size={22} color={colors.primary} /> : null}
                   </TouchableOpacity>
                 </View>
                 <View style={styles.participantsHeaderRow}>
@@ -1001,7 +728,7 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: any }> = ({
                     </AppText>
                   </TouchableOpacity>
                 </View>
-                <Group style={{ marginHorizontal: 0 }}>
+                <View>
                   {selectedHousehold.members.map((member) => {
                     const selected = selectedParticipants.includes(member._id);
                     return (
@@ -1009,28 +736,25 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: any }> = ({
                         accessibilityRole="checkbox"
                         accessibilityState={{ checked: selected }}
                         key={member._id}
-                        style={[
-                          styles.selectableRow,
-                          selected && styles.participantRowSelected,
-                        ]}
+                        style={styles.selectableRow}
                         onPress={() => toggleParticipant(member._id)}
                       >
                         <Avatar name={member.name} uri={member.avatarUrl} size={32} />
                         <AppText style={[styles.rowName, selected && styles.rowNameSelected]}>{member.name}</AppText>
-                        <Ionicons name={selected ? 'checkmark-circle-outline' : 'ellipse-outline'} size={22} color={colors.primary} />
+                        {selected ? <Icon name="check" size={22} color={colors.primary} /> : null}
                       </TouchableOpacity>
                     );
                   })}
-                </Group>
+                </View>
                 {splitMethod === 'manual' ? (
                   <View style={{ marginTop: spacing.lg }}>
                     <AppText style={styles.sharesTitle}>{t('expenses.manualShares')}</AppText>
-                    <Group style={{ marginHorizontal: 0 }}>
+                    <View>
                     {selectedParticipants.map((userId) => {
                       const member = selectedHousehold.members.find((item) => item._id === userId);
                       return (
                         <View key={userId} style={styles.manualShareRow}>
-                          <AppText style={styles.manualShareName} numberOfLines={2}>{member?.name}</AppText>
+                          <AppText style={styles.manualShareName}>{member?.name}</AppText>
                           <TextInput accessibilityLabel={`${member?.name}: ${t('expenses.amount')} (${currency})`}
                             value={manualShares[userId] || ''}
                             onChangeText={(text) => setManualShares({ ...manualShares, [userId]: cleanAmountInput(text) })}
@@ -1041,9 +765,9 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: any }> = ({
                         </View>
                       );
                     })}
-                    </Group>
+                    </View>
                     <View style={styles.remaining} accessibilityLiveRegion="polite">
-                      <Ionicons name={remaining !== 0 ? 'alert-circle-outline' : 'checkmark-circle-outline'} size={22}
+                      <Icon name={remaining !== 0 ? 'alert' : 'check'} size={22}
                         color={remaining !== 0 ? colors.danger : colors.textSecondary} />
                       <AppText style={styles.remainingLabel}>{t('expenses.remainingToAssign')}:</AppText>
                       <Amount value={remaining} currency={currency} size={22} fit
@@ -1079,7 +803,7 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: any }> = ({
 
           {activePicker === 'category' ? (
             <ScrollView contentContainerStyle={styles.pickerBody}>
-              <Group style={{ marginHorizontal: 0 }}>
+              <View>
               {category ? (
                 <TouchableOpacity
                   accessibilityRole="button"
@@ -1089,8 +813,8 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: any }> = ({
                     setActivePicker(null);
                   }}
                 >
-                  <View style={[styles.categoryIcon, { backgroundColor: colors.background }]}>
-                    <Ionicons name="close-circle-outline" size={20} color={colors.textSecondary} />
+                  <View style={styles.categoryIcon}>
+                    <Icon name="close-circle" size={20} color={colors.textSecondary} />
                   </View>
                   <AppText style={styles.categoryLabel}>{t('expenses.clearCategorySelection')}</AppText>
                 </TouchableOpacity>
@@ -1106,14 +830,14 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: any }> = ({
                     setActivePicker(null);
                   }}
                 >
-                  <View style={[styles.categoryIcon, { backgroundColor: colors.primaryUltraSoft }]}>
-                    <Ionicons name={item.icon as any} size={20} color={colors.primary} />
+                  <View style={styles.categoryIcon}>
+                    <Icon name={item.icon} size={20} color={colors.primary} />
                   </View>
-                  <AppText style={styles.categoryLabel}>{getExpenseCategoryLabel(t, item.id)}</AppText>
-                  {category === item.id ? <Ionicons name="checkmark-circle-outline" size={22} color={colors.primary} /> : null}
+                  <AppText style={[styles.categoryLabel, category === item.id && styles.rowNameSelected]}>{getExpenseCategoryLabel(t, item.id)}</AppText>
+                  {category === item.id ? <Icon name="check" size={22} color={colors.primary} /> : null}
                 </TouchableOpacity>
               ))}
-              </Group>
+              </View>
             </ScrollView>
           ) : null}
     </BottomSheetModal>
@@ -1125,21 +849,20 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: any }> = ({
       transparent={false}
       onRequestClose={() => setShowTemplatesModal(false)}
     >
-      <SanctuaryScreenShell edges={['top', 'bottom']} innerStyle={{ flex: 1 }}>
+      <SanctuaryScreenShell edges={['bottom']} innerStyle={styles.container}>
         <Animated.View
           style={{ flex: 1, transform: [{ translateX: templateModalTranslateX }] }}
           {...templatesModalPanResponder.panHandlers}
         >
-          <View style={styles.pickerHeader}>
-            <AppText accessibilityRole="header" style={styles.pickerTitle}>{t('expenses.loadTemplate')}</AppText>
-            <TouchableOpacity accessibilityRole="button" style={styles.textClose} onPress={() => dismissTemplatesModal()}>
+          <ScreenHeader title={t('expenses.loadTemplate')}
+            right={<TouchableOpacity accessibilityRole="button" accessibilityLabel={t('common.close')}
+              style={styles.textClose} onPress={() => dismissTemplatesModal()}>
               <AppText style={styles.textCloseLabel}>{t('common.close')}</AppText>
-            </TouchableOpacity>
-          </View>
+            </TouchableOpacity>} />
           <ScrollView style={styles.modalContent}>
           {templates.length === 0 ? (
             <View style={styles.emptyTemplates}>
-              <Ionicons name="document-text-outline" size={48} color={colors.textTertiary} />
+              <Icon name="document" size={48} color={colors.textTertiary} />
               <AppText style={styles.emptyTemplatesText}>{t('expenses.noTemplates')}</AppText>
               <AppText style={styles.emptyTemplatesSubtext}>
                 {t('expenses.noTemplatesDescription')}
@@ -1149,7 +872,7 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: any }> = ({
             templates.map((template) => {
               const isCreator = user && template.userId === user._id;
               return (
-                <Group key={template._id} style={styles.templateCardContainer}>
+                <View key={template._id} style={styles.templateCardContainer}>
                   <TouchableOpacity
                     accessibilityRole="button"
                     style={styles.templateCard}
@@ -1158,7 +881,7 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: any }> = ({
                     <View style={styles.templateCardHeader}>
                       <AppText style={styles.templateCardName}>{template.name}</AppText>
                       {template.category && (
-                        <View style={styles.templateCategoryBadge}>
+                        <View>
                           <AppText style={styles.templateCategoryText}>{getExpenseCategoryLabel(t, template.category)}</AppText>
                         </View>
                       )}
@@ -1168,7 +891,7 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: any }> = ({
                     )}
                     <View style={styles.templateCardFooter}>
                       <AppText style={styles.templateCardInfo}>
-                        {template.splitMethod === 'even' ? t('expenses.evenSplit') : t('expenses.splitManually')} • {template.defaultParticipants.length} {template.defaultParticipants.length !== 1 ? t('expenses.participantPlural') : t('expenses.participant')}
+                        {template.splitMethod === 'even' ? t('expenses.evenSplit') : t('expenses.splitManually')}, {template.defaultParticipants.length} {template.defaultParticipants.length !== 1 ? t('expenses.participantPlural') : t('expenses.participant')}
                       </AppText>
                     </View>
                   </TouchableOpacity>
@@ -1179,7 +902,7 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: any }> = ({
                         style={styles.templateActionButton}
                         onPress={() => handleEditTemplate(template)}
                       >
-                        <Ionicons name="pencil-outline" size={18} color={colors.primary} />
+                        <Icon name="pencil" size={18} color={colors.primary} />
                         <AppText style={styles.templateActionText}>{t('common.edit')}</AppText>
                       </TouchableOpacity>
                       <TouchableOpacity
@@ -1189,14 +912,14 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: any }> = ({
                         accessibilityState={{ disabled: deletingTemplateId === template._id, busy: deletingTemplateId === template._id }}
                         disabled={deletingTemplateId === template._id}
                       >
-                        <Ionicons name="trash-outline" size={18} color={colors.danger} />
+                        <Icon name="trash" size={18} color={colors.danger} />
                         <AppText style={[styles.templateActionText, { color: colors.danger }]}>
                           {deletingTemplateId === template._id ? t('expenses.deleting') : t('common.delete')}
                         </AppText>
                       </TouchableOpacity>
                     </View>
                   )}
-                </Group>
+                </View>
               );
             })
           )}
@@ -1208,43 +931,25 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: any }> = ({
     {/* Save Template Modal */}
     <BottomSheetModal visible={showSaveTemplateModal} onClose={closeSaveTemplateModal} closeLabel={t('common.close')}
       style={styles.templateFormSheet}>
-          <View style={styles.pickerHeader}>
-            <AppText accessibilityRole="header" style={styles.pickerTitle}>{t('expenses.saveAsTemplate')}</AppText>
-            <TouchableOpacity accessibilityRole="button" style={styles.textClose} onPress={closeSaveTemplateModal}>
-              <AppText style={styles.textCloseLabel}>{t('common.cancel')}</AppText>
-            </TouchableOpacity>
-          </View>
-          <ScrollView contentContainerStyle={styles.templateFormContent} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
+          <FormHeader title={t('expenses.saveAsTemplate')} onCancel={closeSaveTemplateModal} />
+          <ScrollView contentContainerStyle={styles.templateFormContent} keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}>
+            <NameField label={t('expenses.templateName')} value={templateName} onChangeText={setTemplateName}
+              placeholder={t('expenses.templateNamePlaceholder')} autoCapitalize="sentences" returnKeyType="done" multiline autoFocus />
             <AppText style={styles.saveTemplateModalDescription}>{t('expenses.saveTemplateDescription')}</AppText>
-            <Group>
-              <FormTextInput variant="inset" label={t('expenses.templateName')} value={templateName} onChangeText={setTemplateName}
-                placeholder={t('expenses.templateNamePlaceholder')} autoCapitalize="sentences" returnKeyType="done" />
-            </Group>
           </ScrollView>
-          <View style={[styles.footerActions, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
-            <PrimaryButton title={t('expenses.saveAsTemplate')} onPress={handleSaveTemplate} />
-          </View>
+          <FormFooter title={t('expenses.saveAsTemplate')} onPress={handleSaveTemplate} />
     </BottomSheetModal>
 
     {/* Edit Template Modal */}
     <BottomSheetModal visible={showEditTemplateModal} onClose={closeEditTemplateModal} closeLabel={t('common.close')}
       style={styles.templateFormSheet}>
-          <View style={styles.pickerHeader}>
-            <AppText accessibilityRole="header" style={styles.pickerTitle}>{t('expenses.editTemplate')}</AppText>
-            <TouchableOpacity accessibilityRole="button" style={styles.textClose} onPress={closeEditTemplateModal}>
-              <AppText style={styles.textCloseLabel}>{t('common.cancel')}</AppText>
-            </TouchableOpacity>
-          </View>
-          <ScrollView contentContainerStyle={styles.templateFormContent} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
+          <FormHeader title={t('expenses.editTemplate')} onCancel={closeEditTemplateModal} />
+          <ScrollView contentContainerStyle={styles.templateFormContent} keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}>
+            <NameField label={t('expenses.templateName')} value={templateName} onChangeText={setTemplateName}
+              placeholder={t('expenses.templateNamePlaceholder')} autoCapitalize="sentences" returnKeyType="done" multiline />
             <AppText style={styles.saveTemplateModalDescription}>{t('expenses.updateTemplateDescription')}</AppText>
-            <Group>
-              <FormTextInput variant="inset" label={t('expenses.templateName')} value={templateName} onChangeText={setTemplateName}
-                placeholder={t('expenses.templateNamePlaceholder')} autoCapitalize="sentences" returnKeyType="done" />
-            </Group>
           </ScrollView>
-          <View style={[styles.footerActions, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
-            <PrimaryButton title={t('common.update')} onPress={handleUpdateTemplate} />
-          </View>
+          <FormFooter title={t('common.update')} onPress={handleUpdateTemplate} />
     </BottomSheetModal>
     </SanctuaryScreenShell>
   );

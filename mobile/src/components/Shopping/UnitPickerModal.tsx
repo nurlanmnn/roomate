@@ -9,13 +9,13 @@ import {
   Platform,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { Icon } from '../ui/Icon';
+import { FormHeader } from '../ui/Form';
 import { useShoppingMotion } from './useShoppingMotion';
-import { Group } from '../ui/Group';
 import { AppText } from '../AppText';
-import { useThemeColors, fontSizes, fontWeights, spacing, radii } from '../../theme';
+import { useThemeColors, fontWeights, spacing, radii } from '../../theme';
 
-const ROW_HEIGHT = 56;
+const ROW_HEIGHT = 60;
 const MAX_LIST_HEIGHT = 320;
 
 export type UnitPickerRow = { key: string; label: string };
@@ -72,13 +72,6 @@ export const UnitPickerModal: React.FC<UnitPickerModalProps> = ({
           paddingBottom: Math.max(insets.bottom, spacing.md),
           maxHeight: '55%',
         },
-        title: {
-          fontSize: 20,
-          fontWeight: fontWeights.bold,
-          color: colors.text,
-          paddingHorizontal: spacing.lg,
-          paddingBottom: spacing.sm,
-        },
         list: {
           maxHeight: MAX_LIST_HEIGHT,
         },
@@ -88,33 +81,22 @@ export const UnitPickerModal: React.FC<UnitPickerModalProps> = ({
           alignItems: 'center',
           gap: spacing.sm,
           paddingVertical: spacing.sm,
-          paddingHorizontal: spacing.md,
+          paddingHorizontal: spacing.xl,
           justifyContent: 'space-between',
           borderBottomWidth: StyleSheet.hairlineWidth,
-          borderBottomColor: colors.borderLight,
+          borderBottomColor: colors.border,
         },
         rowSelected: {
-          backgroundColor: colors.primaryUltraSoft,
+          backgroundColor: colors.tint,
         },
         rowText: {
           flex: 1,
-          fontSize: fontSizes.md,
+          fontSize: 17,
           color: colors.text,
         },
         rowTextSelected: {
           fontWeight: fontWeights.semibold,
           color: colors.primary,
-        },
-        cancelRow: {
-          minHeight: 44,
-          marginTop: spacing.sm,
-          paddingVertical: spacing.md,
-          alignItems: 'center',
-        },
-        cancelText: {
-          fontSize: fontSizes.md,
-          fontWeight: fontWeights.semibold,
-          color: colors.textSecondary,
         },
       }),
     [colors, insets.bottom]
@@ -135,7 +117,7 @@ export const UnitPickerModal: React.FC<UnitPickerModalProps> = ({
           activeOpacity={0.7}
         >
           <AppText style={[styles.rowText, selected && styles.rowTextSelected]}>{item.label}</AppText>
-          {selected ? <Ionicons name="checkmark-outline" size={22} color={colors.primary} /> : null}
+          {selected ? <Icon name="check" size={22} color={colors.primary} /> : null}
         </TouchableOpacity>
       );
     },
@@ -148,9 +130,9 @@ export const UnitPickerModal: React.FC<UnitPickerModalProps> = ({
     <Modal visible={visible} transparent animationType={reduceMotion ? 'none' : 'fade'} onRequestClose={onClose}>
       <View style={styles.backdrop}>
         <Pressable style={StyleSheet.absoluteFill} accessibilityRole="button" accessibilityLabel={cancelLabel} onPress={onClose} />
-        <View style={[styles.card, { backgroundColor: colors.background }]} accessibilityViewIsModal>
-          <AppText accessibilityRole="header" style={styles.title}>{title}</AppText>
-          <Group style={{ maxHeight: MAX_LIST_HEIGHT, flexShrink: 1 }}>
+        <View style={[styles.card, { backgroundColor: colors.canvas }]} accessibilityViewIsModal>
+          <FormHeader title={title} onCancel={onClose} />
+          <View style={{ maxHeight: MAX_LIST_HEIGHT, flexShrink: 1 }}>
             <FlatList
               data={data}
               keyExtractor={keyExtractor}
@@ -163,10 +145,8 @@ export const UnitPickerModal: React.FC<UnitPickerModalProps> = ({
               maxToRenderPerBatch={14}
               windowSize={5}
             />
-          </Group>
-          <TouchableOpacity accessibilityRole="button" style={styles.cancelRow} onPress={onClose} activeOpacity={0.7}>
-            <AppText style={styles.cancelText}>{cancelLabel}</AppText>
-          </TouchableOpacity>
+          </View>
+
         </View>
       </View>
     </Modal>

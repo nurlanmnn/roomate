@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
 import { i18n, initializeLanguage, setLanguage, storeLanguage, LANGUAGES } from '../locales';
 import type { LanguageCode } from '../locales';
+import { setCurrencyLanguage } from '../utils/formatCurrency';
 
 interface LanguageContextType {
   language: LanguageCode;
@@ -38,6 +39,9 @@ export const LanguageProvider: React.FC<LanguageProviderProps> = ({ children }) 
     setLanguageState(code);
     await storeLanguage(code);
   }, []);
+
+  // Set before children render, so every amount on screen uses the language being shown.
+  setCurrencyLanguage(language);
 
   // Memoize the translation function bound to current locale
   const t = useCallback(i18n.t.bind(i18n), [language]) as typeof i18n.t;

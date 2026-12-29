@@ -1,9 +1,9 @@
 import React from 'react';
 import { StyleSheet, ActivityIndicator, ViewStyle, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Icon, IconName } from './ui/Icon';
 import { AppText } from './AppText';
 import { PressableScale } from './ui/PressableScale';
-import { useThemeColors, fontSizes, fontWeights, radii, spacing } from '../theme';
+import { useThemeColors, fontSizes, fontWeights, spacing } from '../theme';
 
 interface PrimaryButtonProps {
   title: string;
@@ -11,13 +11,13 @@ interface PrimaryButtonProps {
   disabled?: boolean;
   loading?: boolean;
   /**
-   * primary: enamel fill, the default action.
+   * primary: accent fill, the default action.
    * ink: strongest fill, at most one per screen (Home hero).
-   * secondary / outline: surface with a border.
+   * secondary / outline: soft tint fill.
    * danger: destructive confirmation.
    */
   variant?: 'primary' | 'ink' | 'secondary' | 'danger' | 'outline';
-  icon?: keyof typeof Ionicons.glyphMap;
+  icon?: IconName;
   style?: ViewStyle;
   accessibilityLabel?: string;
   accessibilityHint?: string;
@@ -45,7 +45,7 @@ export const PrimaryButton: React.FC<PrimaryButtonProps> = ({
         return { bg: colors.danger, fg: colors.surface, border: colors.danger };
       case 'secondary':
       case 'outline':
-        return { bg: colors.surface, fg: colors.primary, border: colors.border };
+        return { bg: colors.tint, fg: colors.primary, border: colors.tint };
       default:
         return { bg: colors.primary, fg: colors.onPrimary, border: colors.primary };
     }
@@ -71,7 +71,7 @@ export const PrimaryButton: React.FC<PrimaryButtonProps> = ({
         <ActivityIndicator color={palette.fg} />
       ) : (
         <View style={styles.content}>
-          {icon ? <Ionicons name={icon} size={20} color={palette.fg} /> : null}
+          {icon ? <Icon name={icon} size={20} color={palette.fg} /> : null}
           <AppText style={[styles.label, { color: palette.fg }]}>
             {title}
           </AppText>
@@ -83,11 +83,11 @@ export const PrimaryButton: React.FC<PrimaryButtonProps> = ({
 
 const styles = StyleSheet.create({
   base: {
-    minHeight: 50,
+    minHeight: 52,
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.lg,
-    borderRadius: radii.md,
-    borderWidth: 1.5,
+    borderRadius: 26,
+    borderWidth: 0,
     alignItems: 'center',
     justifyContent: 'center',
   },

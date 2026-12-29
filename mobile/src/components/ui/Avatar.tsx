@@ -2,7 +2,7 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import { AppText } from '../AppText';
-import { useThemeColors, fontSizes, fontWeights, radii, spacing } from '../../theme';
+import { useThemeColors, fontWeights } from '../../theme';
 
 type AvatarProps = {
   name?: string;

@@ -5,7 +5,7 @@ import { useThemeColors } from '../../theme';
 type RoomateMarkProps = {
   /** Width in points; height follows the mark's aspect ratio. */
   size?: number;
-  /** Colour of the roof and the roommate dot. Defaults to `onEnamel` (white). */
+  /** Colour of the roof and the roommate dot. Defaults to the accent. */
   color?: string;
 };
 
@@ -15,7 +15,7 @@ type RoomateMarkProps = {
  */
 export const RoomateMark: React.FC<RoomateMarkProps> = ({ size = 64, color }) => {
   const colors = useThemeColors();
-  const roof = color ?? colors.onEnamel;
+  const roof = color ?? colors.primary;
   return (
     <Svg width={size} height={size * (49.5 / 68.5)} viewBox="15.75 22.75 68.5 49.5"
       accessibilityElementsHidden importantForAccessibility="no-hide-descendants">

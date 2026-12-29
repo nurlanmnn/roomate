@@ -1,10 +1,10 @@
 import React from 'react';
 import { View, StyleSheet, Pressable, ActivityIndicator } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Icon } from '../ui/Icon';
 import { AppText } from '../AppText';
 import { Avatar } from '../ui/Avatar';
 import { useLanguage } from '../../context/LanguageContext';
-import { useThemeColors, fontSizes, fontWeights, spacing } from '../../theme';
+import { useThemeColors, fontWeights, spacing } from '../../theme';
 
 interface MemberRowProps {
   name: string;
@@ -53,7 +53,7 @@ export const MemberRow: React.FC<MemberRowProps> = ({
           {removing ? (
             <ActivityIndicator size="small" color={colors.danger} />
           ) : (
-            <Ionicons name="person-remove-outline" size={22} color={colors.danger} />
+            <Icon name="person-remove" size={22} color={colors.danger} />
           )}
         </Pressable>
       ) : null}
@@ -76,14 +76,14 @@ const styles = StyleSheet.create({
     gap: spacing.xxs,
   },
   name: {
-    fontSize: fontSizes.md,
+    fontSize: 17,
     fontWeight: fontWeights.semibold,
   },
   email: {
-    fontSize: fontSizes.sm - 1,
+    fontSize: 14,
   },
   role: {
-    fontSize: fontSizes.sm,
+    fontSize: 15,
     flexShrink: 1,
   },
   remove: {

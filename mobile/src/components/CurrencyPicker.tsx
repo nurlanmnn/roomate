@@ -8,7 +8,7 @@ import {
   Pressable,
   Keyboard,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Icon } from './ui/Icon';
 import { AppText } from './AppText';
 import { BottomSheetModal } from './ui/BottomSheetModal';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -21,7 +21,7 @@ import {
   CurrencyOption,
 } from '../constants/currencies';
 import { useLanguage, type LanguageCode } from '../context/LanguageContext';
-import { useThemeColors, fontSizes, fontWeights, spacing, radii } from '../theme';
+import { useThemeColors, fontWeights, spacing } from '../theme';
 
 interface CurrencyPickerProps {
   value: string;
@@ -115,15 +115,15 @@ export const CurrencyPicker: React.FC<CurrencyPickerProps> = ({
           style={({ pressed }) => [styles.fieldRow, pressed && styles.fieldRowPressed]}
         >
           <AppText style={styles.fieldLabel} numberOfLines={2}>{t('currency.label')}</AppText>
-          <AppText style={[styles.fieldValue, disabled && styles.fieldValueLocked]}>
-            {selectedDisplayName} · {selected.code}
+          <AppText style={styles.fieldValue}>
+            {selectedDisplayName}, {selected.code}
           </AppText>
           {loading ? (
             <ActivityIndicator size="small" color={colors.primary} />
           ) : disabled ? (
-            <Ionicons name="lock-closed-outline" size={18} color={colors.textTertiary} />
+            <Icon name="lock" size={18} color={colors.textTertiary} />
           ) : (
-            <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />
+            <Icon name="chevron-right" size={18} color={colors.textTertiary} />
           )}
         </Pressable>
       ) : (
@@ -146,9 +146,9 @@ export const CurrencyPicker: React.FC<CurrencyPickerProps> = ({
                 <AppText style={styles.rowCode}>{selected.code}</AppText>
               </View>
               {!disabled && (
-                <Ionicons name="chevron-down-outline" size={20} color={colors.textSecondary} />
+                <Icon name="chevron-down" size={20} color={colors.textSecondary} />
               )}
-              {disabled && <Ionicons name="lock-closed-outline" size={18} color={colors.textTertiary} />}
+              {disabled && <Icon name="lock" size={18} color={colors.textTertiary} />}
             </View>
           </TouchableOpacity>
 
@@ -162,7 +162,7 @@ export const CurrencyPicker: React.FC<CurrencyPickerProps> = ({
             <View style={styles.modalHeader}>
               <AppText accessibilityRole="header" style={styles.modalTitle}>{t('currency.pickerTitle')}</AppText>
               <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('common.close')} style={styles.closeButton} onPress={closeModal}>
-                <Ionicons name="close-outline" size={26} color={colors.text} />
+                <Icon name="close" size={26} color={colors.text} />
               </TouchableOpacity>
             </View>
             <View
@@ -172,6 +172,7 @@ export const CurrencyPicker: React.FC<CurrencyPickerProps> = ({
               }}
             >
               <SearchBar
+                style={{ borderWidth: 0 }}
                 value={search}
                 onChangeText={setSearch}
                 placeholder={t('currency.searchPlaceholder')}
@@ -216,7 +217,7 @@ const CurrencyRow = React.memo(function CurrencyRow({
     <TouchableOpacity
       accessibilityRole="radio"
       accessibilityState={{ selected: isSelected, checked: isSelected }}
-      style={[styles.row, isSelected && styles.rowSelected]}
+      style={styles.row}
       onPress={() => onSelect(item.code)}
       activeOpacity={0.7}
     >
@@ -224,10 +225,10 @@ const CurrencyRow = React.memo(function CurrencyRow({
         <AppText style={styles.symbolText}>{item.symbol}</AppText>
       </View>
       <View style={styles.rowText}>
-        <AppText style={styles.rowName}>{displayName}</AppText>
+        <AppText style={[styles.rowName, isSelected && styles.rowNameSelected]}>{displayName}</AppText>
         <AppText style={styles.rowCode}>{item.code}</AppText>
       </View>
-      {isSelected && <Ionicons name="checkmark-circle-outline" size={22} color={colorsPrimary} />}
+      {isSelected && <Icon name="check-circle" size={22} color={colorsPrimary} />}
     </TouchableOpacity>
   );
 });
@@ -238,40 +239,31 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: spacing.sm,
-      minHeight: 52,
+      minHeight: 60,
       paddingHorizontal: spacing.md,
       paddingVertical: spacing.sm,
     },
     fieldRowPressed: {
-      backgroundColor: colors.primaryUltraSoft,
+      opacity: 0.6,
     },
     fieldLabel: {
       width: FIELD_LABEL_WIDTH,
-      fontSize: fontSizes.md,
-      fontWeight: fontWeights.semibold,
+      fontSize: 17,
       color: colors.text,
     },
     fieldValue: {
       flex: 1,
       minWidth: 0,
-      fontSize: fontSizes.md,
-      color: colors.text,
-    },
-    fieldValueLocked: {
+      fontSize: 15,
       color: colors.textSecondary,
+      textAlign: 'right',
     },
     pickerButton: {
-      borderWidth: 1,
-      borderColor: colors.border,
-      borderRadius: radii.md,
-      backgroundColor: colors.surface,
       paddingVertical: spacing.sm,
-      paddingHorizontal: spacing.md,
-      minHeight: 48,
+      minHeight: 60,
       justifyContent: 'center',
     },
     pickerDisabled: {
-      backgroundColor: colors.surfaceAlt,
       opacity: 0.9,
     },
     selectedRow: {
@@ -281,42 +273,37 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) =>
     },
     symbolBadge: {
       minWidth: 36,
-      paddingHorizontal: spacing.sm,
       minHeight: 36,
-      paddingVertical: spacing.xxs,
-      borderRadius: radii.sm,
-      backgroundColor: colors.primaryUltraSoft,
       alignItems: 'center',
       justifyContent: 'center',
     },
     symbolText: {
-      fontSize: fontSizes.md,
+      fontSize: 17,
       fontWeight: fontWeights.bold,
-      color: colors.primary,
+      color: colors.textSecondary,
     },
     rowText: {
       flex: 1,
       minWidth: 0,
     },
     rowName: {
-      fontSize: fontSizes.md,
+      fontSize: 17,
       color: colors.text,
-      fontWeight: fontWeights.medium,
     },
     rowCode: {
-      fontSize: fontSizes.xs,
+      fontSize: 14,
       color: colors.textSecondary,
       marginTop: 2,
       fontVariant: ['tabular-nums'],
     },
     lockedHint: {
-      fontSize: fontSizes.xs,
+      fontSize: 14,
       color: colors.textTertiary,
       marginTop: spacing.xs,
       lineHeight: 16,
     },
     modalContent: {
-      height: '82%',
+      backgroundColor: colors.canvas,      height: '82%',
       paddingTop: spacing.lg,
     },
     modalHeader: {
@@ -324,10 +311,8 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) =>
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'center',
-      paddingHorizontal: spacing.lg,
+      paddingHorizontal: spacing.xl,
       paddingBottom: spacing.md,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: colors.borderLight,
     },
     closeButton: {
       minWidth: 44,
@@ -342,11 +327,12 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) =>
       color: colors.text,
     },
     searchWrap: {
-      marginHorizontal: spacing.lg,
+      marginHorizontal: spacing.xl,
       marginTop: spacing.md,
     },
     listGroup: {
       flex: 1,
+      marginHorizontal: spacing.xl,
       marginTop: spacing.md,
     },
     listContent: {
@@ -356,13 +342,13 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) =>
       flexDirection: 'row',
       alignItems: 'center',
       paddingVertical: spacing.sm,
-      paddingHorizontal: spacing.sm,
+      paddingHorizontal: 0,
       borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: colors.borderLight,
+      borderBottomColor: colors.border,
       gap: spacing.sm,
       minHeight: 60,
     },
-    rowSelected: {
-      backgroundColor: colors.primaryUltraSoft,
+    rowNameSelected: {
+      fontWeight: fontWeights.semibold,
     },
   });

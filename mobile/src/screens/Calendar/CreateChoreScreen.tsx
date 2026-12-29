@@ -4,7 +4,6 @@ import {
   Alert,
   Dimensions,
   Keyboard,
-  KeyboardAvoidingView,
   Platform,
   ScrollView,
   StyleSheet,
@@ -17,14 +16,14 @@ import { useHousehold } from '../../context/HouseholdContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { choresApi, ChoreRotation, ChoreFrequency } from '../../api/choresApi';
 import { HouseholdMember } from '../../api/householdsApi';
-import { FormTextInput } from '../../components/FormTextInput';
+import { FormScreen, FormHeader, NameField, FormRow, FormFooter } from '../../components/ui/Form';
+import { ChipRow } from '../../components/ui/ChipRow';
 import { AppText } from '../../components/AppText';
-import { Group } from '../../components/ui/Group';
-import { PrimaryButton } from '../../components/PrimaryButton';
-import { useThemeColors, useTheme, fontSizes, fontWeights, spacing, radii } from '../../theme';
-import { Ionicons } from '@expo/vector-icons';
+import { useThemeColors, useTheme, fontWeights, spacing } from '../../theme';
+import { CheckCircle } from '../../components/ui/ListRow';
+import { Icon } from '../../components/ui/Icon';
 import { startOfWeek, format } from 'date-fns';
-import { getDateFnsLocale } from '../../utils/dateLocales';
+import { getDateFnsLocale, shortDatePattern } from '../../utils/dateLocales';
 import { fromServerDay, toServerDay } from '../../utils/choreSchedule';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { invalidateCache } from '../../utils/queryCache';
@@ -107,6 +106,13 @@ export const CreateChoreScreen: React.FC<{ navigation: any; route: any }> = ({ n
     }
   }, [editingChore, members]);
 
+  // In turn order, then whoever sits this one out.
+  const isInRotation = (id: string) => rotationOrder.some((m) => m._id === id);
+  const orderedMembers = [
+    ...rotationOrder.flatMap((r) => members.find((m) => m._id === r._id) ?? []),
+    ...members.filter((m) => !isInRotation(m._id)),
+  ];
+
   const moveMember = (index: number, direction: 'up' | 'down') => {
     const newOrder = [...rotationOrder];
     const target = direction === 'up' ? index - 1 : index + 1;
@@ -164,24 +170,43 @@ export const CreateChoreScreen: React.FC<{ navigation: any; route: any }> = ({ n
     }
   };
 
+  const handleDelete = () => {
+    if (!selectedHousehold || !editingChore) return;
+    Alert.alert(t('common.delete'), t('chores.deleteChoreConfirm', { name: editingChore.name }), [
+      { text: t('common.cancel'), style: 'cancel' },
+      {
+        text: t('common.delete'),
+        style: 'destructive',
+        onPress: async () => {
+          setSaving(true);
+          try {
+            await choresApi.deleteChore(editingChore._id);
+            for (const key of ['calendar', 'chores', 'home:dashboard']) invalidateCache(`${key}:${selectedHousehold._id}`);
+            navigation.goBack();
+          } catch (e: any) {
+            Alert.alert(t('common.error'), e.response?.data?.error || t('alerts.somethingWentWrong'));
+          } finally {
+            setSaving(false);
+          }
+        },
+      },
+    ]);
+  };
+
   if (!selectedHousehold) return null;
 
   const iosPickerOpen = Platform.OS === 'ios' && showDatePicker;
   const scrollBottomPad = iosPickerOpen ? 340 : spacing.xxl;
 
   return (
-    <SanctuaryScreenShell edges={['bottom']} innerStyle={styles.container}>
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        enabled={Platform.OS === 'android'}
-        behavior={Platform.OS === 'android' ? 'padding' : undefined}
-        keyboardVerticalOffset={0}
-      >
+    <SanctuaryScreenShell edges={Platform.OS === 'android' ? ['top'] : []} innerStyle={styles.container}>
+      <FormScreen>
+        <FormHeader title={isEditing ? t('chores.editChore') : t('chores.addChore')}
+          onCancel={() => navigation.goBack()} />
         <ScrollView
           ref={scrollRef} style={styles.scrollView}
           contentContainerStyle={[styles.scrollContent, { paddingBottom: scrollBottomPad }]}
           contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
-          automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
           onScroll={(e) => { scrollYRef.current = e.nativeEvent.contentOffset.y; }} scrollEventThrottle={16}
         >
           <TouchableWithoutFeedback
@@ -191,55 +216,21 @@ export const CreateChoreScreen: React.FC<{ navigation: any; route: any }> = ({ n
             accessibilityLabel={t('common.dismissKeyboard')}
           >
             <View>
-              <Group>
-                <FormTextInput
-                  variant="inset"
-                  label={t('chores.choreName')}
-                  value={name}
-                  onChangeText={setName}
-                  placeholder={t('chores.choreNamePlaceholder')}
-                  autoCapitalize="sentences"
-                  returnKeyType="done"
-                />
-              </Group>
-
-              <AppText style={styles.label} accessibilityRole="header">{t('chores.frequency')}</AppText>
-              <View style={styles.frequencyRow} accessibilityRole="tablist">
-                {(['weekly', 'biweekly'] as const).map((value) => (
-                  <TouchableOpacity
-                    key={value}
-                    style={[styles.freqButton, frequency === value && styles.freqButtonActive]}
-                    onPress={() => setFrequency(value)}
-                    accessibilityRole="tab"
-                    accessibilityState={{ selected: frequency === value }}
-                  >
-                    <AppText style={[styles.freqText, frequency === value && styles.freqTextActive]}>{t(`chores.${value}`)}</AppText>
-                  </TouchableOpacity>
-                ))}
-              </View>
+              <NameField label={t('chores.choreName')} value={name} onChangeText={setName}
+                placeholder={t('chores.choreNamePlaceholder')} autoCapitalize="sentences" returnKeyType="done" autoFocus={!isEditing} />
+              <ChipRow options={(['weekly', 'biweekly'] as const).map(value => ({ value, label: t(`chores.${value}`) }))}
+                selected={frequency} onSelect={setFrequency} inset={spacing.xl} />
 
               <AppText style={styles.label} accessibilityRole="header">{t('chores.rotationOrder')}</AppText>
               <AppText style={styles.hint}>{t('chores.rotationMembersHint')}</AppText>
               <AppText style={styles.hint}>{t('chores.rotationOrderHint')}</AppText>
-              <Group>
-                {members.length === 0 ? <AppText style={styles.mutedText}>{t('chores.addMembersFirst')}</AppText> : members.map((member) => {
+              <View>
+                {members.length === 0 ? <AppText style={styles.mutedText}>{t('chores.addMembersFirst')}</AppText> : orderedMembers.map((member) => {
                   const orderIndex = rotationOrder.findIndex((m) => m._id === member._id);
                   const isIncluded = orderIndex >= 0;
                   return (
                     <View key={member._id} style={styles.orderRow}>
-                      <TouchableOpacity
-                        onPress={() => toggleMemberInRotation(member)}
-                        style={styles.checkboxBtn}
-                        accessibilityLabel={member.name}
-                        accessibilityRole="checkbox"
-                        accessibilityState={{ checked: isIncluded }}
-                      >
-                        <Ionicons
-                          name={isIncluded ? 'checkbox-outline' : 'square-outline'}
-                          size={26}
-                          color={isIncluded ? colors.primary : colors.textTertiary}
-                        />
-                      </TouchableOpacity>
+                      <CheckCircle checked={isIncluded} label={member.name} onPress={() => toggleMemberInRotation(member)} />
                       {isIncluded ? <AppText style={styles.orderNumber}>{orderIndex + 1}.</AppText> : null}
                       <AppText style={[styles.orderName, !isIncluded && styles.orderNameMuted]}>{member.name}</AppText>
                       {isIncluded ? (
@@ -252,7 +243,7 @@ export const CreateChoreScreen: React.FC<{ navigation: any; route: any }> = ({ n
                             accessibilityLabel={`${t('chores.rotationOrder')}: ${member.name}, ${orderIndex + 1} → ${orderIndex}`}
                             accessibilityState={{ disabled: orderIndex === 0 }}
                           >
-                            <Ionicons name="chevron-up-outline" size={22} color={orderIndex === 0 ? colors.textTertiary : colors.primary} />
+                            <Icon name="chevron-up" size={22} color={orderIndex === 0 ? colors.textTertiary : colors.primary} />
                           </TouchableOpacity>
                           <TouchableOpacity
                             onPress={() => moveMember(orderIndex, 'down')}
@@ -262,8 +253,8 @@ export const CreateChoreScreen: React.FC<{ navigation: any; route: any }> = ({ n
                             accessibilityLabel={`${t('chores.rotationOrder')}: ${member.name}, ${orderIndex + 1} → ${orderIndex + 2}`}
                             accessibilityState={{ disabled: orderIndex === rotationOrder.length - 1 }}
                           >
-                            <Ionicons
-                              name="chevron-down-outline"
+                            <Icon
+                              name="chevron-down"
                               size={22}
                               color={orderIndex === rotationOrder.length - 1 ? colors.textTertiary : colors.primary}
                             />
@@ -273,23 +264,18 @@ export const CreateChoreScreen: React.FC<{ navigation: any; route: any }> = ({ n
                     </View>
                   );
                 })}
-              </Group>
+              </View>
 
               <View ref={(r) => { fieldRefs.current.startDate = r; }}>
-                <AppText style={styles.label} accessibilityRole="header">{t('chores.startDate')}</AppText>
-                <AppText style={styles.hint}>{t('chores.startDateHint')}</AppText>
-                <Group>
-                  <TouchableOpacity
-                    style={styles.dateButton}
-                    onPress={() => setShowDatePicker((prev) => !prev)}
-                    accessibilityRole="button"
-                    accessibilityState={{ expanded: showDatePicker }}
-                    accessibilityLabel={`${t('chores.startDate')}, ${format(startDate, 'EEEE, MMM d, yyyy', { locale: dateFnsLocale })}`}
-                  >
-                    <Ionicons name="calendar-outline" size={22} color={colors.primary} />
-                    <AppText style={styles.dateButtonText}>{format(startDate, 'EEEE, MMM d, yyyy', { locale: dateFnsLocale })}</AppText>
-                    <Ionicons name={showDatePicker ? 'chevron-up-outline' : 'chevron-down-outline'} size={18} color={colors.textTertiary} />
-                  </TouchableOpacity>
+                <View accessible accessibilityRole="button" accessibilityState={{ expanded: showDatePicker }}
+                  accessibilityLabel={`${t('chores.startDate')}, ${format(startDate, shortDatePattern(dateFnsLocale, { weekday: true, year: true }), { locale: dateFnsLocale })}`}
+                  onAccessibilityTap={() => setShowDatePicker((prev) => !prev)}>
+                  <FormRow label={t('chores.startDate')}
+                    value={format(startDate, shortDatePattern(dateFnsLocale, { weekday: true, year: true }), { locale: dateFnsLocale })}
+                    onPress={() => setShowDatePicker((prev) => !prev)} />
+                </View>
+                <AppText style={[styles.hint, { marginTop: spacing.sm }]}>{t('chores.startDateHint')}</AppText>
+                <View>
                   {showDatePicker ? (
                     <DateTimePicker
                       value={startDate}
@@ -304,95 +290,62 @@ export const CreateChoreScreen: React.FC<{ navigation: any; route: any }> = ({ n
                       <AppText style={styles.datePickerButtonText}>{t('common.done')}</AppText>
                     </TouchableOpacity>
                   ) : null}
-                </Group>
+                </View>
               </View>
 
-              <View style={styles.footerButtonsRow}>
-                <PrimaryButton
-                  title={t('common.cancel')}
-                  onPress={() => navigation.goBack()}
-                  variant="secondary"
-                  style={styles.footerButton}
-                />
-                <PrimaryButton
-                  title={isEditing ? t('common.save') : t('chores.addChore')}
-                  onPress={() => { Keyboard.dismiss(); handleSave(); }}
-                  disabled={!canSubmit || saving}
-                  loading={saving}
-                  style={styles.footerButton}
-                />
-              </View>
+
             </View>
           </TouchableWithoutFeedback>
         </ScrollView>
-      </KeyboardAvoidingView>
+        <FormFooter title={isEditing ? t('common.save') : t('chores.addChore')}
+          onPress={() => { Keyboard.dismiss(); handleSave(); }} disabled={!canSubmit || saving} loading={saving}>
+          {isEditing ? (
+            <TouchableOpacity accessibilityRole="button" disabled={saving} onPress={handleDelete} style={styles.deleteButton}>
+              <AppText style={styles.deleteText}>{t('common.delete')}</AppText>
+            </TouchableOpacity>
+          ) : null}
+        </FormFooter>
+      </FormScreen>
     </SanctuaryScreenShell>
   );
 };
 
 const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
+  container: { flex: 1, backgroundColor: colors.canvas },
   scrollView: { flex: 1 },
-  scrollContent: { paddingTop: spacing.md, paddingBottom: spacing.xxl },
+  scrollContent: { paddingBottom: spacing.xxl },
+  deleteButton: { minHeight: 44, marginTop: spacing.xs, alignItems: 'center', justifyContent: 'center' },
+  deleteText: { fontSize: 17, color: colors.danger },
   label: {
     fontSize: 20,
     fontWeight: fontWeights.bold,
     color: colors.text,
     marginTop: spacing.xl,
     marginBottom: spacing.sm,
-    marginHorizontal: spacing.lg
+    marginHorizontal: spacing.xl
   },
   hint: {
-    fontSize: fontSizes.sm,
+    fontSize: 14,
     color: colors.textSecondary,
     marginBottom: spacing.sm,
-    marginHorizontal: spacing.lg
+    marginHorizontal: spacing.xl
   },
-  frequencyRow: {
-    flexDirection: 'row',
-    gap: spacing.xxs,
-    padding: spacing.xxs,
-    marginHorizontal: spacing.md,
-    borderRadius: radii.md,
-    backgroundColor: colors.surface
-  },
-  freqButton: {
-    flex: 1,
-    minHeight: 44,
-    padding: spacing.sm,
-    borderRadius: radii.sm,
-    alignItems: 'center',
-    justifyContent: 'center'
-  },
-  freqButtonActive: { backgroundColor: colors.primary },
-  freqText: {
-    fontSize: fontSizes.md,
-    color: colors.textSecondary,
-    textAlign: 'center'
-  },
-  freqTextActive: { color: colors.onPrimary, fontWeight: fontWeights.semibold },
   orderRow: {
     flexDirection: 'row',
     alignItems: 'center',
     minHeight: 60,
     paddingVertical: spacing.xs,
-    paddingHorizontal: spacing.xs
-  },
-  checkboxBtn: {
-    width: 44,
-    minHeight: 44,
-    alignItems: 'center',
-    justifyContent: 'center'
+    marginHorizontal: spacing.xl,
+    gap: 14
   },
   orderNumber: {
-    fontSize: fontSizes.md,
-    color: colors.textSecondary,
-    marginRight: spacing.xs
+    fontSize: 17,
+    color: colors.textSecondary
   },
   orderName: {
     flex: 1,
     minWidth: 0,
-    fontSize: fontSizes.md,
+    fontSize: 17,
     color: colors.text
   },
   orderNameMuted: { color: colors.textSecondary },
@@ -403,19 +356,6 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
     alignItems: 'center',
     justifyContent: 'center'
   },
-  dateButton: {
-    minHeight: 60,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    padding: spacing.md
-  },
-  dateButtonText: {
-    flex: 1,
-    minWidth: 0,
-    fontSize: fontSizes.md,
-    color: colors.text
-  },
   datePickerButton: {
     minHeight: 44,
     padding: spacing.sm,
@@ -424,20 +364,13 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
   },
   datePickerButtonText: {
     color: colors.primary,
-    fontSize: fontSizes.md,
+    fontSize: 17,
     fontWeight: fontWeights.semibold
   },
   mutedText: {
-    fontSize: fontSizes.sm,
+    fontSize: 14,
     color: colors.textSecondary,
-    padding: spacing.md
+    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.md
   },
-  footerButtonsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-    marginHorizontal: spacing.md,
-    marginTop: spacing.xl
-  },
-  footerButton: { flex: 1, minWidth: 120 },
 });

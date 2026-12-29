@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, StyleSheet, Animated } from 'react-native';
+import { View, Animated } from 'react-native';
 import { useThemeColors, spacing, radii, useReduceMotion } from '../theme';
 
 interface LoadingSkeletonProps {
@@ -66,16 +66,10 @@ export const SkeletonCard: React.FC<SkeletonCardProps> = ({
   lines = 2,
   showAvatar = false,
 }) => {
-  const colors = useThemeColors();
   return (
     <View style={[{
       flexDirection: 'row',
       padding: spacing.md,
-      backgroundColor: colors.surface,
-      borderRadius: radii.md,
-      marginBottom: spacing.sm,
-      borderWidth: 1,
-      borderColor: colors.borderLight,
     }]}>
       {showAvatar && (
         <View style={{ marginRight: spacing.md }}>

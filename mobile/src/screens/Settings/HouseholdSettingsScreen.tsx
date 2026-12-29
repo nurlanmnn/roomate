@@ -8,7 +8,7 @@ import {
   ActivityIndicator,
   Share,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Icon } from '../../components/ui/Icon';
 import { SanctuaryScreenShell } from '../../components/sanctuary/SanctuaryScreenShell';
 import { AppText } from '../../components/AppText';
 import { CurrencyPicker } from '../../components/CurrencyPicker';
@@ -23,7 +23,7 @@ import { Group, GroupRow, FieldRow, GroupFooter, SectionHeading } from '../../co
 import { ToggleRow } from '../../components/Settings/ToggleRow';
 import { MemberRow } from '../../components/Settings/MemberRow';
 import * as Clipboard from 'expo-clipboard';
-import { useThemeColors, fontSizes, fontWeights, spacing } from '../../theme';
+import { useThemeColors, fontWeights, spacing } from '../../theme';
 
 export const HouseholdSettingsScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const { selectedHousehold, setSelectedHousehold } = useHousehold();
@@ -479,7 +479,7 @@ export const HouseholdSettingsScreen: React.FC<{ navigation: any }> = ({ navigat
               accessibilityLabel={t('householdSettingsScreen.copyCode')}
               style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
             >
-              <Ionicons name="copy-outline" size={22} color={colors.primary} />
+              <Icon name="copy" size={22} color={colors.primary} />
             </Pressable>
             <Pressable
               onPress={handleShare}
@@ -487,7 +487,7 @@ export const HouseholdSettingsScreen: React.FC<{ navigation: any }> = ({ navigat
               accessibilityLabel={t('householdSettingsScreen.shareInvite')}
               style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
             >
-              <Ionicons name="share-outline" size={22} color={colors.primary} />
+              <Icon name="share" size={22} color={colors.primary} />
             </Pressable>
           </View>
           {isOwner ? (
@@ -526,9 +526,7 @@ export const HouseholdSettingsScreen: React.FC<{ navigation: any }> = ({ navigat
 
         <Group style={styles.spacedGroup}>
           <ToggleRow
-            icon="notifications-off-outline"
-            iconBackgroundColor={colors.primaryUltraSoft}
-            iconColor={colors.primary}
+            icon="bell-off"
             title={t('householdSettingsScreen.muteHouseholdTitle')}
             subtitle={t('householdSettingsScreen.muteHouseholdSubtitle')}
             value={householdMuted}
@@ -538,7 +536,7 @@ export const HouseholdSettingsScreen: React.FC<{ navigation: any }> = ({ navigat
             titleLines={0}
             title={t('householdSettingsScreen.switchHousehold')}
             subtitle={t('householdSettingsScreen.switchHouseholdHint')}
-            icon="swap-horizontal-outline"
+            icon="swap"
             onPress={handleSwitchHousehold}
             chevron
           />
@@ -583,7 +581,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) =>
   StyleSheet.create({
     container: {
       flex: 1,
-      backgroundColor: colors.background,
+      backgroundColor: colors.canvas,
     },
     scrollView: { flex: 1 },
     scrollContent: {
@@ -597,7 +595,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) =>
       padding: spacing.xl,
     },
     emptyText: {
-      fontSize: fontSizes.lg,
+      fontSize: 17,
       color: colors.textSecondary,
     },
     headerButton: {
@@ -607,7 +605,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) =>
       justifyContent: 'center',
     },
     headerButtonText: {
-      fontSize: fontSizes.md,
+      fontSize: 17,
       fontWeight: fontWeights.semibold,
     },
     inviteRow: {
@@ -622,11 +620,11 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) =>
       minWidth: 0,
     },
     inviteCaption: {
-      fontSize: fontSizes.sm - 1,
+      fontSize: 14,
       color: colors.textSecondary,
     },
     inviteCode: {
-      fontSize: fontSizes.xl,
+      fontSize: 20,
       fontWeight: fontWeights.bold,
       letterSpacing: 2,
       fontVariant: ['tabular-nums'],

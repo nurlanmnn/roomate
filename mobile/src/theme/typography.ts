@@ -51,29 +51,5 @@ export const lineHeights = {
   xxxl: scaleFont(baseLineHeights.xxxl),
 };
 
-
-
-
-/**
- * Display face: signage numerals and top-level titles only. Everything else stays on the
- * system face so body text follows platform conventions and Dynamic Type.
- * Custom faces carry their own weight, so never combine these with `fontWeight`.
- */
-export const fonts = {
-  displaySemibold: 'SofiaSansSemiCondensed_600SemiBold',
-  displayBold: 'SofiaSansSemiCondensed_700Bold',
-  displayExtrabold: 'SofiaSansSemiCondensed_800ExtraBold',
-} as const;
-
-/** Cap on Dynamic Type growth for already-large display numerals so they never clip. */
+/** Cap on Dynamic Type growth for already-large figures so they never clip. */
 export const DISPLAY_MAX_FONT_SCALE = 1.3;
-
-/**
- * Size-specific tracking for the display face (Apple: tighten large type, leave text sizes
- * alone). Signage numerals at hero size read as one shape only when pulled together.
- */
-export const displayTracking = (size: number) => {
-  if (size >= 40) return -0.02 * size;
-  if (size >= 28) return -0.01 * size;
-  return 0;
-};

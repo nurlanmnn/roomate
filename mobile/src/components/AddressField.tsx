@@ -1,10 +1,10 @@
 import React from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Icon, IconName } from './ui/Icon';
 import { AppText } from './AppText';
 import { FormTextInput } from './FormTextInput';
 import { useLanguage } from '../context/LanguageContext';
-import { useThemeColors, fontSizes, fontWeights, radii, spacing } from '../theme';
+import { useThemeColors, spacing } from '../theme';
 import { geoApi, AddressLocation, AddressSuggestion } from '../api/geoApi';
 
 type AddressFieldProps = {
@@ -102,19 +102,19 @@ export const AddressField: React.FC<AddressFieldProps> = ({
   const showList = focused && status === 'results' && !verified;
   const hasText = value.trim().length > 0;
 
-  let note: { icon: keyof typeof Ionicons.glyphMap | null; text: string; color: string } | null = null;
+  let note: { icon: IconName | null; text: string; color: string } | null = null;
   if (verified) {
-    note = { icon: 'checkmark-circle', text: t('address.verified'), color: colors.success };
+    note = { icon: 'check-circle', text: t('address.verified'), color: colors.primary };
   } else if (focused && status === 'searching') {
     note = { icon: null, text: t('address.searching'), color: colors.textSecondary };
   } else if (focused && status === 'results') {
     note = null;
   } else if (status === 'failed' && hasText) {
-    note = { icon: 'cloud-offline-outline', text: t('address.lookupFailed'), color: colors.textSecondary };
+    note = { icon: 'offline', text: t('address.lookupFailed'), color: colors.textSecondary };
   } else if (status === 'empty' && hasText) {
-    note = { icon: 'alert-circle-outline', text: t('address.noMatches'), color: colors.textSecondary };
+    note = { icon: 'alert', text: t('address.noMatches'), color: colors.textSecondary };
   } else if (hasText) {
-    note = { icon: 'alert-circle-outline', text: t('address.notVerified'), color: colors.textSecondary };
+    note = { icon: 'alert', text: t('address.notVerified'), color: colors.textSecondary };
   }
 
   return (
@@ -124,14 +124,14 @@ export const AddressField: React.FC<AddressFieldProps> = ({
         value={value}
         onChangeText={handleChangeText}
         placeholder={placeholder}
-        variant={variant}
+        variant="inset"
         editable={editable}
         autoCapitalize="words"
         autoCorrect={false}
         textContentType="fullStreetAddress"
         autoComplete="street-address"
         returnKeyType="done"
-        containerStyle={note || showList ? styles.tightBottom : undefined}
+        containerStyle={{ ...(!inset ? styles.standaloneField : {}), ...(note || showList ? styles.tightBottom : {}) }}
         onFocus={() => {
           setFocused(true);
           if (!verified && value.trim().length >= MIN_QUERY && status === 'idle') search(value);
@@ -143,7 +143,7 @@ export const AddressField: React.FC<AddressFieldProps> = ({
         <View
           style={[
             styles.list,
-            inset ? styles.listInset : [styles.listBoxed, { borderColor: colors.border, backgroundColor: colors.surface }],
+            inset ? styles.listInset : styles.listBoxed,
           ]}
           accessibilityLabel={t('address.suggestions')}
         >
@@ -156,11 +156,12 @@ export const AddressField: React.FC<AddressFieldProps> = ({
               accessibilityHint={t('address.pickHint')}
               style={({ pressed }) => [
                 styles.suggestion,
-                i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.borderLight },
-                pressed && { backgroundColor: colors.primaryUltraSoft },
+                !inset && styles.standaloneSuggestion,
+                i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+                pressed && { opacity: 0.6 },
               ]}
             >
-              <Ionicons name="location-outline" size={18} color={colors.textSecondary} style={styles.pin} />
+              <View style={styles.pin}><Icon name="pin" size={18} color={colors.textSecondary} /></View>
               <View style={styles.suggestionText}>
                 <AppText style={[styles.line1, { color: colors.text }]} numberOfLines={2}>
                   {s.line1 || s.label}
@@ -180,7 +181,7 @@ export const AddressField: React.FC<AddressFieldProps> = ({
       {note ? (
         <View style={[styles.note, inset ? styles.noteInset : styles.noteBoxed]} accessibilityLiveRegion="polite">
           {note.icon ? (
-            <Ionicons name={note.icon} size={15} color={note.color} />
+            <Icon name={note.icon} size={15} color={note.color} />
           ) : (
             <ActivityIndicator size="small" color={colors.textSecondary} style={styles.spinner} />
           )}
@@ -192,6 +193,9 @@ export const AddressField: React.FC<AddressFieldProps> = ({
 };
 
 const styles = StyleSheet.create({
+  standaloneField: {
+    paddingHorizontal: 0,
+  },
   tightBottom: {
     marginBottom: 0,
   },
@@ -200,8 +204,6 @@ const styles = StyleSheet.create({
   },
   listBoxed: {
     marginTop: spacing.xs,
-    borderWidth: 1,
-    borderRadius: radii.md,
   },
   listInset: {
     // Suggestion pins line up with the field's text column.
@@ -211,10 +213,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: spacing.sm,
-    minHeight: 48,
+    minHeight: 60,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.sm,
   },
+  standaloneSuggestion: { paddingHorizontal: 0 },
   pin: {
     marginTop: 1,
   },
@@ -223,11 +226,10 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   line1: {
-    fontSize: fontSizes.md - 1,
-    fontWeight: fontWeights.semibold,
+    fontSize: 17,
   },
   line2: {
-    fontSize: fontSizes.sm - 1,
+    fontSize: 14,
     marginTop: 1,
   },
   attribution: {
@@ -256,7 +258,7 @@ const styles = StyleSheet.create({
   },
   noteText: {
     flex: 1,
-    fontSize: fontSizes.xs,
+    fontSize: 14,
     lineHeight: 16,
   },
 });

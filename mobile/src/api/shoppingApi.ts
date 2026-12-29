@@ -82,7 +82,7 @@ export const shoppingApi = {
   getOverview: async (householdId: string, listId?: string): Promise<ShoppingOverview> => {
     try {
       return (await apiClient.instance.get(`/shopping/household/${householdId}/overview`, {
-        params: { listId, limit: 5 },
+        params: { listId, limit: 50 },
       })).data;
     } catch (error) {
       if (!isMissingAggregateRoute(error)) throw error;
@@ -90,8 +90,8 @@ export const shoppingApi = {
       const selectedListId = lists.find((list) => list._id === listId)?._id ?? lists[0]?._id ?? null;
       if (!selectedListId) return { lists, selectedListId, active: { items: [], total: 0 }, completed: { items: [], total: 0 } };
       const [active, completed] = await Promise.all([
-        shoppingApi.getShoppingItems(selectedListId, false, { limit: 5, skip: 0 }),
-        shoppingApi.getShoppingItems(selectedListId, true, { limit: 5, skip: 0 }),
+        shoppingApi.getShoppingItems(selectedListId, false, { limit: 50, skip: 0 }),
+        shoppingApi.getShoppingItems(selectedListId, true, { limit: 50, skip: 0 }),
       ]);
       const page = (raw: ShoppingItem[] | PaginatedShoppingItems) => Array.isArray(raw) ? { items: raw, total: raw.length } : raw;
       return { lists, selectedListId, active: page(active), completed: page(completed) };

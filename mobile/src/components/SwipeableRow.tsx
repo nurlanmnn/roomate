@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Icon, IconName } from './ui/Icon';
 import React, { useEffect, useCallback, useRef } from 'react';
 import { Animated, Dimensions, PanResponder, PanResponderGestureState, StyleSheet, View } from 'react-native';
 import { fontSizes, radii, spacing, useThemeColors, project, rubberband, spring, springs, useReduceMotion } from '../theme';
@@ -15,8 +15,8 @@ interface SwipeableRowProps {
   rightActionLabel?: string;
   leftActionColor?: string;
   rightActionColor?: string;
-  leftActionIcon?: keyof typeof Ionicons.glyphMap;
-  rightActionIcon?: keyof typeof Ionicons.glyphMap;
+  leftActionIcon?: IconName;
+  rightActionIcon?: IconName;
   disabled?: boolean;
 }
 
@@ -28,8 +28,8 @@ export const SwipeableRow: React.FC<SwipeableRowProps> = ({
   rightActionLabel,
   leftActionColor,
   rightActionColor,
-  leftActionIcon = 'trash-outline',
-  rightActionIcon = 'checkmark-circle-outline',
+  leftActionIcon = 'trash',
+  rightActionIcon = 'check-circle',
   disabled = false,
 }) => {
   const colors = useThemeColors();
@@ -46,8 +46,8 @@ export const SwipeableRow: React.FC<SwipeableRowProps> = ({
     return () => translateX.removeListener(id);
   }, [translateX]);
 
-  const finalLeftActionColor = Object.values(colors).some(token => token === leftActionColor) ? leftActionColor : colors.danger;
-  const finalRightActionColor = Object.values(colors).some(token => token === rightActionColor) ? rightActionColor : colors.primary;
+  const finalLeftActionColor = leftActionColor !== undefined && Object.values(colors).some(token => token === leftActionColor) ? leftActionColor : colors.danger;
+  const finalRightActionColor = rightActionColor !== undefined && Object.values(colors).some(token => token === rightActionColor) ? rightActionColor : colors.primary;
 
   // Refs for latest callback values
   const callbacksRef = useRef({ onSwipeLeft, onSwipeRight, disabled });
@@ -174,7 +174,7 @@ export const SwipeableRow: React.FC<SwipeableRowProps> = ({
               },
             ]}
           >
-            <Ionicons name={leftActionIcon} size={22} color={finalLeftActionColor} />
+            <Icon name={leftActionIcon} size={22} color={finalLeftActionColor} />
             {leftActionLabel && <AppText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.4} style={[styles.label, { color: finalLeftActionColor }]}>{leftActionLabel}</AppText>}
           </Animated.View>
         )}
@@ -189,7 +189,7 @@ export const SwipeableRow: React.FC<SwipeableRowProps> = ({
               },
             ]}
           >
-            <Ionicons name={rightActionIcon} size={22} color={finalRightActionColor} />
+            <Icon name={rightActionIcon} size={22} color={finalRightActionColor} />
             {rightActionLabel && <AppText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.4} style={[styles.label, { color: finalRightActionColor }]}>{rightActionLabel}</AppText>}
           </Animated.View>
         )}

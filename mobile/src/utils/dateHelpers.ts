@@ -1,6 +1,7 @@
 import { format, parseISO, isToday, isTomorrow, isYesterday } from 'date-fns';
 import type { Locale } from 'date-fns';
 import { enUS } from 'date-fns/locale';
+import { shortDatePattern } from './dateLocales';
 
 export type RelativeDayLabels = {
   today: string;
@@ -19,7 +20,7 @@ export const formatDate = (
     if (isTomorrow(date)) return relative.tomorrow;
     if (isYesterday(date)) return relative.yesterday;
   }
-  return format(date, 'MMM d, yyyy', { locale });
+  return format(date, shortDatePattern(locale, { year: true }), { locale });
 };
 
 /** Section header for grouped calendar lists (ISO day `yyyy-MM-dd`). */
@@ -32,7 +33,7 @@ export const formatCalendarListDateHeader = (
   if (isToday(date)) return relative.today;
   if (isTomorrow(date)) return relative.tomorrow;
   if (isYesterday(date)) return relative.yesterday;
-  return format(date, 'MMM d, yyyy', { locale });
+  return format(date, shortDatePattern(locale, { year: true }), { locale });
 };
 
 export const formatDateTime = (dateString: string, locale: Locale = enUS): string => {

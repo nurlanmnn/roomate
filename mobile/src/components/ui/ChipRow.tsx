@@ -37,14 +37,14 @@ export function ChipRow<T extends string | number>({ options, selected, onSelect
             style={({ pressed }) => [
               styles.chip,
               active
-                ? { backgroundColor: colors.ink, borderColor: colors.ink }
-                : { backgroundColor: colors.surface, borderColor: colors.border },
+                ? { backgroundColor: colors.primary, borderColor: colors.primary }
+                : { backgroundColor: colors.tint, borderColor: colors.tint },
               pressed && !active && { backgroundColor: colors.primaryUltraSoft },
             ]}
           >
             <AppText
               numberOfLines={1}
-              style={[styles.label, { color: active ? colors.onInk : colors.text }, active && styles.labelActive]}
+              style={[styles.label, { color: active ? colors.onPrimary : colors.text }, active && styles.labelActive]}
             >
               {o.label}
             </AppText>

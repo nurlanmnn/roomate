@@ -2,7 +2,7 @@ import { getColors, colors as lightColors } from './colors';
 import { useTheme as useThemeContext } from '../context/ThemeContext';
 
 export { spacing, radii } from './spacing';
-export { fontSizes, fontWeights, lineHeights, fonts, DISPLAY_MAX_FONT_SCALE, displayTracking } from './typography';
+export { fontSizes, fontWeights, lineHeights, DISPLAY_MAX_FONT_SCALE } from './typography';
 export type { ThemeColors } from './colors';
 export { shadows } from './shadows';
 export {
@@ -17,11 +17,14 @@ export {
 export type { SpringSpec } from './motion';
 export { useTheme } from '../context/ThemeContext';
 
+/** Height of the floating tab bar and its add button. */
+export const TAB_BAR_SIZE = 62;
+
 /**
- * Extra bottom padding for tab screens. The tab bar is the standard docked bar, so content
- * is never underneath it; this is only breathing room at the end of a scroll.
+ * Bottom room a tab screen leaves so its last row can scroll clear of the floating tab bar
+ * (bar, home indicator, and a little air).
  */
-export const TAB_BAR_HEIGHT = 8;
+export const TAB_BAR_HEIGHT = TAB_BAR_SIZE + 50;
 
 // Export a hook to get theme-aware colors
 export const useThemeColors = () => {

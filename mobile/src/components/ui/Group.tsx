@@ -10,10 +10,9 @@ import {
   View,
   ViewStyle,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Icon, IconName } from './Icon';
 import { AppText } from '../AppText';
-import { useTheme } from '../../context/ThemeContext';
-import { useThemeColors, fontSizes, fontWeights, radii, spacing } from '../../theme';
+import { useThemeColors, fontSizes, fontWeights, spacing } from '../../theme';
 
 type SectionHeadingProps = {
   title: string;
@@ -49,27 +48,21 @@ type GroupProps = {
   style?: ViewStyle;
 };
 
-/** Inset grouped list container. Children are `GroupRow`s; separators are drawn between them. */
+/** A run of rows set straight on the ground, no box. Children are `GroupRow`s; separators are drawn between them. */
 export const Group: React.FC<GroupProps> = ({ children, style }) => {
   const colors = useThemeColors();
-  const { theme } = useTheme();
   const rows = React.Children.toArray(children).filter(Boolean);
 
   return (
     <View
       style={[
         styles.group,
-        {
-          backgroundColor: colors.surface,
-          borderColor: colors.borderLight,
-          borderWidth: theme === 'dark' ? StyleSheet.hairlineWidth : 0,
-        },
         style,
       ]}
     >
       {rows.map((row, index) => (
         <React.Fragment key={(row as React.ReactElement).key ?? index}>
-          {index > 0 ? <View style={[styles.separator, { backgroundColor: colors.borderLight }]} /> : null}
+          {index > 0 ? <View style={[styles.separator, { backgroundColor: colors.border }]} /> : null}
           {row}
         </React.Fragment>
       ))}
@@ -80,10 +73,9 @@ export const Group: React.FC<GroupProps> = ({ children, style }) => {
 type GroupRowProps = {
   title: string;
   subtitle?: string;
-  /** Outline Ionicon set bare in a narrow leading column (no tinted well). */
-  icon?: keyof typeof Ionicons.glyphMap;
-  /** `marigold` marks something that is the current user's to do. */
-  iconTone?: 'primary' | 'marigold' | 'neutral' | 'danger';
+  /** Icon set bare in a narrow leading column (no tinted well). */
+  icon?: IconName;
+  iconTone?: 'primary' | 'neutral' | 'danger';
   /** Custom leading element (e.g. an `Avatar`); replaces `icon`. */
   leading?: React.ReactNode;
   /** Trailing element: an amount, a count, a switch, a checkbox. */
@@ -130,11 +122,10 @@ export const GroupRow: React.FC<GroupRowProps> = ({
 }) => {
   const colors = useThemeColors();
 
-  // Glyphs stay slate; colour is kept for meaning: marigold = yours, danger = destructive.
+  // Glyphs stay slate; colour is kept for meaning: danger = destructive.
   const glyphColor = {
     primary: colors.textSecondary,
     neutral: colors.textTertiary,
-    marigold: colors.warning,
     danger: colors.danger,
   }[iconTone];
   const glyph = icon;
@@ -144,7 +135,7 @@ export const GroupRow: React.FC<GroupRowProps> = ({
       {leading ??
         (glyph ? (
           <View style={styles.iconColumn} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-            <Ionicons name={glyph} size={22} color={glyphColor} />
+            <Icon name={glyph} size={22} color={glyphColor} />
           </View>
         ) : null)}
       <View style={styles.rowText}>
@@ -172,7 +163,7 @@ export const GroupRow: React.FC<GroupRowProps> = ({
           {value}
         </AppText>
       ) : null}
-      {chevron ? <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} /> : null}
+      {chevron ? <Icon name="chevron-right" size={18} color={colors.textTertiary} /> : null}
     </>
   );
 
@@ -287,7 +278,6 @@ const styles = StyleSheet.create({
   fieldLabel: {
     width: FIELD_LABEL_WIDTH,
     fontSize: fontSizes.md,
-    fontWeight: fontWeights.semibold,
     paddingVertical: spacing.sm,
   },
   fieldInput: {
@@ -306,7 +296,7 @@ const styles = StyleSheet.create({
   footer: {
     fontSize: fontSizes.sm - 1,
     lineHeight: 18,
-    paddingHorizontal: spacing.xl + spacing.xs,
+    paddingHorizontal: spacing.xl,
     paddingTop: spacing.xs,
   },
   disabled: {
@@ -316,7 +306,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-end',
     justifyContent: 'space-between',
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.xl,
     paddingTop: spacing.xl,
     paddingBottom: spacing.sm,
     gap: spacing.sm,
@@ -339,13 +329,12 @@ const styles = StyleSheet.create({
     fontWeight: fontWeights.medium,
   },
   group: {
-    marginHorizontal: spacing.md,
-    borderRadius: radii.lg,
-    overflow: 'hidden',
+    // Row padding (16) brings the text to the 24pt screen edge.
+    marginHorizontal: spacing.xs,
   },
   separator: {
     height: StyleSheet.hairlineWidth,
-    marginLeft: spacing.md,
+    marginHorizontal: spacing.md,
   },
   row: {
     flexDirection: 'row',
@@ -365,8 +354,8 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   rowTitle: {
-    fontSize: fontSizes.md,
-    fontWeight: fontWeights.semibold,
+    fontSize: 17,
+    lineHeight: 22,
   },
   rowSubtitle: {
     fontSize: fontSizes.sm - 1,
