@@ -1,6 +1,6 @@
 import React from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Icon, IconName } from './ui/Icon';
 import { AppText } from './AppText';
 import { FormTextInput } from './FormTextInput';
 import { useLanguage } from '../context/LanguageContext';
@@ -102,19 +102,19 @@ export const AddressField: React.FC<AddressFieldProps> = ({
   const showList = focused && status === 'results' && !verified;
   const hasText = value.trim().length > 0;
 
-  let note: { icon: keyof typeof Ionicons.glyphMap | null; text: string; color: string } | null = null;
+  let note: { icon: IconName | null; text: string; color: string } | null = null;
   if (verified) {
-    note = { icon: 'checkmark-circle', text: t('address.verified'), color: colors.primary };
+    note = { icon: 'check-circle', text: t('address.verified'), color: colors.primary };
   } else if (focused && status === 'searching') {
     note = { icon: null, text: t('address.searching'), color: colors.textSecondary };
   } else if (focused && status === 'results') {
     note = null;
   } else if (status === 'failed' && hasText) {
-    note = { icon: 'cloud-offline-outline', text: t('address.lookupFailed'), color: colors.textSecondary };
+    note = { icon: 'offline', text: t('address.lookupFailed'), color: colors.textSecondary };
   } else if (status === 'empty' && hasText) {
-    note = { icon: 'alert-circle-outline', text: t('address.noMatches'), color: colors.textSecondary };
+    note = { icon: 'alert', text: t('address.noMatches'), color: colors.textSecondary };
   } else if (hasText) {
-    note = { icon: 'alert-circle-outline', text: t('address.notVerified'), color: colors.textSecondary };
+    note = { icon: 'alert', text: t('address.notVerified'), color: colors.textSecondary };
   }
 
   return (
@@ -161,7 +161,7 @@ export const AddressField: React.FC<AddressFieldProps> = ({
                 pressed && { opacity: 0.6 },
               ]}
             >
-              <Ionicons name="location-outline" size={18} color={colors.textSecondary} style={styles.pin} />
+              <View style={styles.pin}><Icon name="pin" size={18} color={colors.textSecondary} /></View>
               <View style={styles.suggestionText}>
                 <AppText style={[styles.line1, { color: colors.text }]} numberOfLines={2}>
                   {s.line1 || s.label}
@@ -181,7 +181,7 @@ export const AddressField: React.FC<AddressFieldProps> = ({
       {note ? (
         <View style={[styles.note, inset ? styles.noteInset : styles.noteBoxed]} accessibilityLiveRegion="polite">
           {note.icon ? (
-            <Ionicons name={note.icon} size={15} color={note.color} />
+            <Icon name={note.icon} size={15} color={note.color} />
           ) : (
             <ActivityIndicator size="small" color={colors.textSecondary} style={styles.spinner} />
           )}

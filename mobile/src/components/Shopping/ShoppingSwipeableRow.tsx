@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useCallback } from 'react';
 import { View, StyleSheet, Animated, Dimensions, PanResponder, PanResponderGestureState } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Icon } from '../ui/Icon';
 import { useThemeColors, spacing, fontSizes, project, rubberband, spring, springs } from '../../theme';
 import { useLanguage } from '../../context/LanguageContext';
 import { useShoppingMotion } from './useShoppingMotion';
@@ -164,7 +164,7 @@ export const ShoppingSwipeableRow: React.FC<ShoppingSwipeableRowProps> = ({
               },
             ]}
           >
-            <Ionicons name="trash-outline" size={22} color={colors.textSecondary} />
+            <Icon name="trash" size={22} color={colors.textSecondary} />
             <AppText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.4} style={[styles.label, { color: colors.textSecondary }]}>{t('common.delete')}</AppText>
           </Animated.View>
         )}
@@ -178,7 +178,7 @@ export const ShoppingSwipeableRow: React.FC<ShoppingSwipeableRowProps> = ({
               },
             ]}
           >
-            <Ionicons name="checkmark-circle-outline" size={22} color={colors.primary} />
+            <Icon name="check-circle" size={22} color={colors.primary} />
             <AppText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.4} style={[styles.label, { color: colors.primary }]}>{t('shopping.completed')}</AppText>
           </Animated.View>
         )}

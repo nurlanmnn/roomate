@@ -1,674 +1,114 @@
-import { ProofImage } from '../../components/ProofImage';
-import { prepareReceipt } from '../../utils/preparePhoto';
-import React, { useEffect, useState, useMemo, useCallback, useRef } from 'react';
-import {
-  AccessibilityInfo,
-    View,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  Pressable,
-  Alert,
-  Modal,
-  Image,
-  Keyboard,
-  RefreshControl,
-  ActivityIndicator } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { SanctuaryScreenShell } from '../../components/sanctuary/SanctuaryScreenShell';
-import * as ImagePicker from 'expo-image-picker';
-import { useHousehold } from '../../context/HouseholdContext';
-import { useAuth } from '../../context/AuthContext';
+import { useFocusEffect } from '@react-navigation/native';
+import React, { useCallback, useRef, useState } from 'react';
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { expensesApi, PairwiseBalance } from '../../api/expensesApi';
-import { settlementsApi, Settlement, newSettlementId } from '../../api/settlementsApi';
-import { FormTextInput } from '../../components/FormTextInput';
-import { AppText } from '../../components/AppText';
-import { BottomSheetModal } from '../../components/ui/BottomSheetModal';
-import { Group, GroupRow, SectionHeading } from '../../components/ui/Group';
+import { LoadingSkeleton } from '../../components/LoadingSkeleton';
 import { Amount } from '../../components/ui/Amount';
-import { PrimaryButton } from '../../components/PrimaryButton';
-import { formatCurrency } from '../../utils/formatCurrency';
-import { parseAmount } from '../../utils/money';
-import { useHouseholdCurrency } from '../../utils/useHouseholdCurrency';
-import { dedupedFetch, getCached, invalidateCache } from '../../utils/queryCache';
-import {
-  alertOpenSettingsForPhotoLibrary,
-  ensureMediaLibraryPermission } from '../../utils/mediaLibraryPermission';
 import { Avatar } from '../../components/ui/Avatar';
-import { AmountField } from '../../components/ui/AmountField';
-import { getCurrencyOption } from '../../constants/currencies';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { SectionHeading } from '../../components/ui/Group';
+import { Icon } from '../../components/ui/Icon';
+import { ListRow } from '../../components/ui/ListRow';
 import { LoadFailed } from '../../components/ui/LoadFailed';
-import { Ionicons } from '@expo/vector-icons';
-import { useThemeColors, fontSizes, fontWeights, radii, spacing } from '../../theme';
+import { useAuth } from '../../context/AuthContext';
+import { useHousehold } from '../../context/HouseholdContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { spacing, useThemeColors } from '../../theme';
+import { formatCurrency } from '../../utils/formatCurrency';
+import { dedupedFetch, getCached } from '../../utils/queryCache';
+import { useHouseholdCurrency } from '../../utils/useHouseholdCurrency';
 
-const RECEIPTS_WITH_PROOF_PAGE_SIZE = 5;
-
-const settleUpKey = (householdId: string, userId: string) => `settle-up:${householdId}:${userId}`;
-const settlementsInvalidatePrefix = (householdId: string) => `settlements:${householdId}`;
-
+/** Pick who to settle with. The settling itself happens on that person's page. */
 export const SettleUpScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const { selectedHousehold } = useHousehold();
   const { user } = useAuth();
-  const colors = useThemeColors();
-  const insets = useSafeAreaInsets();
-  const [reduceMotion, setReduceMotion] = useState(false);
-  useEffect(() => {
-    AccessibilityInfo.isReduceMotionEnabled().then(setReduceMotion);
-    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduceMotion);
-    return () => subscription.remove();
-  }, []);
   const { t } = useLanguage();
-  const currency = useHouseholdCurrency();
-  const [balances, setBalances] = useState<PairwiseBalance[]>([]);
-  const [settlements, setSettlements] = useState<Settlement[]>([]);
-  const [receivedSettlementsTotal, setReceivedSettlementsTotal] = useState(0);
-  const [loading, setLoading] = useState(false);
-  const [loadFailed, setLoadFailed] = useState(false);
-  const loadBalancesGenRef = useRef(0);
-  const [loadingMoreReceipts, setLoadingMoreReceipts] = useState(false);
-  const [settleModalVisible, setSettleModalVisible] = useState(false);
-  const [forgiveModalVisible, setForgiveModalVisible] = useState(false);
-  const [selectedBalance, setSelectedBalance] = useState<PairwiseBalance | null>(null);
-  const [selectedForgiveBalance, setSelectedForgiveBalance] = useState<PairwiseBalance | null>(null);
-  const [selectedProofImage, setSelectedProofImage] = useState<string | null>(null);
-  const [amount, setAmount] = useState('');
-  const [forgiveAmount, setForgiveAmount] = useState('');
-  const [method, setMethod] = useState('');
-  const [note, setNote] = useState('');
-  const [proofImage, setProofImage] = useState<string | null>(null);
-  // The ref blocks a second tap immediately; the state only drives the button spinner.
-  const submittingRef = useRef(false);
-  const [submitting, setSubmitting] = useState(false);
-  // One id per opened sheet: retries after a lost response can't record the payment twice.
-  const settlementIdRef = useRef('');
-
-  const styles = useMemo(() => StyleSheet.create({
-    container: { flex: 1, backgroundColor: colors.background },
-    scrollView: { flex: 1 },
-    scrollContent: { paddingTop: spacing.sm, paddingBottom: spacing.xxl },
-    emptyContainer: { padding: spacing.xxl, alignItems: 'center' },
-    loadingPad: { padding: spacing.xxl, alignItems: 'center' },
-    loadingText: { fontSize: fontSizes.sm, color: colors.textSecondary },
-    mutedLine: { fontSize: fontSizes.sm, color: colors.textSecondary },
-    cardPad: { padding: spacing.md },
-    balanceGroup: { marginBottom: spacing.sm },
-    payee: { alignItems: 'center', gap: spacing.xs, paddingTop: spacing.sm },
-    payeeText: { fontSize: fontSizes.md, fontWeight: fontWeights.semibold, color: colors.text, textAlign: 'center' },
-    balanceItem: { paddingBottom: spacing.xs },
-    inlineActions: {
-      flexDirection: 'row', flexWrap: 'wrap', gap: spacing.lg,
-      paddingLeft: spacing.md + 40 + spacing.sm, paddingRight: spacing.md, marginTop: -spacing.sm,
-    },
-    historyGroup: { marginTop: spacing.xl },
-    actions: {
-      gap: spacing.xs, paddingHorizontal: spacing.md, paddingVertical: spacing.sm,
-    },
-    actionButton: {
-      minHeight: 44, paddingVertical: spacing.xs, paddingHorizontal: spacing.sm,
-      borderRadius: radii.md, flexDirection: 'row', alignItems: 'center',
-      justifyContent: 'center', gap: spacing.xs, flexShrink: 1, maxWidth: '100%',
-    },
-    actionText: { fontSize: fontSizes.sm, fontWeight: fontWeights.semibold, color: colors.primary, flexShrink: 1 },
-    mutualDebtNote: {
-      flexDirection: 'row', alignItems: 'center', gap: spacing.xs,
-      marginHorizontal: spacing.md, marginBottom: spacing.sm,
-    },
-    mutualDebtNoteText: { fontSize: fontSizes.sm, color: colors.textSecondary, flex: 1 },
-    modalContent: {
-      height: '90%',
-    },
-    modalHeader: {
-      flexDirection: 'row', alignItems: 'center', gap: spacing.sm,
-      paddingHorizontal: spacing.xl, paddingVertical: spacing.sm,
-      
-    },
-    modalTitle: { flex: 1, fontSize: 20, fontWeight: fontWeights.bold, color: colors.text },
-    cancelButton: { minHeight: 44, justifyContent: 'center', maxWidth: '40%' },
-    cancelText: { fontSize: fontSizes.md, color: colors.primary },
-    modalSubtitle: { fontSize: fontSizes.md, color: colors.textSecondary, padding: spacing.lg },
-    formScroll: { flex: 1 },
-    formContent: { paddingBottom: spacing.lg },
-    fieldLabel: { fontSize: fontSizes.sm, fontWeight: fontWeights.semibold, color: colors.textSecondary },
-    currencyLabel: { fontSize: fontSizes.md, color: colors.textSecondary, marginTop: spacing.xs },
-    amountInput: {
-      minHeight: 72, fontWeight: fontWeights.bold, fontSize: 48,
-      fontVariant: ['tabular-nums'], color: colors.text, paddingVertical: spacing.xs,
-    },
-    modalActions: {
-      paddingHorizontal: spacing.xl, paddingTop: spacing.sm,
-      paddingBottom: Math.max(insets.bottom, spacing.md),
-      backgroundColor: colors.background,
-    },
-    proofImageContainer: { position: 'relative', height: 200, borderRadius: radii.md, overflow: 'hidden' },
-    proofImage: { width: '100%', height: '100%', resizeMode: 'cover' },
-    removeProofButton: {
-      position: 'absolute', top: spacing.xs, right: spacing.xs, minWidth: 44, minHeight: 44,
-      alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface, borderRadius: radii.pill,
-    },
-    viewReceiptButton: {
-      minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: spacing.xs,
-      paddingHorizontal: spacing.md, paddingVertical: spacing.xs,
-    },
-    viewReceiptText: { flexShrink: 1, fontSize: fontSizes.md, color: colors.primary, fontWeight: fontWeights.medium },
-    proofModalOverlay: { flex: 1, backgroundColor: colors.background, justifyContent: 'center', alignItems: 'center' },
-    proofModalClose: {
-      position: 'absolute', right: spacing.lg, zIndex: 10, minWidth: 44, minHeight: 44,
-      justifyContent: 'center', alignItems: 'center', backgroundColor: colors.surface, borderRadius: radii.pill,
-    },
-    proofModalImage: { width: '100%', height: '80%' },
-    forgiveAmountOption: {
-      minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: spacing.sm,
-      paddingVertical: spacing.sm, paddingHorizontal: spacing.md,
-    },
-    forgiveAmountOptionText: { flex: 1, minWidth: 0, fontSize: fontSizes.md, color: colors.text },
-    forgiveWarning: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm, padding: spacing.lg },
-    forgiveWarningText: { flex: 1, fontSize: fontSizes.sm, color: colors.textSecondary },
-    loadMoreReceipts: { minHeight: 44, alignItems: 'center', justifyContent: 'center', padding: spacing.md },
-    loadMoreReceiptsText: { textAlign: 'center', fontSize: fontSizes.sm, fontWeight: fontWeights.semibold, color: colors.primary },
-  }), [colors, insets.bottom]);
-
-  useEffect(() => {
-    if (selectedHousehold && user) {
-      loadBalances();
-    }
-    return () => { loadBalancesGenRef.current += 1; };
-  }, [selectedHousehold?._id, user?._id]);
-
-  const loadBalances = async () => {
-    if (!selectedHousehold || !user) return;
-    const gen = ++loadBalancesGenRef.current;
-    setLoadingMoreReceipts(false);
-    setLoadFailed(false);
-
-    const key = settleUpKey(selectedHousehold._id, user._id);
-    const balanceKey = `${key}:balances`;
-    const receiptsKey = `${key}:receipts`;
-    const cachedBalances = getCached<PairwiseBalance[]>(balanceKey);
-    const cachedReceipts = getCached<{ items: Settlement[]; total: number }>(receiptsKey);
-    if (cachedBalances) setBalances(cachedBalances);
-    else setLoading(true);
-    if (cachedReceipts) {
-      setSettlements(cachedReceipts.items);
-      setReceivedSettlementsTotal(cachedReceipts.total);
-    }
-
-    // Receipts are secondary: their latency or failure must not hide balances.
-    const balancesRequest = dedupedFetch(balanceKey, () => expensesApi.getBalances(selectedHousehold._id))
-      .then((data) => {
-        if (gen === loadBalancesGenRef.current) setBalances(data);
-      }).catch((error) => {
-        if (__DEV__) console.error('Failed to load balances:', error);
-        if (gen === loadBalancesGenRef.current) setLoadFailed(!getCached(balanceKey));
-      }).finally(() => {
-        if (gen === loadBalancesGenRef.current) setLoading(false);
-      });
-    const receiptsRequest = dedupedFetch(receiptsKey, async () => {
-      const raw = await settlementsApi.getSettlements(selectedHousehold._id, {
-        limit: RECEIPTS_WITH_PROOF_PAGE_SIZE, skip: 0, toUserId: user._id, proofOnly: true, includeProof: true,
-      });
-      return Array.isArray(raw) ? { items: raw, total: raw.length } : raw;
-    }).then((page) => {
-      if (gen !== loadBalancesGenRef.current) return;
-      setSettlements(page.items);
-      setReceivedSettlementsTotal(page.total);
-    }).catch((error) => {
-      if (__DEV__) console.error('Failed to load receipt settlements:', error);
-    });
-    await Promise.all([balancesRequest, receiptsRequest]);
-  };
-
-  const getUserName = (userId: string): string => {
-    if (!selectedHousehold) return t('common.someone');
-    const member = selectedHousehold.members.find(m => m._id === userId);
-    return member?.name || t('common.someone');
-  };
-
-  const getUserAvatar = (userId: string): string | undefined => {
-    if (!selectedHousehold) return undefined;
-    const member = selectedHousehold.members.find(m => m._id === userId);
-    return member?.avatarUrl;
-  };
-
-  const handleMarkAsPaid = (balance: PairwiseBalance) => {
-    setSelectedBalance(balance);
-    setAmount(balance.amount.toFixed(2));
-    setMethod('');
-    setNote('');
-    setProofImage(null);
-    settlementIdRef.current = newSettlementId();
-    setSettleModalVisible(true);
-  };
-
-  const handlePickProofImage = async () => {
-    // Dismiss keyboard before opening image picker
-    Keyboard.dismiss();
-    
-    try {
-      const allowed = await ensureMediaLibraryPermission();
-      if (!allowed) {
-        alertOpenSettingsForPhotoLibrary(t, 'alerts.permissionDenied');
-        return;
-      }
-
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ['images'],
-        allowsEditing: true,
-        aspect: [4, 3],
-        quality: 0.8,
-        base64: false,
-      });
-
-      if (!result.canceled && result.assets[0]) {
-        const asset = result.assets[0];
-        setProofImage(await prepareReceipt(asset));
-      }
-    } catch (error) {
-      if (__DEV__) console.error('Error picking image:', error);
-      Alert.alert(t('common.error'), t('alerts.somethingWentWrong'));
-    }
-  };
-
-  const handleRemoveProofImage = () => {
-    setProofImage(null);
-  };
-
-  const beginSubmit = () => {
-    if (submittingRef.current) return false;
-    submittingRef.current = true;
-    setSubmitting(true);
-    return true;
-  };
-
-  const endSubmit = () => {
-    submittingRef.current = false;
-    setSubmitting(false);
-  };
-
-  /** Balances and the home summary are stale after any settlement change. */
-  const refreshBalances = () => {
-    if (!selectedHousehold) return;
-    invalidateCache(`expenses:${selectedHousehold._id}`);
-    invalidateCache(`home:dashboard:${selectedHousehold._id}`);
-    invalidateCache(`settle-up:${selectedHousehold._id}`);
-    invalidateCache(settlementsInvalidatePrefix(selectedHousehold._id));
-    invalidateCache(`household:${selectedHousehold._id}:transaction-count`);
-    loadBalances();
-  };
-
-  const handleSubmitSettlement = async () => {
-    if (!selectedHousehold || !user || !selectedBalance) return;
-
-    if (parseAmount(amount) <= 0 || !method.trim()) {
-      Alert.alert(t('common.error'), t('alerts.fillRequiredFields'));
-      return;
-    }
-
-    if (!beginSubmit()) return;
-    try {
-      await settlementsApi.createSettlement({
-        clientId: settlementIdRef.current,
-        householdId: selectedHousehold._id,
-        fromUserId: selectedBalance.fromUserId,
-        toUserId: selectedBalance.toUserId,
-        amount: parseAmount(amount),
-        method,
-        note: note || undefined,
-        date: new Date().toISOString(),
-        proofImageUrl: proofImage || undefined,
-      });
-      setSettleModalVisible(false);
-      setProofImage(null);
-      refreshBalances();
-    } catch (error: any) {
-      // It may have gone through even though the response was lost, so show the real balances.
-      refreshBalances();
-      Alert.alert(t('common.error'), error.response?.data?.error || t('alerts.somethingWentWrong'));
-    } finally {
-      endSubmit();
-    }
-  };
-
-  const receivedSettlementsAll = useMemo(() => {
-    if (!user) return [];
-    return settlements
-      .filter((s) => {
-        const toUserId =
-          typeof s.toUserId === 'object' && s.toUserId !== null ? s.toUserId._id : s.toUserId;
-        return toUserId === user._id && !!s.proofImageUrl;
-      })
-      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-  }, [settlements, user]);
-
-  const receivedSettlements = receivedSettlementsAll;
-
-  const hasMoreReceipts = receivedSettlements.length < receivedSettlementsTotal;
-
-  const loadMoreReceipts = useCallback(async () => {
-    if (!selectedHousehold || !user || loadingMoreReceipts || !hasMoreReceipts) return;
-    setLoadingMoreReceipts(true);
-    const gen = loadBalancesGenRef.current;
-    try {
-      const raw = await settlementsApi.getSettlements(selectedHousehold._id, {
-        limit: RECEIPTS_WITH_PROOF_PAGE_SIZE,
-        skip: receivedSettlements.length,
-        toUserId: user._id,
-        proofOnly: true,
-        includeProof: true,
-      });
-      if (gen !== loadBalancesGenRef.current || Array.isArray(raw)) return;
-      setSettlements((prev) => [...prev, ...raw.items]);
-      setReceivedSettlementsTotal(raw.total);
-    } catch (error) {
-      if (__DEV__) console.error('Failed to load more receipt settlements:', error);
-    } finally {
-      if (gen === loadBalancesGenRef.current) setLoadingMoreReceipts(false);
-    }
-  }, [
-    selectedHousehold,
-    user,
-    loadingMoreReceipts,
-    hasMoreReceipts,
-    receivedSettlements.length,
-  ]);
-
-  if (!selectedHousehold || !user) {
-    return (
-      <SanctuaryScreenShell edges={['bottom']} innerStyle={styles.container}>
-        <View style={styles.emptyContainer}>
-          <AppText>{t('alerts.selectHousehold')}</AppText>
-        </View>
-      </SanctuaryScreenShell>
-    );
-  }
-
-  const userOwedBalances = balances.filter(b => b.fromUserId === user._id);
-  const userOwedToBalances = balances.filter(b => b.toUserId === user._id);
-  
-  // Find mutual debts (where user owes someone AND that person owes user)
-  const fullySettled =
-    userOwedBalances.length === 0 &&
-    userOwedToBalances.length === 0 &&
-    receivedSettlementsTotal === 0;
-  const showInitialLoading = loading && balances.length === 0 && settlements.length === 0;
-  const showGlobalEmpty = !loading && fullySettled;
-
-  const handleForgiveDebt = (balance: PairwiseBalance) => {
-    setSelectedForgiveBalance(balance);
-    setForgiveAmount(balance.amount.toFixed(2)); // Default to full amount
-    settlementIdRef.current = newSettlementId();
-    setForgiveModalVisible(true);
-  };
-
-  const handleSubmitForgive = async () => {
-    if (!selectedHousehold || !user || !selectedForgiveBalance) return;
-
-    const amountToForgive = parseAmount(forgiveAmount);
-    if (amountToForgive <= 0) {
-      Alert.alert(t('common.error'), t('alerts.invalidAmount'));
-      return;
-    }
-
-    if (amountToForgive > selectedForgiveBalance.amount) {
-      Alert.alert(t('common.error'), t('alerts.amountExceedsDebt'));
-      return;
-    }
-
-    const fromUserName = getUserName(selectedForgiveBalance.fromUserId);
-
-    if (!beginSubmit()) return;
-    try {
-      // Create a settlement that cancels the debt (or part of it)
-      await settlementsApi.createSettlement({
-        clientId: settlementIdRef.current,
-        householdId: selectedHousehold._id,
-        fromUserId: selectedForgiveBalance.fromUserId,
-        toUserId: selectedForgiveBalance.toUserId,
-        amount: amountToForgive,
-        forgive: true,
-        method: t('settleUp.forgiven'),
-        note: amountToForgive < selectedForgiveBalance.amount 
-          ? `${t('settleUp.partialDebtForgiven')} (${formatCurrency(amountToForgive, currency)} / ${formatCurrency(selectedForgiveBalance.amount, currency)})`
-          : t('settleUp.debtForgivenNote'),
-        date: new Date().toISOString(),
-      });
-      setForgiveModalVisible(false);
-      refreshBalances();
-      Alert.alert(t('common.success'), t('alerts.debtForgiven', { amount: formatCurrency(amountToForgive, currency), user: fromUserName }));
-    } catch (error: any) {
-      // It may have gone through even though the response was lost, so show the real balances.
-      refreshBalances();
-      Alert.alert(t('common.error'), error.response?.data?.error || t('alerts.somethingWentWrong'));
-    } finally {
-      endSubmit();
-    }
-  };
-
-  return (
-    <SanctuaryScreenShell edges={['bottom']} innerStyle={styles.container}>
-      <ScrollView
-        style={styles.scrollView}
-        contentContainerStyle={styles.scrollContent}
-        contentInsetAdjustmentBehavior="automatic"
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={loading} onRefresh={loadBalances} tintColor={colors.primary} />}
-      >
-        {showInitialLoading ? (
-          <View style={styles.loadingPad} accessibilityLiveRegion="polite">
-            <AppText style={styles.loadingText}>{t('settlementHistory.loading')}</AppText>
-          </View>
-        ) : loadFailed && balances.length === 0 ? (
-          <LoadFailed onRetry={() => { void loadBalances(); }} />
-        ) : showGlobalEmpty ? (
-          <EmptyState icon="checkmark-circle-outline" title={t('home.allSettled')}
-            message={t('settleUp.noBalances')} variant="minimal" />
-        ) : (
-          <>
-            <SectionHeading title={t('settleUp.sectionYouOwe')} />
-            {userOwedBalances.length > 0 ? (
-              <Group>
-                {userOwedBalances.map((balance) => {
-                  const toUserName = getUserName(balance.toUserId);
-                  return (
-                    <View key={`${balance.fromUserId}-${balance.toUserId}`} style={styles.balanceItem}>
-                      <GroupRow title={toUserName} titleLines={0}
-                        leading={<Avatar name={toUserName} uri={getUserAvatar(balance.toUserId)} size={40} />}
-                        trailing={<Amount value={balance.amount} currency={currency} color={colors.owe} weight="semibold" size={20} fit
-                          accessibilityLabel={`${t('home.youOwe')} ${toUserName}: −${formatCurrency(balance.amount, currency)}`} />} />
-                      <View style={styles.inlineActions}>
-                        <InlineAction icon="checkmark-circle-outline" label={t('settleUp.markAsPaid')}
-                          onPress={() => handleMarkAsPaid(balance)} />
-                      </View>
-                    </View>
-                  );
-                })}
-              </Group>
-            ) : (
-              <Group><GroupRow title={t('settleUp.nothingToPayNow')} titleLines={0} /></Group>
-            )}
-            {userOwedToBalances.length > 0 ? (
-              <>
-                <SectionHeading title={t('home.youAreOwed')} />
-                <Group>
-                  {userOwedToBalances.map((balance) => {
-                    const fromUserName = getUserName(balance.fromUserId);
-                    return (
-                      <View key={`${balance.fromUserId}-${balance.toUserId}`} style={styles.balanceItem}>
-                        <GroupRow title={fromUserName} titleLines={0}
-                          leading={<Avatar name={fromUserName} uri={getUserAvatar(balance.fromUserId)} size={40} />}
-                          trailing={<Amount value={balance.amount} currency={currency} color={colors.owed} weight="semibold" size={20} fit
-                            accessibilityLabel={`${fromUserName} ${t('settleUp.owesYou')}: +${formatCurrency(balance.amount, currency)}`} />} />
-                        <View style={styles.inlineActions}>
-                          <InlineAction icon="close-circle-outline" label={t('settleUp.forgiveDebt')}
-                            onPress={() => handleForgiveDebt(balance)} />
-                        </View>
-                      </View>
-                    );
-                  })}
-                </Group>
-              </>
-            ) : null}
-            {receivedSettlementsAll.length > 0 ? (
-              <>
-                <SectionHeading title={t('settleUp.receivedSettlements')} />
-                {receivedSettlements.map((settlement) => {
-                  const fromUserId = typeof settlement.fromUserId === 'object' && settlement.fromUserId !== null
-                    ? settlement.fromUserId._id : settlement.fromUserId;
-                  const fromUserName = fromUserId ? getUserName(fromUserId) : t('common.someone');
-                  return (
-                    <Group key={settlement._id} style={styles.balanceGroup}>
-                      <GroupRow title={`${fromUserName} ${t('settleUp.paidYou')}`} titleLines={0}
-                        subtitle={settlement.method || undefined}
-                        leading={<Avatar name={fromUserName} uri={fromUserId ? getUserAvatar(fromUserId) : undefined} size={32} />}
-                        trailing={<Amount value={settlement.amount} currency={currency} size={22} fit />} />
-                      {settlement.proofImageUrl ? (
-                        <TouchableOpacity accessibilityRole="button" style={styles.viewReceiptButton}
-                          onPress={() => setSelectedProofImage(settlement.proofImageUrl || null)} activeOpacity={0.75}>
-                          <Ionicons name="receipt-outline" size={22} color={colors.primary} />
-                          <AppText style={styles.viewReceiptText}>{t('settleUp.viewReceipt')}</AppText>
-                        </TouchableOpacity>
-                      ) : null}
-                    </Group>
-                  );
-                })}
-                {hasMoreReceipts ? (
-                  <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('common.loadMore')}
-                    accessibilityState={{ disabled: loadingMoreReceipts, busy: loadingMoreReceipts }}
-                    style={styles.loadMoreReceipts} onPress={loadMoreReceipts} disabled={loadingMoreReceipts} activeOpacity={0.75}>
-                    {loadingMoreReceipts ? <ActivityIndicator color={colors.primary} /> : (
-                      <AppText style={styles.loadMoreReceiptsText}>{t('common.loadMore')} ({receivedSettlements.length}/{receivedSettlementsTotal})</AppText>
-                    )}
-                  </TouchableOpacity>
-                ) : null}
-              </>
-            ) : null}
-          </>
-        )}
-        <Group style={styles.historyGroup}>
-          <GroupRow title={t('expenses.viewSettlementHistory')}
-            titleLines={0} chevron onPress={() => navigation.navigate('SettlementHistory')} />
-        </Group>
-      </ScrollView>
-
-      <BottomSheetModal visible={settleModalVisible} style={styles.modalContent}
-        closeLabel={t('common.close')} onClose={() => { Keyboard.dismiss(); setSettleModalVisible(false); }}>
-            <View style={styles.modalHeader}>
-              <AppText accessibilityRole="header" style={styles.modalTitle}>{t('settleUp.markAsPaid')}</AppText>
-              <TouchableOpacity accessibilityRole="button" style={styles.cancelButton}
-                onPress={() => { Keyboard.dismiss(); setSettleModalVisible(false); }}>
-                <AppText style={styles.cancelText}>{t('common.cancel')}</AppText>
-              </TouchableOpacity>
-            </View>
-            <ScrollView style={styles.formScroll} contentContainerStyle={styles.formContent}
-              keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
-              {selectedBalance ? (
-                <View style={styles.payee}>
-                  <Avatar name={getUserName(selectedBalance.toUserId)} uri={getUserAvatar(selectedBalance.toUserId)} size={44} />
-                  <AppText style={styles.payeeText}>{t('settleUp.paying')} {getUserName(selectedBalance.toUserId)}</AppText>
-                </View>
-              ) : null}
-              <AmountField value={amount} onChangeText={setAmount} currency={currency}
-                symbol={getCurrencyOption(currency).symbol} label={t('expenses.amount')} />
-              <Group>
-                <FormTextInput variant="inset" label={t('settleUp.method')} value={method} onChangeText={setMethod}
-                  placeholder={t('settleUp.methodPlaceholder')} autoCapitalize="sentences" />
-                <FormTextInput variant="inset" label={t('settleUp.note')} value={note} onChangeText={setNote}
-                  placeholder={t('settleUp.notePlaceholder')} autoCapitalize="sentences" multiline />
-              </Group>
-              <SectionHeading title={t('settleUp.proofOptional')} />
-              <Group>
-                {proofImage ? (
-                  <View style={styles.cardPad}>
-                    <View style={styles.proofImageContainer}>
-                      <Image source={{ uri: proofImage }} style={styles.proofImage} accessibilityLabel={t('settleUp.proofOptional')} />
-                      <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${t('common.delete')}: ${t('settleUp.proofOptional')}`}
-                        style={styles.removeProofButton} onPress={handleRemoveProofImage}>
-                        <Ionicons name="close-circle-outline" size={24} color={colors.danger} />
-                      </TouchableOpacity>
-                    </View>
-                  </View>
-                ) : <GroupRow title={t('settleUp.addProof')} titleLines={0} action onPress={handlePickProofImage} />}
-              </Group>
-            </ScrollView>
-            <View style={styles.modalActions}><PrimaryButton title={t('common.save')} onPress={handleSubmitSettlement} loading={submitting} /></View>
-      </BottomSheetModal>
-
-      <BottomSheetModal visible={forgiveModalVisible} style={styles.modalContent}
-        closeLabel={t('common.close')} onClose={() => { Keyboard.dismiss(); setForgiveModalVisible(false); }}>
-            <View style={styles.modalHeader}>
-              <AppText accessibilityRole="header" style={styles.modalTitle}>{t('settleUp.forgiveDebt')}</AppText>
-              <TouchableOpacity accessibilityRole="button" style={styles.cancelButton}
-                onPress={() => { Keyboard.dismiss(); setForgiveModalVisible(false); }}>
-                <AppText style={styles.cancelText}>{t('common.cancel')}</AppText>
-              </TouchableOpacity>
-            </View>
-            <ScrollView style={styles.formScroll} contentContainerStyle={styles.formContent}
-              keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
-              {selectedForgiveBalance ? (
-                <>
-                  <AppText style={styles.modalSubtitle}>{getUserName(selectedForgiveBalance.fromUserId)} {t('settleUp.owesYou').toLowerCase()}</AppText>
-                  <Group>
-                    <GroupRow title={t('settleUp.moneyOwedToYou')} titleLines={0}
-                      trailing={<Amount value={selectedForgiveBalance.amount} currency={currency} direction="owed" size={22} fit />} />
-                  </Group>
-                  <SectionHeading title={t('expenses.amount')} />
-                  <Group>
-                    <TouchableOpacity accessibilityRole="radio"
-                      accessibilityState={{ selected: forgiveAmount === selectedForgiveBalance.amount.toFixed(2), checked: forgiveAmount === selectedForgiveBalance.amount.toFixed(2) }}
-                      style={styles.forgiveAmountOption}
-                      onPress={() => setForgiveAmount(selectedForgiveBalance.amount.toFixed(2))}>
-                      <AppText style={styles.forgiveAmountOptionText}>{t('settleUp.fullAmount')}</AppText>
-                      <Amount value={selectedForgiveBalance.amount} currency={currency} size={20} fit style={{ maxWidth: '45%', flexShrink: 1 }} />
-                      {forgiveAmount === selectedForgiveBalance.amount.toFixed(2) ? <Ionicons name="checkmark" size={22} color={colors.primary} /> : null}
-                    </TouchableOpacity>
-                    {selectedForgiveBalance.amount > 1 ? (
-                      <TouchableOpacity accessibilityRole="radio"
-                        accessibilityState={{ selected: forgiveAmount === (selectedForgiveBalance.amount / 2).toFixed(2), checked: forgiveAmount === (selectedForgiveBalance.amount / 2).toFixed(2) }}
-                        style={styles.forgiveAmountOption}
-                        onPress={() => setForgiveAmount((selectedForgiveBalance.amount / 2).toFixed(2))}>
-                        <AppText style={styles.forgiveAmountOptionText}>{t('settleUp.halfAmount')}</AppText>
-                        <Amount value={selectedForgiveBalance.amount / 2} currency={currency} size={20} fit style={{ maxWidth: '45%', flexShrink: 1 }} />
-                        {forgiveAmount === (selectedForgiveBalance.amount / 2).toFixed(2) ? <Ionicons name="checkmark" size={22} color={colors.primary} /> : null}
-                      </TouchableOpacity>
-                    ) : null}
-                  </Group>
-                </>
-              ) : null}
-              <AmountField value={forgiveAmount} onChangeText={setForgiveAmount} currency={currency}
-                symbol={getCurrencyOption(currency).symbol} label={t('settleUp.customAmount')} />
-              <View style={styles.forgiveWarning}>
-                <Ionicons name="warning-outline" size={22} color={colors.warning} />
-                <AppText style={styles.forgiveWarningText}>{t('alerts.forgiveWarning')}</AppText>
-              </View>
-            </ScrollView>
-            <View style={styles.modalActions}><PrimaryButton title={t('settleUp.forgive')} onPress={handleSubmitForgive} variant="danger" loading={submitting} /></View>
-      </BottomSheetModal>
-
-      <Modal visible={selectedProofImage !== null} transparent animationType={reduceMotion ? 'none' : 'fade'}
-        onRequestClose={() => setSelectedProofImage(null)}>
-        <View style={styles.proofModalOverlay} accessibilityViewIsModal>
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('common.close')}
-            style={[styles.proofModalClose, { top: insets.top + spacing.md }]} onPress={() => setSelectedProofImage(null)}>
-            <Ionicons name="close-circle-outline" size={32} color={colors.text} />
-          </TouchableOpacity>
-          {selectedProofImage ? <ProofImage key={selectedProofImage} uri={selectedProofImage} style={styles.proofModalImage}
-            label={t('settleUp.viewReceipt')} /> : null}
-        </View>
-      </Modal>
-    </SanctuaryScreenShell>
-  );
-};
-
-/** A text command under a balance row: cobalt glyph and label, 44pt tall, no fill. */
-const InlineAction: React.FC<{ icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void }> = ({ icon, label, onPress }) => {
   const colors = useThemeColors();
+  const currency = useHouseholdCurrency();
+  const householdId = selectedHousehold?._id ?? '';
+  const myId = user?._id ?? '';
+  const key = `settle-up:${householdId}:${myId}:balances`;
+  const [balances, setBalances] = useState<PairwiseBalance[] | undefined>(() => getCached<PairwiseBalance[]>(key));
+  const [failed, setFailed] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const genRef = useRef(0);
+
+  const load = useCallback(async () => {
+    if (!householdId || !myId) return;
+    const gen = ++genRef.current;
+    setFailed(false);
+    try {
+      const data = await dedupedFetch(key, () => expensesApi.getBalances(householdId));
+      if (gen === genRef.current) setBalances(data);
+    } catch (error) {
+      if (__DEV__) console.error('Failed to load balances:', error);
+      if (gen === genRef.current) setFailed(true);
+    }
+  }, [householdId, myId, key]);
+
+  useFocusEffect(useCallback(() => {
+    void load();
+    return () => { genRef.current += 1; };
+  }, [load]));
+
+  const open = (balances ?? []).filter((b) => b.amount >= 0.005).sort((a, b) => b.amount - a.amount);
+  const sections = [
+    { title: t('home.youOwe'), color: colors.owe, line: 'home.youOweLine', rows: open.filter((b) => b.fromUserId === myId).map((b) => ({ id: b.toUserId, amount: b.amount })) },
+    { title: t('home.youAreOwed'), color: colors.owed, line: 'home.owesYouLine', rows: open.filter((b) => b.toUserId === myId).map((b) => ({ id: b.fromUserId, amount: b.amount })) },
+  ].filter((s) => s.rows.length > 0);
+
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} hitSlop={4}
-      style={({ pressed }) => [{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, opacity: pressed ? 0.6 : 1 }]}>
-      <Ionicons name={icon} size={20} color={colors.primary} />
-      <AppText style={{ color: colors.primary, fontSize: fontSizes.md - 1, fontWeight: fontWeights.semibold }}>{label}</AppText>
-    </Pressable>
+    <ScrollView
+      style={[styles.fill, { backgroundColor: colors.canvas }]}
+      contentContainerStyle={styles.content}
+      contentInsetAdjustmentBehavior="automatic"
+      showsVerticalScrollIndicator={false}
+      refreshControl={
+        <RefreshControl refreshing={refreshing} tintColor={colors.primary}
+          onRefresh={() => { setRefreshing(true); void load().finally(() => setRefreshing(false)); }} />
+      }
+    >
+      {balances === undefined ? (
+        failed ? <LoadFailed onRetry={() => { void load(); }} /> : (
+          <View style={styles.skeletons}>
+            {[0, 1, 2].map((i) => <LoadingSkeleton key={i} width="100%" height={22} style={{ marginBottom: spacing.xxl }} />)}
+          </View>
+        )
+      ) : sections.length === 0 ? (
+        <EmptyState icon="check-circle" title={t('home.allSettled')} message={t('settleUp.noBalances')} variant="minimal" />
+      ) : sections.map((section) => (
+        <View key={section.title}>
+          <SectionHeading title={section.title} />
+          {section.rows.map((row, i) => {
+            const member = selectedHousehold?.members.find((m) => m._id === row.id);
+            const name = member?.name ?? String(t('common.someone'));
+            return (
+              <ListRow
+                key={row.id}
+                leading={<Avatar name={name} uri={member?.avatarUrl} size={40} />}
+                title={name}
+                trailing={<Amount value={row.amount} currency={currency} size={17} weight="semibold" color={section.color} fit style={styles.amount} />}
+                chevron
+                separator={i < section.rows.length - 1}
+                onPress={() => navigation.navigate('Person', { userId: row.id, balances })}
+                accessibilityLabel={t(section.line, { name, amount: formatCurrency(row.amount, currency) })}
+              />
+            );
+          })}
+        </View>
+      ))}
+      <View style={styles.history}>
+        <ListRow leading={<Icon name="clock" color={colors.textSecondary} />} title={t('expenses.settlementHistory')} chevron separator={false}
+          onPress={() => navigation.navigate('SettlementHistory')} />
+      </View>
+    </ScrollView>
   );
 };
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  content: { paddingBottom: spacing.xxl },
+  skeletons: { paddingHorizontal: spacing.xl, paddingTop: spacing.xl },
+  amount: { maxWidth: '45%' },
+  history: { marginTop: spacing.xl },
+});

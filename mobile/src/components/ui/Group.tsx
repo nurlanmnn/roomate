@@ -10,7 +10,7 @@ import {
   View,
   ViewStyle,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Icon, IconName } from './Icon';
 import { AppText } from '../AppText';
 import { useThemeColors, fontSizes, fontWeights, spacing } from '../../theme';
 
@@ -73,10 +73,9 @@ export const Group: React.FC<GroupProps> = ({ children, style }) => {
 type GroupRowProps = {
   title: string;
   subtitle?: string;
-  /** Outline Ionicon set bare in a narrow leading column (no tinted well). */
-  icon?: keyof typeof Ionicons.glyphMap;
-  /** `marigold` marks something that is the current user's to do. */
-  iconTone?: 'primary' | 'marigold' | 'neutral' | 'danger';
+  /** Icon set bare in a narrow leading column (no tinted well). */
+  icon?: IconName;
+  iconTone?: 'primary' | 'neutral' | 'danger';
   /** Custom leading element (e.g. an `Avatar`); replaces `icon`. */
   leading?: React.ReactNode;
   /** Trailing element: an amount, a count, a switch, a checkbox. */
@@ -123,11 +122,10 @@ export const GroupRow: React.FC<GroupRowProps> = ({
 }) => {
   const colors = useThemeColors();
 
-  // Glyphs stay slate; colour is kept for meaning: marigold = yours, danger = destructive.
+  // Glyphs stay slate; colour is kept for meaning: danger = destructive.
   const glyphColor = {
     primary: colors.textSecondary,
     neutral: colors.textTertiary,
-    marigold: colors.warning,
     danger: colors.danger,
   }[iconTone];
   const glyph = icon;
@@ -137,7 +135,7 @@ export const GroupRow: React.FC<GroupRowProps> = ({
       {leading ??
         (glyph ? (
           <View style={styles.iconColumn} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-            <Ionicons name={glyph} size={22} color={glyphColor} />
+            <Icon name={glyph} size={22} color={glyphColor} />
           </View>
         ) : null)}
       <View style={styles.rowText}>
@@ -165,7 +163,7 @@ export const GroupRow: React.FC<GroupRowProps> = ({
           {value}
         </AppText>
       ) : null}
-      {chevron ? <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} /> : null}
+      {chevron ? <Icon name="chevron-right" size={18} color={colors.textTertiary} /> : null}
     </>
   );
 

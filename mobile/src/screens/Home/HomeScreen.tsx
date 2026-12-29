@@ -2,8 +2,8 @@ import { fetchHomeDashboard, homeDashboardKey, HomeDashboardSnapshot } from '../
 import React, { useEffect, useState, useRef } from 'react';
 import { Alert, View, StyleSheet, ScrollView, RefreshControl, Share, useWindowDimensions } from 'react-native';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
-import { Ionicons } from '@expo/vector-icons';
 import { AppText } from '../../components/AppText';
+import { Icon } from '../../components/ui/Icon';
 import { PressableScale } from '../../components/ui/PressableScale';
 import { useHousehold } from '../../context/HouseholdContext';
 import { useAuth } from '../../context/AuthContext';
@@ -272,10 +272,8 @@ export const HomeScreen: React.FC = () => {
       : net > 0
         ? t('home.youAreOwed')
         : t('home.youOwe');
-  const balanceLines = myBalances.map((b) =>
-    t(b.owedToMe ? 'home.owesYouLine' : 'home.youOweLine', { name: b.name, amount: formatCurrency(b.amount, currency) })
-  );
-  const spokenBalance = [heroLabel, settled ? null : formatCurrency(Math.abs(net), currency), ...balanceLines].filter(Boolean).join('. ');
+  // Each person on the level speaks for themselves.
+  const spokenBalance = [heroLabel, settled ? null : formatCurrency(Math.abs(net), currency)].filter(Boolean).join('. ');
   const levelPeople = myBalances.map((b) => ({ id: b.otherId, name: b.name, avatar: b.avatar, amount: b.amount, owedToMe: b.owedToMe }));
   const hiddenBalances = placePeople(levelPeople, width).hidden;
   const flatmates = selectedHousehold.members
@@ -305,7 +303,11 @@ export const HomeScreen: React.FC = () => {
   };
   const showSetup = dashboardLoadOk && !hasData;
 
-  const openSettleUp = () => navigation.getParent()?.navigate('SettleUp');
+  const openPerson = (userId: string) => navigation.getParent()?.navigate('Person', { userId, balances });
+  // With one person to settle with there is nothing to pick.
+  const openPeople = myBalances.filter((b) => b.amount >= 0.005);
+  const openSettleUp = () =>
+    openPeople.length === 1 ? openPerson(openPeople[0].otherId) : navigation.getParent()?.navigate('SettleUp');
 
   return (
     <View style={[styles.root, { backgroundColor: colors.tint }]}>
@@ -333,7 +335,7 @@ export const HomeScreen: React.FC = () => {
               <AppText style={[styles.switcherText, { color: colors.text }]} numberOfLines={1} maxFontSizeMultiplier={1.3}>
                 {selectedHousehold.name}
               </AppText>
-              <Ionicons name="chevron-down" size={18} color={colors.textSecondary} />
+              <Icon name="chevron-down" size={18} color={colors.textSecondary} />
             </PressableScale>
             <PressableScale
               onPress={() => navigation.getParent()?.navigate('Settings')}
@@ -368,7 +370,7 @@ export const HomeScreen: React.FC = () => {
                     >
                       {selectedHousehold.joinCode}
                     </AppText>
-                    <HeaderIconButton icon="copy-outline" accessibilityLabel={t('home.setupCopyCode')} onPress={handleCopyInvite} />
+                    <HeaderIconButton icon="copy" accessibilityLabel={t('home.setupCopyCode')} onPress={handleCopyInvite} />
                   </View>
                 ) : null}
               </View>
@@ -379,6 +381,7 @@ export const HomeScreen: React.FC = () => {
               />
             </>
           ) : (
+            <>
             <PressableScale
               onPress={openBalances}
               pressedScale={1}
@@ -403,15 +406,16 @@ export const HomeScreen: React.FC = () => {
                   <Amount value={Math.abs(net)} currency={currency} size={60} fit />
                 )}
               </View>
-              <Level people={levelPeople} settledPeople={settledPeople} currency={currency} />
             </PressableScale>
+            <Level people={levelPeople} settledPeople={settledPeople} currency={currency} onPersonPress={openPerson} myId={user?._id} />
+            </>
           )}
         </View>
 
         <View style={[styles.field, { backgroundColor: colors.tint }]}>
           {loadError ? (
             <View style={[styles.errorBanner, { backgroundColor: colors.dangerSoft }]} accessibilityRole="alert">
-              <Ionicons name="cloud-offline-outline" size={20} color={colors.danger} />
+              <Icon name="offline" size={20} color={colors.danger} />
               <AppText style={[styles.errorText, { color: colors.text }]}>{t('home.couldNotConnect')}</AppText>
             </View>
           ) : null}
@@ -427,14 +431,14 @@ export const HomeScreen: React.FC = () => {
               <PrimaryButton title={t('home.setupShareInvite')} onPress={handleShareInvite} style={styles.settleButton} />
               <View style={styles.list}>
                 <ListRow
-                  leading={<RowIcon name={setupExpenseDone ? 'checkmark-circle-outline' : 'wallet-outline'} />}
+                  leading={<RowIcon name={setupExpenseDone ? 'check-circle' : 'money'} />}
                   title={t('home.setupStep2Title')}
                   subtitle={t('home.setupStep2Subtitle')}
                   muted={setupExpenseDone}
                   onPress={() => navigation.getParent()?.navigate('CreateExpense')}
                 />
                 <ListRow
-                  leading={<RowIcon name={setupShoppingDone ? 'checkmark-circle-outline' : 'cart-outline'} />}
+                  leading={<RowIcon name={setupShoppingDone ? 'check-circle' : 'bag'} />}
                   title={t('home.setupStep3Title')}
                   subtitle={t('home.setupStep3Subtitle')}
                   muted={setupShoppingDone}
@@ -484,14 +488,14 @@ export const HomeScreen: React.FC = () => {
               {nextEvents.map((event) => (
                 <ListRow
                   key={`event-${event._id}`}
-                  leading={<RowIcon name="calendar-outline" />}
+                  leading={<RowIcon name="calendar" />}
                   title={event.title}
                   value={eventWhen(event.date)}
                   onPress={() => navigation.navigate('Calendar')}
                 />
               ))}
               <ListRow
-                leading={<RowIcon name="cart-outline" />}
+                leading={<RowIcon name="bag" />}
                 title={t('tabs.shopping')}
                 value={shoppingStats.pending > 0 ? t('home.itemsToBuy', { count: shoppingStats.pending }) : t('home.nothingToBuy')}
                 separator={false}

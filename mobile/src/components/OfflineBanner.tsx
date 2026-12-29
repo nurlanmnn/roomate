@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Icon } from './ui/Icon';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLanguage } from '../context/LanguageContext';
 import { useTheme } from '../context/ThemeContext';
@@ -44,7 +44,7 @@ export const OfflineBanner: React.FC = () => {
           { backgroundColor: bg, borderColor: isDark ? colors.border : bg },
         ]}
       >
-        <Ionicons name="cloud-offline-outline" size={15} color={fg} />
+        <Icon name="offline" size={15} color={fg} />
         <AppText style={[styles.label, { color: fg }]} numberOfLines={1}>
           {t('alerts.offlineBannerTitle')}
         </AppText>

@@ -1,13 +1,13 @@
 import React from 'react';
 import { StyleSheet, View, ViewStyle } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Icon, IconName } from './Icon';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText } from '../AppText';
 import { PressableScale } from './PressableScale';
 import { useThemeColors, fontSizes, fontWeights, spacing } from '../../theme';
 
 type HeaderIconButtonProps = {
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: IconName;
   onPress: () => void;
   accessibilityLabel: string;
 };
@@ -23,7 +23,7 @@ export const HeaderIconButton: React.FC<HeaderIconButtonProps> = ({ icon, onPres
       hitSlop={4}
       style={({ pressed }) => [styles.iconButton, { backgroundColor: colors.tint }, pressed && styles.pressed]}
     >
-      <Ionicons name={icon} size={21} color={colors.text} />
+      <Icon name={icon} size={21} color={colors.text} />
     </PressableScale>
   );
 };
@@ -69,7 +69,7 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
             style={({ pressed }) => [styles.switcher, pressed && styles.pressed]}
           >
             {text}
-            <Ionicons name="chevron-down" size={18} color={colors.textSecondary} />
+            <Icon name="chevron-down" size={18} color={colors.textSecondary} />
           </PressableScale>
         ) : (
           <View style={styles.titleBlock}>{text}</View>

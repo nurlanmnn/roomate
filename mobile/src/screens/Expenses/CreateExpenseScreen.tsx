@@ -1,19 +1,16 @@
 import React, { useMemo, useRef, useState, useEffect } from 'react';
 import {
   TextInput,
-  Pressable,
   View,
   StyleSheet,
   ScrollView,
   Alert,
   TouchableOpacity,
   Platform,
-  KeyboardAvoidingView,
   Modal,
   Animated,
   PanResponder,
   Dimensions,
-  useWindowDimensions,
 } from 'react-native';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { Amount } from '../../components/ui/Amount';
@@ -32,7 +29,8 @@ import { getCurrencyOption } from '../../constants/currencies';
 import { Avatar } from '../../components/ui/Avatar';
 import { useThemeColors, useTheme, project, spring, springs, useReduceMotion, fontWeights, spacing } from '../../theme';
 import { EXPENSE_CATEGORIES, getCategoryById, getExpenseCategoryLabel } from '../../constants/expenseCategories';
-import { Ionicons } from '@expo/vector-icons';
+import { Icon } from '../../components/ui/Icon';
+import { FormScreen, FormHeader, NameField, FormRow, FormInputRow, FormFooter } from '../../components/ui/Form';
 import { AppText } from '../../components/AppText';
 import { BottomSheetModal } from '../../components/ui/BottomSheetModal';
 import { useLanguage } from '../../context/LanguageContext';
@@ -67,15 +65,11 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: CreateExpen
   reduceMotionRef.current = reduceMotion;
   // On iOS this screen is a sheet: its top is already below the status bar, and the keyboard
   // maths needs the gap above it.
-  const windowHeight = useWindowDimensions().height;
-  const [screenHeight, setScreenHeight] = useState(windowHeight);
-  const headerTop = Platform.OS === 'ios' ? spacing.md : insets.top + spacing.xs;
   const currency = useHouseholdCurrency();
   const currencySymbol = getCurrencyOption(currency).symbol;
   const editingExpense: Expense | undefined = route?.params?.expense;
   const isEditing = !!editingExpense;
   const [description, setDescription] = useState(() => isEditing ? '' : route?.params?.prefill?.description ?? '');
-  const descriptionRef = useRef<TextInput>(null);
   const defaultsHouseholdRef = useRef<string | null>(null);
   const [totalAmount, setTotalAmount] = useState('');
   const [paidBy, setPaidBy] = useState('');
@@ -94,7 +88,6 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: CreateExpen
   const [showEditTemplateModal, setShowEditTemplateModal] = useState(false);
   const [editingTemplate, setEditingTemplate] = useState<ExpenseTemplate | null>(null);
   const [templateName, setTemplateName] = useState('');
-  const templateNameRef = useRef<TextInput>(null);
   const [loadingTemplates, setLoadingTemplates] = useState(false);
   const [deletingTemplateId, setDeletingTemplateId] = useState<string | null>(null);
   const [activePicker, setActivePicker] = useState<'paidBy' | 'split' | 'date' | 'category' | null>(null);
@@ -206,30 +199,19 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: CreateExpen
 
   const styles = useMemo(() => StyleSheet.create({
     container: { flex: 1, backgroundColor: colors.canvas },
-    keyboardAvoid: { flex: 1 },
     scrollView: { flex: 1 },
     emptyContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: spacing.xl },
     scrollContent: { paddingBottom: spacing.xxl },
-    form: { paddingHorizontal: spacing.xl },
-    formRow: {
-      minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: spacing.sm,
-      paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border,
-    },
-    formLabel: { flex: 1, minWidth: 0, fontSize: 17, lineHeight: 22, color: colors.text },
-    formValue: { flex: 1, minWidth: 0, fontSize: 17, lineHeight: 22, textAlign: 'right', color: colors.textSecondary },
-    descriptionInput: {
-      flex: 1.4, minWidth: 0, minHeight: 44, paddingVertical: spacing.sm,
-      fontSize: 17, lineHeight: 22, textAlign: 'right', color: colors.text,
-    },
+    formValue: { flexShrink: 1, maxWidth: '65%', fontSize: 17, lineHeight: 22, textAlign: 'right', color: colors.textSecondary },
     avatars: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'center', gap: spacing.xxs, maxWidth: '50%' },
     morePeople: { fontSize: 15, color: colors.textSecondary },
-    templateLinks: { marginTop: spacing.xl },
+    templateLinks: { marginTop: spacing.xl, marginHorizontal: spacing.xl },
     templateLink: { minHeight: 60, justifyContent: 'center', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
     templateLinkText: { fontSize: 17, lineHeight: 22, color: colors.primary },
     textClose: { minHeight: 44, minWidth: 44, flexShrink: 1, justifyContent: 'center' },
     textCloseLabel: { fontSize: 17, color: colors.primary },
     templateFormSheet: { height: '80%', backgroundColor: colors.canvas },
-    templateFormContent: { paddingVertical: spacing.lg },
+    templateFormContent: { paddingBottom: spacing.lg },
     manualAmountInput: {
       flex: 1, minWidth: 72, minHeight: 44, fontWeight: fontWeights.semibold, fontSize: 24,
       fontVariant: ['tabular-nums'], color: colors.text, textAlign: 'right', paddingVertical: spacing.xs,
@@ -252,7 +234,6 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: CreateExpen
     sharesTitle: { fontSize: 20, fontWeight: fontWeights.bold, marginBottom: spacing.sm, color: colors.text },
     manualShareRow: { minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
     remaining: { marginTop: spacing.sm, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.xs },
-    footerActions: { paddingHorizontal: spacing.xl, paddingTop: spacing.md, backgroundColor: colors.canvas },
     modalContent: { flex: 1, paddingHorizontal: spacing.xl },
     emptyTemplates: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingVertical: spacing.xxl },
     emptyTemplatesText: { fontSize: 20, fontWeight: fontWeights.bold, color: colors.text, marginTop: spacing.md, textAlign: 'center' },
@@ -577,11 +558,10 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: CreateExpen
   };
 
   const header = (
-    <ScreenHeader style={{ paddingTop: headerTop }} title={isEditing ? t('expenses.editExpense') : t('expenses.addExpense')}
-        right={<TouchableOpacity accessibilityRole="button" accessibilityLabel={t('common.cancel')}
-          onPress={() => navigation.goBack()} style={styles.textClose}>
-          <AppText style={styles.textCloseLabel}>{t('common.cancel')}</AppText>
-        </TouchableOpacity>} />
+    <View style={{ paddingTop: Platform.OS === 'ios' ? 0 : insets.top }}>
+      <FormHeader title={isEditing ? t('expenses.editExpense') : t('expenses.addExpense')}
+        onCancel={() => navigation.goBack()} />
+    </View>
   );
 
   if (!selectedHousehold) {
@@ -602,17 +582,12 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: CreateExpen
   const participantCount = selectedParticipants.length;
   const participantLabel =
     participantCount === 1 ? t('expenses.participant') : t('expenses.participantPlural');
-  const splitSummary = `${splitMethod === 'even' ? t('expenses.splitEvenly') : t('expenses.splitManually')} • ${participantCount} ${participantLabel}`;
+  const splitSummary = `${splitMethod === 'even' ? t('expenses.splitEvenly') : t('expenses.splitManually')}, ${participantCount} ${participantLabel}`;
 
   return (
     <SanctuaryScreenShell edges={[]} innerStyle={styles.container}>
-      <View style={StyleSheet.absoluteFill} pointerEvents="none" onLayout={(e) => setScreenHeight(e.nativeEvent.layout.height)} />
       {header}
-      <KeyboardAvoidingView
-        style={styles.keyboardAvoid}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? Math.max(0, windowHeight - screenHeight) : 0}
-      >
+      <FormScreen>
         <ScrollView
           style={styles.scrollView}
           contentContainerStyle={styles.scrollContent}
@@ -628,50 +603,38 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: CreateExpen
             symbol={currencySymbol}
             label={t('expenses.totalAmount')}
             hideCaption
-            meta={selectedHousehold.name}
             supportingText={splitMethod === 'even' && participantCount > 0 && totalCents > 0
               ? t('expenses.amountEach', { amount: formatCurrency(Math.ceil(totalCents / participantCount) / 100, currency) })
               : undefined}
             autoFocus={!isEditing}
           />
-          <View style={styles.form}>
-            <Pressable style={styles.formRow} accessible={false} onPress={() => descriptionRef.current?.focus()}>
-              <AppText style={styles.formLabel}>{t('expenses.whatFor')}</AppText>
-              <TextInput ref={descriptionRef} accessibilityLabel={t('expenses.whatFor')}
-                value={description} onChangeText={setDescription} multiline scrollEnabled={false}
-                placeholder={t('expenses.descriptionPlaceholder')} placeholderTextColor={colors.textSecondary}
-                selectionColor={colors.primary} autoCapitalize="sentences" style={styles.descriptionInput} />
-            </Pressable>
-            <TouchableOpacity style={styles.formRow} accessibilityRole="button" onPress={() => setActivePicker('paidBy')}>
-              <AppText style={styles.formLabel}>{t('expenses.sectionPaidBy')}</AppText>
-              <AppText style={styles.formValue}>{paidBy === user?._id ? t('expenses.you') : paidByMember?.name}</AppText>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.formRow} accessibilityRole="button"
-              accessibilityLabel={`${t('expenses.splitMethod')}: ${splitSummary}${splitMethod === 'manual' && remaining !== 0 ? `. ${t('expenses.remainingToAssign')} ${formatCurrency(remaining, currency)}` : ''}`}
-              onPress={() => setActivePicker('split')}>
-              <AppText style={styles.formLabel}>{t(splitMethod === 'even' ? 'expenses.splitEquallyBetween' : 'expenses.splitMethod')}</AppText>
-              {splitMethod === 'even' ? (
-                <View style={styles.avatars} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-                  {selectedParticipants.slice(0, 4).map(id => {
-                    const member = selectedHousehold.members.find(item => item._id === id);
-                    return <Avatar key={id} name={member?.name} uri={member?.avatarUrl} size={28} />;
-                  })}
-                  {participantCount > 4 ? <AppText style={styles.morePeople}>+{participantCount - 4}</AppText> : null}
-                </View>
-              ) : (
-                <AppText style={[styles.formValue, remaining !== 0 && { color: colors.danger }]}>
-                  {remaining !== 0 ? `${t('expenses.remainingToAssign')} ${formatCurrency(remaining, currency)}` : t('expenses.splitManually')}
-                </AppText>
-              )}
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.formRow} accessibilityRole="button" onPress={() => setActivePicker('date')}>
-              <AppText style={styles.formLabel}>{t('expenses.date')}</AppText>
-              <AppText style={styles.formValue}>{date.toLocaleDateString(intlLocale, { year: 'numeric', month: 'short', day: 'numeric' })}</AppText>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.formRow} accessibilityRole="button" onPress={() => setActivePicker('category')}>
-              <AppText style={styles.formLabel}>{t('expenses.category')}</AppText>
-              <AppText style={styles.formValue}>{selectedCategory ? getExpenseCategoryLabel(t, selectedCategory.id) : t('common.optional')}</AppText>
-            </TouchableOpacity>
+          <FormInputRow label={t('expenses.whatFor')} value={description} onChangeText={setDescription}
+            multiline placeholder={t('expenses.descriptionPlaceholder')} autoCapitalize="sentences" />
+          <FormRow label={t('expenses.sectionPaidBy')}
+            value={paidBy === user?._id ? t('expenses.you') : paidByMember?.name} onPress={() => setActivePicker('paidBy')} />
+          <FormRow label={t(splitMethod === 'even' ? 'expenses.splitEquallyBetween' : 'expenses.splitMethod')}
+            accessibilityLabel={`${t('expenses.splitMethod')}: ${splitSummary}${splitMethod === 'manual' && remaining !== 0 ? `. ${t('expenses.remainingToAssign')} ${formatCurrency(remaining, currency)}` : ''}`}
+            onPress={() => setActivePicker('split')}>
+            {splitMethod === 'even' ? (
+              <View style={styles.avatars} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                {selectedParticipants.slice(0, 4).map(id => {
+                  const member = selectedHousehold.members.find(item => item._id === id);
+                  return <Avatar key={id} name={member?.name} uri={member?.avatarUrl} size={28} />;
+                })}
+                {participantCount > 4 ? <AppText style={styles.morePeople}>+{participantCount - 4}</AppText> : null}
+              </View>
+            ) : (
+              <AppText style={[styles.formValue, remaining !== 0 && { color: colors.danger }]}>
+                {remaining !== 0 ? `${t('expenses.remainingToAssign')} ${formatCurrency(remaining, currency)}` : t('expenses.splitManually')}
+              </AppText>
+            )}
+          </FormRow>
+          <FormRow label={t('expenses.date')}
+            value={date.toLocaleDateString(intlLocale, { year: 'numeric', month: 'short', day: 'numeric' })}
+            onPress={() => setActivePicker('date')} />
+          <FormRow label={t('expenses.category')}
+            value={selectedCategory ? getExpenseCategoryLabel(t, selectedCategory.id) : t('common.optional')}
+            onPress={() => setActivePicker('category')} />
             <View style={styles.templateLinks}>
               <TouchableOpacity style={styles.templateLink} accessibilityRole="button" disabled={loadingTemplates}
                 accessibilityState={{ disabled: loadingTemplates, busy: loadingTemplates }} onPress={() => setShowTemplatesModal(true)}>
@@ -681,17 +644,10 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: CreateExpen
                 <AppText style={styles.templateLinkText}>{t('expenses.saveAsTemplate')}</AppText>
               </TouchableOpacity>
             </View>
-          </View>
         </ScrollView>
-        <View style={[styles.footerActions, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
-          <PrimaryButton
-            title={isEditing ? t('expenses.updateExpense') : t('expenses.saveExpense')}
-            onPress={handleSubmit}
-            loading={loading}
-            disabled={!canSubmit}
-          />
-        </View>
-      </KeyboardAvoidingView>
+        <FormFooter title={isEditing ? t('expenses.updateExpense') : t('expenses.saveExpense')}
+          onPress={handleSubmit} loading={loading} disabled={!canSubmit} />
+      </FormScreen>
 
     <BottomSheetModal visible={activePicker !== null} onClose={() => setActivePicker(null)}
       closeLabel={t('common.close')} style={styles.pickerSheet}>
@@ -706,7 +662,7 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: CreateExpen
                     : t('expenses.selectCategory')}
             </AppText>
             <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('common.close')} style={styles.pickerClose} onPress={() => setActivePicker(null)}>
-              <Ionicons name="close-outline" size={20} color={colors.textSecondary} />
+              <Icon name="close" size={20} color={colors.textSecondary} />
             </TouchableOpacity>
           </View>
 
@@ -728,7 +684,7 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: CreateExpen
                   >
                     <Avatar name={member.name} uri={member.avatarUrl} size={32} />
                     <AppText style={[styles.rowName, selected && styles.rowNameSelected]}>{member.name}</AppText>
-                    {selected ? <Ionicons name="checkmark" size={22} color={colors.primary} /> : null}
+                    {selected ? <Icon name="check" size={22} color={colors.primary} /> : null}
                   </TouchableOpacity>
                 );
               })}
@@ -749,7 +705,7 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: CreateExpen
                     <AppText style={[styles.segmentText, splitMethod === 'even' && styles.segmentTextActive]}>
                       {t('expenses.splitEvenly')}
                     </AppText>
-                    {splitMethod === 'even' ? <Ionicons name="checkmark" size={22} color={colors.primary} /> : null}
+                    {splitMethod === 'even' ? <Icon name="check" size={22} color={colors.primary} /> : null}
                   </TouchableOpacity>
                   <TouchableOpacity
                     style={styles.segmentOption}
@@ -760,7 +716,7 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: CreateExpen
                     <AppText style={[styles.segmentText, splitMethod === 'manual' && styles.segmentTextActive]}>
                       {t('expenses.splitManually')}
                     </AppText>
-                    {splitMethod === 'manual' ? <Ionicons name="checkmark" size={22} color={colors.primary} /> : null}
+                    {splitMethod === 'manual' ? <Icon name="check" size={22} color={colors.primary} /> : null}
                   </TouchableOpacity>
                 </View>
                 <View style={styles.participantsHeaderRow}>
@@ -785,7 +741,7 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: CreateExpen
                       >
                         <Avatar name={member.name} uri={member.avatarUrl} size={32} />
                         <AppText style={[styles.rowName, selected && styles.rowNameSelected]}>{member.name}</AppText>
-                        {selected ? <Ionicons name="checkmark" size={22} color={colors.primary} /> : null}
+                        {selected ? <Icon name="check" size={22} color={colors.primary} /> : null}
                       </TouchableOpacity>
                     );
                   })}
@@ -811,7 +767,7 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: CreateExpen
                     })}
                     </View>
                     <View style={styles.remaining} accessibilityLiveRegion="polite">
-                      <Ionicons name={remaining !== 0 ? 'alert-circle-outline' : 'checkmark'} size={22}
+                      <Icon name={remaining !== 0 ? 'alert' : 'check'} size={22}
                         color={remaining !== 0 ? colors.danger : colors.textSecondary} />
                       <AppText style={styles.remainingLabel}>{t('expenses.remainingToAssign')}:</AppText>
                       <Amount value={remaining} currency={currency} size={22} fit
@@ -858,7 +814,7 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: CreateExpen
                   }}
                 >
                   <View style={styles.categoryIcon}>
-                    <Ionicons name="close-circle-outline" size={20} color={colors.textSecondary} />
+                    <Icon name="close-circle" size={20} color={colors.textSecondary} />
                   </View>
                   <AppText style={styles.categoryLabel}>{t('expenses.clearCategorySelection')}</AppText>
                 </TouchableOpacity>
@@ -875,10 +831,10 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: CreateExpen
                   }}
                 >
                   <View style={styles.categoryIcon}>
-                    <Ionicons name={item.icon as any} size={20} color={colors.primary} />
+                    <Icon name={item.icon} size={20} color={colors.primary} />
                   </View>
                   <AppText style={[styles.categoryLabel, category === item.id && styles.rowNameSelected]}>{getExpenseCategoryLabel(t, item.id)}</AppText>
-                  {category === item.id ? <Ionicons name="checkmark" size={22} color={colors.primary} /> : null}
+                  {category === item.id ? <Icon name="check" size={22} color={colors.primary} /> : null}
                 </TouchableOpacity>
               ))}
               </View>
@@ -906,7 +862,7 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: CreateExpen
           <ScrollView style={styles.modalContent}>
           {templates.length === 0 ? (
             <View style={styles.emptyTemplates}>
-              <Ionicons name="document-text-outline" size={48} color={colors.textTertiary} />
+              <Icon name="document" size={48} color={colors.textTertiary} />
               <AppText style={styles.emptyTemplatesText}>{t('expenses.noTemplates')}</AppText>
               <AppText style={styles.emptyTemplatesSubtext}>
                 {t('expenses.noTemplatesDescription')}
@@ -935,7 +891,7 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: CreateExpen
                     )}
                     <View style={styles.templateCardFooter}>
                       <AppText style={styles.templateCardInfo}>
-                        {template.splitMethod === 'even' ? t('expenses.evenSplit') : t('expenses.splitManually')} • {template.defaultParticipants.length} {template.defaultParticipants.length !== 1 ? t('expenses.participantPlural') : t('expenses.participant')}
+                        {template.splitMethod === 'even' ? t('expenses.evenSplit') : t('expenses.splitManually')}, {template.defaultParticipants.length} {template.defaultParticipants.length !== 1 ? t('expenses.participantPlural') : t('expenses.participant')}
                       </AppText>
                     </View>
                   </TouchableOpacity>
@@ -946,7 +902,7 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: CreateExpen
                         style={styles.templateActionButton}
                         onPress={() => handleEditTemplate(template)}
                       >
-                        <Ionicons name="pencil-outline" size={18} color={colors.primary} />
+                        <Icon name="pencil" size={18} color={colors.primary} />
                         <AppText style={styles.templateActionText}>{t('common.edit')}</AppText>
                       </TouchableOpacity>
                       <TouchableOpacity
@@ -956,7 +912,7 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: CreateExpen
                         accessibilityState={{ disabled: deletingTemplateId === template._id, busy: deletingTemplateId === template._id }}
                         disabled={deletingTemplateId === template._id}
                       >
-                        <Ionicons name="trash-outline" size={18} color={colors.danger} />
+                        <Icon name="trash" size={18} color={colors.danger} />
                         <AppText style={[styles.templateActionText, { color: colors.danger }]}>
                           {deletingTemplateId === template._id ? t('expenses.deleting') : t('common.delete')}
                         </AppText>
@@ -975,53 +931,25 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: CreateExpen
     {/* Save Template Modal */}
     <BottomSheetModal visible={showSaveTemplateModal} onClose={closeSaveTemplateModal} closeLabel={t('common.close')}
       style={styles.templateFormSheet}>
-          <View style={styles.pickerHeader}>
-            <AppText accessibilityRole="header" style={styles.pickerTitle}>{t('expenses.saveAsTemplate')}</AppText>
-            <TouchableOpacity accessibilityRole="button" style={styles.textClose} onPress={closeSaveTemplateModal}>
-              <AppText style={styles.textCloseLabel}>{t('common.cancel')}</AppText>
-            </TouchableOpacity>
-          </View>
+          <FormHeader title={t('expenses.saveAsTemplate')} onCancel={closeSaveTemplateModal} />
           <ScrollView contentContainerStyle={styles.templateFormContent} keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}>
+            <NameField label={t('expenses.templateName')} value={templateName} onChangeText={setTemplateName}
+              placeholder={t('expenses.templateNamePlaceholder')} autoCapitalize="sentences" returnKeyType="done" multiline autoFocus />
             <AppText style={styles.saveTemplateModalDescription}>{t('expenses.saveTemplateDescription')}</AppText>
-            <View style={styles.form}>
-              <Pressable style={styles.formRow} accessible={false} onPress={() => templateNameRef.current?.focus()}>
-                <AppText style={styles.formLabel}>{t('expenses.templateName')}</AppText>
-                <TextInput ref={templateNameRef} accessibilityLabel={t('expenses.templateName')}
-                  value={templateName} onChangeText={setTemplateName} placeholder={t('expenses.templateNamePlaceholder')}
-                  placeholderTextColor={colors.textSecondary} selectionColor={colors.primary}
-                  autoCapitalize="sentences" returnKeyType="done" multiline scrollEnabled={false} style={styles.descriptionInput} />
-              </Pressable>
-            </View>
           </ScrollView>
-          <View style={[styles.footerActions, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
-            <PrimaryButton title={t('expenses.saveAsTemplate')} onPress={handleSaveTemplate} />
-          </View>
+          <FormFooter title={t('expenses.saveAsTemplate')} onPress={handleSaveTemplate} />
     </BottomSheetModal>
 
     {/* Edit Template Modal */}
     <BottomSheetModal visible={showEditTemplateModal} onClose={closeEditTemplateModal} closeLabel={t('common.close')}
       style={styles.templateFormSheet}>
-          <View style={styles.pickerHeader}>
-            <AppText accessibilityRole="header" style={styles.pickerTitle}>{t('expenses.editTemplate')}</AppText>
-            <TouchableOpacity accessibilityRole="button" style={styles.textClose} onPress={closeEditTemplateModal}>
-              <AppText style={styles.textCloseLabel}>{t('common.cancel')}</AppText>
-            </TouchableOpacity>
-          </View>
+          <FormHeader title={t('expenses.editTemplate')} onCancel={closeEditTemplateModal} />
           <ScrollView contentContainerStyle={styles.templateFormContent} keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}>
+            <NameField label={t('expenses.templateName')} value={templateName} onChangeText={setTemplateName}
+              placeholder={t('expenses.templateNamePlaceholder')} autoCapitalize="sentences" returnKeyType="done" multiline />
             <AppText style={styles.saveTemplateModalDescription}>{t('expenses.updateTemplateDescription')}</AppText>
-            <View style={styles.form}>
-              <Pressable style={styles.formRow} accessible={false} onPress={() => templateNameRef.current?.focus()}>
-                <AppText style={styles.formLabel}>{t('expenses.templateName')}</AppText>
-                <TextInput ref={templateNameRef} accessibilityLabel={t('expenses.templateName')}
-                  value={templateName} onChangeText={setTemplateName} placeholder={t('expenses.templateNamePlaceholder')}
-                  placeholderTextColor={colors.textSecondary} selectionColor={colors.primary}
-                  autoCapitalize="sentences" returnKeyType="done" multiline scrollEnabled={false} style={styles.descriptionInput} />
-              </Pressable>
-            </View>
           </ScrollView>
-          <View style={[styles.footerActions, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
-            <PrimaryButton title={t('common.update')} onPress={handleUpdateTemplate} />
-          </View>
+          <FormFooter title={t('common.update')} onPress={handleUpdateTemplate} />
     </BottomSheetModal>
     </SanctuaryScreenShell>
   );

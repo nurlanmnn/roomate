@@ -1,5 +1,5 @@
 import { ProofImage } from '../../components/ProofImage';
-import { Ionicons } from '@expo/vector-icons';
+import { Icon } from '../../components/ui/Icon';
 import { startOfMonth, startOfYear, subMonths } from 'date-fns';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Modal, RefreshControl, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
@@ -318,7 +318,7 @@ export const SettlementHistoryScreen: React.FC<{ navigation: any; }> = () => {
         ) : settlements.length === 0 ? (
           <View style={styles.emptyContainer}>
             <EmptyState
-              icon="receipt-outline"
+              icon="receipt"
               title={
                 totalCount === 0
                   ? t('settlementHistory.noSettlements')
@@ -375,13 +375,13 @@ export const SettlementHistoryScreen: React.FC<{ navigation: any; }> = () => {
                           <View style={styles.settlementDetails}>
                             {settlement.method ? (
                               <View style={styles.detailRow}>
-                                <Ionicons name="card-outline" size={16} color={colors.textSecondary} />
+                                <Icon name="card" size={16} color={colors.textSecondary} />
                                 <AppText style={styles.detailText}>{settlement.method}</AppText>
                               </View>
                             ) : null}
                             {settlement.note ? (
                               <View style={styles.detailRow}>
-                                <Ionicons name="document-text-outline" size={16} color={colors.textSecondary} />
+                                <Icon name="document" size={16} color={colors.textSecondary} />
                                 <AppText style={styles.detailText}>{settlement.note}</AppText>
                               </View>
                             ) : null}
@@ -392,7 +392,7 @@ export const SettlementHistoryScreen: React.FC<{ navigation: any; }> = () => {
                                 onPress={() => setSelectedProofImage(settlement.proofImageUrl || null)}
                                 activeOpacity={0.75}
                               >
-                                <Ionicons name="image-outline" size={16} color={colors.primary} />
+                                <Icon name="image" size={16} color={colors.primary} />
                                 <AppText style={styles.proofButtonText}>{t('settlementHistory.viewProof')}</AppText>
                               </TouchableOpacity>
                             ) : null}
@@ -439,7 +439,7 @@ export const SettlementHistoryScreen: React.FC<{ navigation: any; }> = () => {
             style={[styles.proofModalClose, { top: insets.top + spacing.md }]}
             onPress={() => setSelectedProofImage(null)}
           >
-            <Ionicons name="close-outline" size={24} color={colors.text} />
+            <Icon name="close" size={24} color={colors.text} />
           </TouchableOpacity>
           {selectedProofImage && (
             <ProofImage key={selectedProofImage} uri={selectedProofImage} style={styles.proofModalImage}

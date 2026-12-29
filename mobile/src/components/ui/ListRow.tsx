@@ -2,7 +2,7 @@ import React from 'react';
 import { AccessibilityState, Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from '../AppText';
 import { PressableScale } from './PressableScale';
-import { Ionicons } from '@expo/vector-icons';
+import { Icon, IconName } from './Icon';
 import { fontWeights, spacing, useThemeColors } from '../../theme';
 
 type ListRowProps = {
@@ -15,6 +15,8 @@ type ListRowProps = {
   control?: React.ReactNode;
   /** Replaces `value`. */
   trailing?: React.ReactNode;
+  /** The row opens a page of its own. */
+  chevron?: boolean;
   muted?: boolean;
   /** Hairline under the row. Off for the last row of a run. */
   separator?: boolean;
@@ -25,7 +27,7 @@ type ListRowProps = {
 
 /** A row of a quiet list: set straight on the ground, no box, one hairline. */
 export const ListRow: React.FC<ListRowProps> = ({
-  title, subtitle, value, leading, control, trailing, muted, separator = true, onPress, accessibilityLabel, accessibilityState,
+  title, subtitle, value, leading, control, trailing, chevron, muted, separator = true, onPress, accessibilityLabel, accessibilityState,
 }) => {
   const colors = useThemeColors();
   const line = { borderBottomColor: colors.border, borderBottomWidth: separator ? StyleSheet.hairlineWidth : 0 };
@@ -38,6 +40,7 @@ export const ListRow: React.FC<ListRowProps> = ({
         {subtitle ? <AppText style={[styles.subtitle, { color: colors.textSecondary }]}>{subtitle}</AppText> : null}
       </View>
       {trailing ?? (value ? <AppText style={[styles.value, { color: colors.textSecondary }]}>{value}</AppText> : null)}
+      {chevron ? <Icon name="chevron-right" size={16} color={colors.textTertiary} /> : null}
     </View>
   );
   if (!onPress) return <View style={styles.pad} accessible accessibilityLabel={accessibilityLabel ?? (trailing ? undefined : label)}>{body}</View>;
@@ -75,17 +78,17 @@ export const CheckCircle: React.FC<{ checked: boolean; onPress: () => void; labe
       accessibilityState={{ checked }}
       style={[styles.circle, { borderColor: checked ? colors.primary : colors.textTertiary, backgroundColor: checked ? colors.primary : 'transparent' }]}
     >
-      {checked ? <Ionicons name="checkmark" size={16} color={colors.onPrimary} /> : null}
+      {checked ? <Icon name="check" size={16} color={colors.onPrimary} /> : null}
     </PressableScale>
   );
 };
 
 /** Leading outline icon, in the same column as `CheckCircle`. */
-export const RowIcon: React.FC<{ name: keyof typeof Ionicons.glyphMap }> = ({ name }) => {
+export const RowIcon: React.FC<{ name: IconName }> = ({ name }) => {
   const colors = useThemeColors();
   return (
     <View style={styles.icon} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Ionicons name={name} size={22} color={colors.textSecondary} />
+      <Icon name={name} size={22} color={colors.textSecondary} />
     </View>
   );
 };

@@ -8,7 +8,7 @@ export const LoadFailed: React.FC<{ onRetry: () => void }> = ({ onRetry }) => {
   return (
     <EmptyState
       variant="minimal"
-      icon="cloud-offline-outline"
+      icon="offline"
       title={t('common.loadFailed')}
       message={t('common.loadFailedHint')}
       actionLabel={t('common.retry')}

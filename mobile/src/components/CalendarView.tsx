@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, StyleSheet, TouchableOpacity, ScrollView, PanResponder, useWindowDimensions, type AccessibilityActionEvent } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Icon } from './ui/Icon';
 import {
   format, startOfMonth, endOfMonth, startOfWeek, endOfWeek, addDays,
   addMonths, subMonths, isSameMonth, isSameDay, isToday, parseISO,
@@ -85,7 +85,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             accessibilityRole="button"
             accessibilityLabel={format(subMonths(currentMonth, 1), 'LLLL yyyy', { locale: dateFnsLocale })}
           >
-            <Ionicons name="chevron-back-outline" size={20} color={colors.textSecondary} />
+            <Icon name="chevron-left" size={20} color={colors.textSecondary} />
           </TouchableOpacity>
           <AppText style={[styles.monthTitle, { color: colors.text }]}>
             {format(currentMonth, 'LLLL yyyy', { locale: dateFnsLocale })}
@@ -96,7 +96,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             accessibilityRole="button"
             accessibilityLabel={format(addMonths(currentMonth, 1), 'LLLL yyyy', { locale: dateFnsLocale })}
           >
-            <Ionicons name="chevron-forward-outline" size={20} color={colors.textSecondary} />
+            <Icon name="chevron-right" size={20} color={colors.textSecondary} />
           </TouchableOpacity>
         </View>
       ) : null}

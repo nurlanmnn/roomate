@@ -18,6 +18,7 @@ import { eventsApi, Event } from '../../api/eventsApi';
 import { choresApi, ChoreRotation } from '../../api/choresApi';
 import { EventCard } from '../../components/EventCard';
 import { ScreenHeader, HeaderIconButton, StatusBarCover } from '../../components/ui/ScreenHeader';
+import { ChipRow } from '../../components/ui/ChipRow';
 import { ListRow, RowIcon } from '../../components/ui/ListRow';
 import { CalendarView } from '../../components/CalendarView';
 import { AppText } from '../../components/AppText';
@@ -388,7 +389,7 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
         title={showMonth ? t('tabs.calendar') : sentenceCase(monthLabel)}
         right={selectedHousehold ? <>
           <HeaderIconButton
-            icon="calendar-outline"
+            icon="calendar"
             accessibilityLabel={t(showMonth ? 'calendar.showWeek' : 'calendar.showMonth')}
             onPress={() => {
               setVisibleMonth(selectedDate);
@@ -398,7 +399,7 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
           />
           {!isToday(selectedDate) ? (
             <HeaderIconButton
-              icon="today-outline"
+              icon="today"
               accessibilityLabel={t('calendar.today')}
               onPress={() => handleSelectDate(new Date())}
             />
@@ -432,7 +433,6 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
               referenceDate={selectedDate}
               onToggleComplete={handleToggleChoreComplete}
               onGiveTo={handleGiveToChore}
-              dateFnsLocale={dateFnsLocale}
               t={t}
               colors={colors}
               showDoneBy
@@ -444,26 +444,22 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
             <ListRow
               title={t('calendar.addEvent')}
               subtitle={t('chores.noChoresOnDay')}
-              leading={<RowIcon name="calendar-outline" />}
+              leading={<RowIcon name="plus" />}
               onPress={() => handleAddEventOnDate(selectedDate)}
               separator={false}
             />
           ) : null}
 
+          {/* With no events at all, the line under the selected day already says so. */}
+          {hasLoaded && events.length === 0 ? null : <>
           <AppText accessibilityRole="header" style={styles.sectionHeading}>{listSectionTitle}</AppText>
-          <View style={styles.filterRow} accessibilityRole="tablist">
-            {VIEW_MODES.map((mode) => (
-              <TouchableOpacity
-                key={mode}
-                style={[styles.filterChip, viewMode === mode && styles.filterChipActive]}
-                onPress={() => setViewMode(mode)}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: viewMode === mode }}
-              >
-                <AppText style={[styles.filterText, viewMode === mode && styles.filterTextActive]}>{filterLabel(mode)}</AppText>
-              </TouchableOpacity>
-            ))}
-          </View>
+          <ChipRow
+            options={VIEW_MODES.map((mode) => ({ value: mode, label: filterLabel(mode) }))}
+            selected={viewMode}
+            onSelect={setViewMode}
+            inset={spacing.xl}
+            style={styles.filterRow}
+          />
           {loading && events.length === 0 ? (
             <View style={styles.emptyContainer}><ActivityIndicator size="large" color={colors.primary} /></View>
           ) : loadFailed && !hasLoaded ? (
@@ -471,15 +467,14 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
               title={t('common.loadFailed')}
               subtitle={t('common.loadFailedHint')}
               value={t('common.retry')}
-              leading={<RowIcon name="cloud-offline-outline" />}
+              leading={<RowIcon name="offline" />}
               onPress={() => { void loadEvents(); }}
               separator={false}
             />
           ) : Object.keys(eventsByDate).length === 0 ? (
             <ListRow
               title={t('calendar.noEvents')}
-              subtitle={t('calendar.longPressToAdd')}
-              leading={<RowIcon name="calendar-outline" />}
+              muted
               separator={false}
             />
           ) : Object.entries(eventsByDate).map(([dateKey, dateEvents]) => (
@@ -499,6 +494,7 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
               <AppText style={styles.actionText}>{t('common.loadMore')} ({pagedListEvents.length}/{filteredEvents.length})</AppText>
             </TouchableOpacity>
           ) : null}
+          </>}
 
           {hasLoaded ? <>
             <View style={styles.sectionRow}>
@@ -515,7 +511,7 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
             {chores.length === 0 ? (
               <ListRow
                 title={t('chores.setUpDescription')}
-                leading={<RowIcon name="repeat-outline" />}
+                leading={<RowIcon name="repeat" />}
                 separator={false}
                 onPress={() => navigation.getParent()?.navigate('ChoreRotation')}
               />
@@ -540,10 +536,6 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
   emptyContainer: { padding: spacing.xxl, alignItems: 'center' },
   emptyText: { fontSize: 17, color: colors.textSecondary, textAlign: 'center' },
   actionText: { fontSize: 15, color: colors.primary, flexShrink: 1 },
-  filterRow: { marginHorizontal: spacing.xl, flexDirection: 'row', gap: spacing.xxs },
-  filterChip: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', padding: spacing.xs, borderRadius: 22 },
-  filterChipActive: { backgroundColor: colors.tint },
-  filterText: { fontSize: 15, color: colors.textSecondary, textAlign: 'center', flexShrink: 1 },
-  filterTextActive: { color: colors.primary, fontWeight: fontWeights.semibold },
+  filterRow: { marginBottom: spacing.xs },
   loadMore: { minHeight: 44, padding: spacing.md, alignItems: 'center' },
 });

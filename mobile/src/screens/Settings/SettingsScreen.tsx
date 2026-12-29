@@ -2,14 +2,11 @@ import React, { useEffect, useState, useRef } from 'react';
 import { AccessibilityInfo, Alert, AlertButton, Platform, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 import { SanctuaryScreenShell } from '../../components/sanctuary/SanctuaryScreenShell';
-import { Ionicons } from '@expo/vector-icons';
+import { Icon } from '../../components/ui/Icon';
 import { AppText } from '../../components/AppText';
 import { BottomSheetModal } from '../../components/ui/BottomSheetModal';
 import { Group, GroupRow } from '../../components/ui/Group';
 import { Avatar } from '../../components/ui/Avatar';
-import { SettingsSection } from '../../components/Settings/SettingsSection';
-import { SettingsGroupCard } from '../../components/Settings/SettingsGroupCard';
-import { SettingsRow } from '../../components/Settings/SettingsRow';
 import type { ThemePreference } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
 import { useHousehold } from '../../context/HouseholdContext';
@@ -116,7 +113,8 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation, rout
       container: { flex: 1, backgroundColor: colors.canvas },
       scrollView: { flex: 1 },
       scrollContent: { paddingTop: spacing.md, paddingBottom: spacing.xl },
-      profileGroup: { marginTop: spacing.md },
+      profileGroup: { marginTop: spacing.xs },
+      group: { marginTop: spacing.xl },
       languageValue: { fontSize: 15, color: colors.textSecondary, textAlign: 'right' },
       modalContent: {
         backgroundColor: colors.canvas,        paddingTop: spacing.sm,
@@ -160,76 +158,60 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation, rout
           />
         </Group>
 
-        <SettingsSection title={t('settings.sectionAccountHousehold')}>
-          <SettingsGroupCard>
-            <SettingsRow
-              icon="person-outline"
-              title={t('settings.accountSettings')}
-              onPress={() => navigation.navigate('AccountSettings')}
-              isLast={!showHouseholdOptions}
-            />
-            {showHouseholdOptions && (
-              <SettingsRow
-                icon="home-outline"
-                title={t('settings.householdSettings')}
-                onPress={() => navigation.navigate('HouseholdSettings')}
-                isLast
-              />
-            )}
-          </SettingsGroupCard>
-        </SettingsSection>
-
-        <SettingsSection title={t('settings.sectionPreferences')}>
-          <SettingsGroupCard>
-            <SettingsRow
-              icon="notifications-outline"
-              title={t('settings.notifications')}
-              onPress={() => navigation.navigate('NotificationSettings')}
-            />
+        <Group style={styles.group}>
+          {showHouseholdOptions ? (
             <GroupRow
-              icon={theme === 'dark' ? 'moon-outline' : 'sunny-outline'}
-              title={t('settings.appearance')}
+              icon="home"
+              title={t('settings.householdSettings')}
               titleLines={0}
-              trailing={<AppText style={styles.languageValue}>{t(APPEARANCE_LABEL[preference])}</AppText>}
-              onPress={chooseAppearance}
+              onPress={() => navigation.navigate('HouseholdSettings')}
               chevron
             />
-            <GroupRow
-              icon="language-outline"
-              title={t('settings.language')}
-              titleLines={0}
-              trailing={
-                currentLanguage ? <AppText style={styles.languageValue}>{currentLanguage.nativeName}</AppText> : undefined
-              }
-              onPress={() => setShowLanguageModal(true)}
-              chevron
-            />
-          </SettingsGroupCard>
-        </SettingsSection>
+          ) : null}
+          <GroupRow
+            icon="bell"
+            title={t('settings.notifications')}
+            titleLines={0}
+            onPress={() => navigation.navigate('NotificationSettings')}
+            chevron
+          />
+          <GroupRow
+            icon={theme === 'dark' ? 'moon' : 'sun'}
+            title={t('settings.appearance')}
+            titleLines={0}
+            trailing={<AppText style={styles.languageValue}>{t(APPEARANCE_LABEL[preference])}</AppText>}
+            onPress={chooseAppearance}
+            chevron
+          />
+          <GroupRow
+            icon="globe"
+            title={t('settings.language')}
+            titleLines={0}
+            trailing={
+              currentLanguage ? <AppText style={styles.languageValue}>{currentLanguage.nativeName}</AppText> : undefined
+            }
+            onPress={() => setShowLanguageModal(true)}
+            chevron
+          />
+          <GroupRow
+            icon="document"
+            title={t('settings.privacyPolicy')}
+            titleLines={0}
+            onPress={openPrivacyPolicy}
+            chevron
+          />
+        </Group>
 
-        <SettingsSection title={t('settings.sectionLegal')}>
-          <SettingsGroupCard>
-            <SettingsRow
-              icon="document-text-outline"
-              title={t('settings.privacyPolicy')}
-              onPress={openPrivacyPolicy}
-              isLast
-            />
-          </SettingsGroupCard>
-        </SettingsSection>
-
-        <SettingsSection title={t('settings.actions')}>
-          <SettingsGroupCard>
-            <GroupRow
-              title={t('settings.logOut')}
-              titleLines={0}
-              icon="log-out-outline"
-              iconTone="danger"
-              destructive
-              onPress={handleLogout}
-            />
-          </SettingsGroupCard>
-        </SettingsSection>
+        <Group style={styles.group}>
+          <GroupRow
+            title={t('settings.logOut')}
+            titleLines={0}
+            icon="exit"
+            iconTone="danger"
+            destructive
+            onPress={handleLogout}
+          />
+        </Group>
       </ScrollView>
 
       <BottomSheetModal visible={showLanguageModal} onClose={() => setShowLanguageModal(false)}
@@ -242,7 +224,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation, rout
                 accessibilityLabel={t('common.close')}
                 onPress={() => setShowLanguageModal(false)}
               >
-                <Ionicons name="close-outline" size={24} color={colors.textSecondary} />
+                <Icon name="close" size={24} color={colors.textSecondary} />
               </TouchableOpacity>
             </View>
             <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
@@ -262,7 +244,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation, rout
                       <AppText style={styles.languageNativeName}>{lang.nativeName}</AppText>
                     </View>
                     {language === lang.code && (
-                      <Ionicons name="checkmark-circle-outline" size={22} color={colors.primary} />
+                      <Icon name="check-circle" size={22} color={colors.primary} />
                     )}
                   </TouchableOpacity>
                 ))}

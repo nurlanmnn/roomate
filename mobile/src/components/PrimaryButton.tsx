@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, ActivityIndicator, ViewStyle, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Icon, IconName } from './ui/Icon';
 import { AppText } from './AppText';
 import { PressableScale } from './ui/PressableScale';
 import { useThemeColors, fontSizes, fontWeights, spacing } from '../theme';
@@ -17,7 +17,7 @@ interface PrimaryButtonProps {
    * danger: destructive confirmation.
    */
   variant?: 'primary' | 'ink' | 'secondary' | 'danger' | 'outline';
-  icon?: keyof typeof Ionicons.glyphMap;
+  icon?: IconName;
   style?: ViewStyle;
   accessibilityLabel?: string;
   accessibilityHint?: string;
@@ -71,7 +71,7 @@ export const PrimaryButton: React.FC<PrimaryButtonProps> = ({
         <ActivityIndicator color={palette.fg} />
       ) : (
         <View style={styles.content}>
-          {icon ? <Ionicons name={icon} size={20} color={palette.fg} /> : null}
+          {icon ? <Icon name={icon} size={20} color={palette.fg} /> : null}
           <AppText style={[styles.label, { color: palette.fg }]}>
             {title}
           </AppText>

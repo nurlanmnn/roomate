@@ -14,7 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SanctuaryScreenShell } from '../../components/sanctuary/SanctuaryScreenShell';
 import * as ImagePicker from 'expo-image-picker';
 import { prepareAvatar } from '../../utils/preparePhoto';
-import { Ionicons } from '@expo/vector-icons';
+import { Icon } from '../../components/ui/Icon';
 import { AppText } from '../../components/AppText';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -324,7 +324,7 @@ export const AccountSettingsScreen: React.FC<{ navigation: any }> = ({ navigatio
                 <Avatar name={name || user?.name} uri={displayAvatar || undefined} size={88} />
               )}
               <View style={styles.avatarFab}>
-                <Ionicons name="camera-outline" size={18} color={colors.primary} />
+                <Icon name="camera" size={18} color={colors.primary} />
               </View>
             </View>
           </Pressable>

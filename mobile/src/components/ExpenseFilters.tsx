@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Icon } from './ui/Icon';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -327,15 +327,15 @@ export const ExpenseFilters: React.FC<ExpenseFiltersProps> = ({
           onPress={() => setShowFilters(true)}
           activeOpacity={0.8}
         >
-          <Ionicons
-            name="options-outline"
+          <Icon
+            name="sliders"
             size={18}
             color={hasActiveFilters ? colors.onPrimary : colors.text}
           />
           <AppText style={[styles.filterButtonText, hasActiveFilters && styles.filterButtonTextActive]}>
             {t('expenses.filters')}
           </AppText>
-          {hasActiveFilters && <Ionicons name="checkmark-outline" size={18} color={colors.onPrimary} />}
+          {hasActiveFilters && <Icon name="check" size={18} color={colors.onPrimary} />}
         </TouchableOpacity>
         <TouchableOpacity accessibilityRole="button" hitSlop={8}
           accessibilityState={{ expanded: showSortPicker }}
@@ -343,13 +343,13 @@ export const ExpenseFilters: React.FC<ExpenseFiltersProps> = ({
           onPress={() => setShowSortPicker(true)}
           activeOpacity={0.8}
         >
-          <Ionicons name="swap-vertical-outline" size={18} color={colors.text} />
+          <Icon name="sort" size={18} color={colors.text} />
           <AppText style={styles.sortButtonText}>
             {filters.sortBy === 'newest' ? t('expenses.newest') :
               filters.sortBy === 'oldest' ? t('expenses.oldest') :
                 filters.sortBy === 'amount' ? t('expenses.amount') : t('expenses.category')}
           </AppText>
-          <Ionicons name="chevron-down-outline" size={14} color={colors.textTertiary} />
+          <Icon name="chevron-down" size={14} color={colors.textTertiary} />
         </TouchableOpacity>
       </View>
 
@@ -370,7 +370,7 @@ export const ExpenseFilters: React.FC<ExpenseFiltersProps> = ({
                           }}
                           activeOpacity={0.7}
                         >
-                          <Ionicons name="chevron-back-outline" size={20} color={colors.text} />
+                          <Icon name="chevron-left" size={20} color={colors.text} />
                         </TouchableOpacity>
                       )}
                       <AppText style={styles.modalTitle}>
@@ -384,7 +384,7 @@ export const ExpenseFilters: React.FC<ExpenseFiltersProps> = ({
                       </AppText>
                     </View>
                     <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('common.close')} hitSlop={12} onPress={closeFiltersModal} activeOpacity={0.7}>
-                      <Ionicons name="close-outline" size={24} color={colors.text} />
+                      <Icon name="close" size={24} color={colors.text} />
                     </TouchableOpacity>
                   </View>
 
@@ -418,10 +418,10 @@ export const ExpenseFilters: React.FC<ExpenseFiltersProps> = ({
                                 setActivePicker(null);
                               }}
                             >
-                              <Ionicons name={cat.icon} size={20} color={colors.primary} />
+                              <Icon name={cat.icon} size={20} color={colors.primary} />
                               <AppText style={styles.optionText}>{getExpenseCategoryLabel(t, cat.id)}</AppText>
                               {filters.category === cat.id && (
-                                <Ionicons name="checkmark-circle-outline" size={20} color={colors.primary} />
+                                <Icon name="check-circle" size={20} color={colors.primary} />
                               )}
                             </TouchableOpacity>
                           ))}
@@ -454,7 +454,7 @@ export const ExpenseFilters: React.FC<ExpenseFiltersProps> = ({
                             >
                               <AppText style={styles.optionText}>{member.name}</AppText>
                               {filters.personId === member.id && (
-                                <Ionicons name="checkmark-circle-outline" size={20} color={colors.primary} />
+                                <Icon name="check-circle" size={20} color={colors.primary} />
                               )}
                             </TouchableOpacity>
                           ))}
@@ -480,7 +480,7 @@ export const ExpenseFilters: React.FC<ExpenseFiltersProps> = ({
                                     option === 'category' ? t('expenses.byCategory') : t('expenses.byPerson')}
                               </AppText>
                               {filters.groupBy === option && (
-                                <Ionicons name="checkmark-circle-outline" size={20} color={colors.primary} />
+                                <Icon name="check-circle" size={20} color={colors.primary} />
                               )}
                             </TouchableOpacity>
                           ))}
@@ -541,7 +541,7 @@ export const ExpenseFilters: React.FC<ExpenseFiltersProps> = ({
                               }
                             }}
                           >
-                            <Ionicons name="calendar-outline" size={18} color={colors.textSecondary} />
+                            <Icon name="calendar" size={18} color={colors.textSecondary} />
                             <AppText style={styles.dateButtonText}>
                               {filters.dateFrom
                                 ? filters.dateFrom.toLocaleDateString(toBcp47Locale(language))
@@ -572,7 +572,7 @@ export const ExpenseFilters: React.FC<ExpenseFiltersProps> = ({
                               }
                             }}
                           >
-                            <Ionicons name="calendar-outline" size={18} color={colors.textSecondary} />
+                            <Icon name="calendar" size={18} color={colors.textSecondary} />
                             <AppText style={styles.dateButtonText}>
                               {filters.dateTo
                                 ? filters.dateTo.toLocaleDateString(toBcp47Locale(language))
@@ -622,7 +622,7 @@ export const ExpenseFilters: React.FC<ExpenseFiltersProps> = ({
                               ? getExpenseCategoryLabel(t, filters.category)
                               : t('expenses.allCategories')}
                           </AppText>
-                          <Ionicons name="chevron-forward-outline" size={20} color={colors.textSecondary} />
+                          <Icon name="chevron-right" size={20} color={colors.textSecondary} />
                         </TouchableOpacity>
                       </View>
 
@@ -636,7 +636,7 @@ export const ExpenseFilters: React.FC<ExpenseFiltersProps> = ({
                           <AppText style={styles.pickerButtonText}>
                             {filters.personId ? memberNames.find(m => m.id === filters.personId)?.name : t('expenses.allPeople')}
                           </AppText>
-                          <Ionicons name="chevron-forward-outline" size={20} color={colors.textSecondary} />
+                          <Icon name="chevron-right" size={20} color={colors.textSecondary} />
                         </TouchableOpacity>
                       </View>
 
@@ -676,7 +676,7 @@ export const ExpenseFilters: React.FC<ExpenseFiltersProps> = ({
                               filters.groupBy === 'date' ? t('expenses.byDate') :
                                 filters.groupBy === 'category' ? t('expenses.byCategory') : t('expenses.byPerson')}
                           </AppText>
-                          <Ionicons name="chevron-forward-outline" size={20} color={colors.textSecondary} />
+                          <Icon name="chevron-right" size={20} color={colors.textSecondary} />
                         </TouchableOpacity>
                       </View>
 
@@ -730,7 +730,7 @@ export const ExpenseFilters: React.FC<ExpenseFiltersProps> = ({
               <View style={styles.modalHeader}>
                 <AppText style={styles.modalTitle}>{t('expenses.sortBy')}</AppText>
                 <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('common.close')} hitSlop={12} onPress={closeSortModal}>
-                  <Ionicons name="close-outline" size={24} color={colors.text} />
+                  <Icon name="close" size={24} color={colors.text} />
                 </TouchableOpacity>
               </View>
               <ScrollView style={styles.filterContent} keyboardShouldPersistTaps="handled">
@@ -751,7 +751,7 @@ export const ExpenseFilters: React.FC<ExpenseFiltersProps> = ({
                           option === 'amount' ? t('expenses.amountHighToLow') : t('expenses.category')}
                     </AppText>
                     {filters.sortBy === option && (
-                      <Ionicons name="checkmark-circle-outline" size={20} color={colors.primary} />
+                      <Icon name="check-circle" size={20} color={colors.primary} />
                     )}
                   </TouchableOpacity>
                 ))}

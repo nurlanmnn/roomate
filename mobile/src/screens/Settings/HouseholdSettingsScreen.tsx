@@ -8,7 +8,7 @@ import {
   ActivityIndicator,
   Share,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Icon } from '../../components/ui/Icon';
 import { SanctuaryScreenShell } from '../../components/sanctuary/SanctuaryScreenShell';
 import { AppText } from '../../components/AppText';
 import { CurrencyPicker } from '../../components/CurrencyPicker';
@@ -479,7 +479,7 @@ export const HouseholdSettingsScreen: React.FC<{ navigation: any }> = ({ navigat
               accessibilityLabel={t('householdSettingsScreen.copyCode')}
               style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
             >
-              <Ionicons name="copy-outline" size={22} color={colors.primary} />
+              <Icon name="copy" size={22} color={colors.primary} />
             </Pressable>
             <Pressable
               onPress={handleShare}
@@ -487,7 +487,7 @@ export const HouseholdSettingsScreen: React.FC<{ navigation: any }> = ({ navigat
               accessibilityLabel={t('householdSettingsScreen.shareInvite')}
               style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
             >
-              <Ionicons name="share-outline" size={22} color={colors.primary} />
+              <Icon name="share" size={22} color={colors.primary} />
             </Pressable>
           </View>
           {isOwner ? (
@@ -526,7 +526,7 @@ export const HouseholdSettingsScreen: React.FC<{ navigation: any }> = ({ navigat
 
         <Group style={styles.spacedGroup}>
           <ToggleRow
-            icon="notifications-off-outline"
+            icon="bell-off"
             title={t('householdSettingsScreen.muteHouseholdTitle')}
             subtitle={t('householdSettingsScreen.muteHouseholdSubtitle')}
             value={householdMuted}
@@ -536,7 +536,7 @@ export const HouseholdSettingsScreen: React.FC<{ navigation: any }> = ({ navigat
             titleLines={0}
             title={t('householdSettingsScreen.switchHousehold')}
             subtitle={t('householdSettingsScreen.switchHouseholdHint')}
-            icon="swap-horizontal-outline"
+            icon="swap"
             onPress={handleSwitchHousehold}
             chevron
           />

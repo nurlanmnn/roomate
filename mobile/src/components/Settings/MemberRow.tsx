@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, StyleSheet, Pressable, ActivityIndicator } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Icon } from '../ui/Icon';
 import { AppText } from '../AppText';
 import { Avatar } from '../ui/Avatar';
 import { useLanguage } from '../../context/LanguageContext';
@@ -53,7 +53,7 @@ export const MemberRow: React.FC<MemberRowProps> = ({
           {removing ? (
             <ActivityIndicator size="small" color={colors.danger} />
           ) : (
-            <Ionicons name="person-remove-outline" size={22} color={colors.danger} />
+            <Icon name="person-remove" size={22} color={colors.danger} />
           )}
         </Pressable>
       ) : null}

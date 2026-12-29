@@ -8,7 +8,7 @@ import {
   Pressable,
   Keyboard,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Icon } from './ui/Icon';
 import { AppText } from './AppText';
 import { BottomSheetModal } from './ui/BottomSheetModal';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -116,14 +116,14 @@ export const CurrencyPicker: React.FC<CurrencyPickerProps> = ({
         >
           <AppText style={styles.fieldLabel} numberOfLines={2}>{t('currency.label')}</AppText>
           <AppText style={styles.fieldValue}>
-            {selectedDisplayName} · {selected.code}
+            {selectedDisplayName}, {selected.code}
           </AppText>
           {loading ? (
             <ActivityIndicator size="small" color={colors.primary} />
           ) : disabled ? (
-            <Ionicons name="lock-closed-outline" size={18} color={colors.textTertiary} />
+            <Icon name="lock" size={18} color={colors.textTertiary} />
           ) : (
-            <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />
+            <Icon name="chevron-right" size={18} color={colors.textTertiary} />
           )}
         </Pressable>
       ) : (
@@ -146,9 +146,9 @@ export const CurrencyPicker: React.FC<CurrencyPickerProps> = ({
                 <AppText style={styles.rowCode}>{selected.code}</AppText>
               </View>
               {!disabled && (
-                <Ionicons name="chevron-down-outline" size={20} color={colors.textSecondary} />
+                <Icon name="chevron-down" size={20} color={colors.textSecondary} />
               )}
-              {disabled && <Ionicons name="lock-closed-outline" size={18} color={colors.textTertiary} />}
+              {disabled && <Icon name="lock" size={18} color={colors.textTertiary} />}
             </View>
           </TouchableOpacity>
 
@@ -162,7 +162,7 @@ export const CurrencyPicker: React.FC<CurrencyPickerProps> = ({
             <View style={styles.modalHeader}>
               <AppText accessibilityRole="header" style={styles.modalTitle}>{t('currency.pickerTitle')}</AppText>
               <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('common.close')} style={styles.closeButton} onPress={closeModal}>
-                <Ionicons name="close-outline" size={26} color={colors.text} />
+                <Icon name="close" size={26} color={colors.text} />
               </TouchableOpacity>
             </View>
             <View
@@ -228,7 +228,7 @@ const CurrencyRow = React.memo(function CurrencyRow({
         <AppText style={[styles.rowName, isSelected && styles.rowNameSelected]}>{displayName}</AppText>
         <AppText style={styles.rowCode}>{item.code}</AppText>
       </View>
-      {isSelected && <Ionicons name="checkmark-circle-outline" size={22} color={colorsPrimary} />}
+      {isSelected && <Icon name="check-circle" size={22} color={colorsPrimary} />}
     </TouchableOpacity>
   );
 });

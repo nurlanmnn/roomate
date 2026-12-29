@@ -150,7 +150,7 @@ export const NotificationSettingsScreen: React.FC<{ navigation: any }> = () => {
             title={t('notificationsScreen.iosDeniedTitle')}
             subtitle={t('notificationsScreen.iosDeniedBody')}
             titleLines={0}
-            icon="alert-circle-outline"
+            icon="alert"
           />
           <GroupRow
             title={t('notificationsScreen.iosDeniedAction')}
@@ -169,7 +169,7 @@ export const NotificationSettingsScreen: React.FC<{ navigation: any }> = () => {
             title={t('notificationsScreen.iosUndeterminedTitle')}
             subtitle={t('notificationsScreen.iosUndeterminedBody')}
             titleLines={0}
-            icon="notifications-outline"
+            icon="bell"
           />
           <GroupRow
             title={t('notificationsScreen.iosUndeterminedAction')}
@@ -201,7 +201,7 @@ export const NotificationSettingsScreen: React.FC<{ navigation: any }> = () => {
         <View style={styles.groupSpacing}>
           <SettingsGroupCard>
             <ToggleRow
-              icon="notifications-outline"
+              icon="bell"
               title={t('notificationsScreen.masterTitle')}
               subtitle={t('notificationsScreen.masterSubtitle')}
               value={masterOn}
@@ -215,28 +215,28 @@ export const NotificationSettingsScreen: React.FC<{ navigation: any }> = () => {
           <AppText style={styles.sectionHint}>{t('notificationsScreen.categoriesHint')}</AppText>
           <SettingsGroupCard>
             <ToggleRow
-              icon="cash-outline"
+              icon="money"
               title={t('notificationsScreen.expensesTitle')}
               subtitle={t('notificationsScreen.expensesSubtitle')}
               value={masterOn && prefs.expenses !== false}
               onValueChange={(v) => handleToggle('expenses', v)}
             />
             <ToggleRow
-              icon="calendar-outline"
+              icon="calendar"
               title={t('notificationsScreen.calendarTitle')}
               subtitle={t('notificationsScreen.calendarSubtitle')}
               value={masterOn && prefs.calendar !== false}
               onValueChange={(v) => handleToggle('calendar', v)}
             />
             <ToggleRow
-              icon="alarm-outline"
+              icon="clock"
               title={t('notificationsScreen.debtsTitle')}
               subtitle={t('notificationsScreen.debtsSubtitle')}
               value={masterOn && prefs.debts !== false}
               onValueChange={(v) => handleToggle('debts', v)}
             />
             <ToggleRow
-              icon="home-outline"
+              icon="home"
               title={t('notificationsScreen.householdTitle')}
               subtitle={t('notificationsScreen.householdSubtitle')}
               value={masterOn && prefs.household !== false}

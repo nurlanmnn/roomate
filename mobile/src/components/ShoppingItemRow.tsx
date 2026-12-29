@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, View, TouchableOpacity, StyleSheet } from 'react-native';
 import { AppText } from './AppText';
-import { Ionicons } from '@expo/vector-icons';
+import { Icon } from './ui/Icon';
 import { ShoppingItem } from '../api/shoppingApi';
 import { useLanguage } from '../context/LanguageContext';
 import { useThemeColors, spacing } from '../theme';
@@ -24,7 +24,7 @@ const ShoppingItemRowComponent: React.FC<ShoppingItemRowProps> = ({
     item.quantity && Number(item.quantity) !== 1 ? `×${item.quantity}` : '',
     item.weight ? `${item.weight}${item.weightUnit ? ` ${item.weightUnit}` : ''}` : '',
     item.isShared ? '' : item.ownerId?.name ?? '',
-  ].filter(Boolean).join(' · ');
+  ].filter(Boolean).join(', ');
   const checkbox = (
     <TouchableOpacity
       onPress={onToggle}
@@ -34,7 +34,7 @@ const ShoppingItemRowComponent: React.FC<ShoppingItemRowProps> = ({
       accessibilityState={{ checked: item.completed }}
     >
       <View style={[styles.checkbox, { borderColor: item.completed ? colors.primary : colors.textTertiary, backgroundColor: item.completed ? colors.primary : colors.canvas }]}>
-        {item.completed ? <Ionicons name="checkmark" size={16} color={colors.onPrimary} /> : null}
+        {item.completed ? <Icon name="check" size={16} color={colors.onPrimary} /> : null}
       </View>
     </TouchableOpacity>
   );

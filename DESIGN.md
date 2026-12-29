@@ -108,7 +108,10 @@ System face throughout, via `AppText`, so Dynamic Type works. Large figures cap 
 - **`ChipRow`**: single choice; the chosen chip is filled.
 - **`Amount` / `AmountField`**: money shrinks to fit and is never cut off with an ellipsis.
 - **Calendar**: a week strip that opens to a month. Weeks start on Monday, like chore rotations. One dot means something is on.
-- **Icons**: Ionicons outline set; filled only for the active tab. No emoji.
+- **Icons**: our own line set in `components/ui/Icon.tsx` (24-unit grid, one stroke weight); filled only for the active tab. No icon font, no emoji.
+- **Forms** (`components/ui/Form.tsx`): title left and Cancel right, the main thing large (`NameField` or an amount), quiet rows (`FormRow`, `FormInputRow`), one button at the bottom. Full pages use `FormScreen`, which keeps that button above the keyboard. Delete sits under the button when editing, never on list rows.
+- **Person page** (`PersonScreen`): every person on Home, Money and Settle up opens it. Balance, one payment button ("I paid X" or "X paid me"), and what happened between the two of you.
+- Join facts with commas, not middle dots. A single row does not get its own section heading.
 
 ## Language, dates and money
 

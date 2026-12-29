@@ -50,7 +50,7 @@ export const AuthScreenLayout: React.FC<AuthScreenLayoutProps> = ({
             <View style={styles.column}>
               {onBack ? (
                 <View style={styles.backButton}>
-                  <HeaderIconButton icon="chevron-back" onPress={onBack} accessibilityLabel={t('common.back')} />
+                  <HeaderIconButton icon="chevron-left" onPress={onBack} accessibilityLabel={t('common.back')} />
                 </View>
               ) : null}
               {title ? <AppText accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{title}</AppText> : null}

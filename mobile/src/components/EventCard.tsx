@@ -20,7 +20,7 @@ export const EventCard: React.FC<EventCardProps> = ({ event, onPress, separator 
     <ListRow
       title={event.title}
       subtitle={event.description || undefined}
-      leading={<RowIcon name="calendar-outline" />}
+      leading={<RowIcon name="calendar" />}
       value={`${time(event.date)}${event.endDate ? ` – ${time(event.endDate)}` : ''}`}
       onPress={onPress}
       separator={separator}

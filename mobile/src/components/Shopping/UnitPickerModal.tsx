@@ -9,7 +9,8 @@ import {
   Platform,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { Icon } from '../ui/Icon';
+import { FormHeader } from '../ui/Form';
 import { useShoppingMotion } from './useShoppingMotion';
 import { AppText } from '../AppText';
 import { useThemeColors, fontWeights, spacing, radii } from '../../theme';
@@ -71,13 +72,6 @@ export const UnitPickerModal: React.FC<UnitPickerModalProps> = ({
           paddingBottom: Math.max(insets.bottom, spacing.md),
           maxHeight: '55%',
         },
-        title: {
-          fontSize: 20,
-          fontWeight: fontWeights.bold,
-          color: colors.text,
-          paddingHorizontal: spacing.xl,
-          paddingBottom: spacing.sm,
-        },
         list: {
           maxHeight: MAX_LIST_HEIGHT,
         },
@@ -104,17 +98,6 @@ export const UnitPickerModal: React.FC<UnitPickerModalProps> = ({
           fontWeight: fontWeights.semibold,
           color: colors.primary,
         },
-        cancelRow: {
-          minHeight: 44,
-          marginTop: spacing.sm,
-          paddingVertical: spacing.md,
-          alignItems: 'center',
-        },
-        cancelText: {
-          fontSize: 17,
-          fontWeight: fontWeights.semibold,
-          color: colors.textSecondary,
-        },
       }),
     [colors, insets.bottom]
   );
@@ -134,7 +117,7 @@ export const UnitPickerModal: React.FC<UnitPickerModalProps> = ({
           activeOpacity={0.7}
         >
           <AppText style={[styles.rowText, selected && styles.rowTextSelected]}>{item.label}</AppText>
-          {selected ? <Ionicons name="checkmark-outline" size={22} color={colors.primary} /> : null}
+          {selected ? <Icon name="check" size={22} color={colors.primary} /> : null}
         </TouchableOpacity>
       );
     },
@@ -148,7 +131,7 @@ export const UnitPickerModal: React.FC<UnitPickerModalProps> = ({
       <View style={styles.backdrop}>
         <Pressable style={StyleSheet.absoluteFill} accessibilityRole="button" accessibilityLabel={cancelLabel} onPress={onClose} />
         <View style={[styles.card, { backgroundColor: colors.canvas }]} accessibilityViewIsModal>
-          <AppText accessibilityRole="header" style={styles.title}>{title}</AppText>
+          <FormHeader title={title} onCancel={onClose} />
           <View style={{ maxHeight: MAX_LIST_HEIGHT, flexShrink: 1 }}>
             <FlatList
               data={data}
@@ -163,9 +146,7 @@ export const UnitPickerModal: React.FC<UnitPickerModalProps> = ({
               windowSize={5}
             />
           </View>
-          <TouchableOpacity accessibilityRole="button" style={styles.cancelRow} onPress={onClose} activeOpacity={0.7}>
-            <AppText style={styles.cancelText}>{cancelLabel}</AppText>
-          </TouchableOpacity>
+
         </View>
       </View>
     </Modal>

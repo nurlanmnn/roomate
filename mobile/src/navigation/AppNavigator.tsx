@@ -28,6 +28,7 @@ import { HomeScreen } from '../screens/Home/HomeScreen';
 import { FloatingTabBar } from './FloatingTabBar';
 import { ExpensesScreen, ExpenseDetailsScreen } from '../screens/Expenses/ExpensesScreen';
 import { CreateExpenseScreen } from '../screens/Expenses/CreateExpenseScreen';
+import { PersonScreen } from '../screens/Expenses/PersonScreen';
 import { SettleUpScreen } from '../screens/Expenses/SettleUpScreen';
 import { SettlementHistoryScreen } from '../screens/Expenses/SettlementHistoryScreen';
 import { ShoppingListScreen } from '../screens/Shopping/ShoppingListScreen';
@@ -168,6 +169,7 @@ const MainNavigator = () => {
           headerBackTitleVisible: false,
         }}
       />
+      <MainStack.Screen name="Person" component={PersonScreen} options={{ title: '' }} />
       <MainStack.Screen
         name="ExpenseDetails"
         component={ExpenseDetailsScreen}
@@ -188,6 +190,8 @@ const MainNavigator = () => {
           title: (route.params as { editingEvent?: unknown } | undefined)?.editingEvent
             ? t('events.editEvent')
             : t('events.addEvent'),
+          // The screen draws its own title row.
+          headerShown: false,
           presentation: 'modal',
           ...(Platform.OS === 'ios' ? { gestureDirection: 'vertical' as const } : {}),
         })}
@@ -206,6 +210,8 @@ const MainNavigator = () => {
           title: (route.params as { editingChore?: unknown } | undefined)?.editingChore
             ? t('chores.editChore')
             : t('chores.addChore'),
+          // The screen draws its own title row.
+          headerShown: false,
           presentation: 'modal',
           ...(Platform.OS === 'ios' ? { gestureDirection: 'vertical' as const } : {}),
         })}

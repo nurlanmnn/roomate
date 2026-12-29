@@ -3,6 +3,7 @@ import { Animated, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { AppText } from '../AppText';
 import { Avatar } from '../ui/Avatar';
+import { PressableScale } from '../ui/PressableScale';
 import { fontWeights, spring, useReduceMotion, useThemeColors } from '../../theme';
 import { formatCurrency } from '../../utils/formatCurrency';
 import { useLanguage } from '../../context/LanguageContext';
@@ -21,6 +22,9 @@ type LevelProps = {
   /** Spread along the flat line when nothing is open; an even number keeps the middle clear. */
   settledPeople: { id: string; name: string; avatar?: string }[];
   currency?: string | null;
+  onPersonPress?: (id: string) => void;
+  /** The signed-in user, who may sit on the line but has no page of their own. */
+  myId?: string;
 };
 
 type Spot = { id: string; name: string; avatar?: string; x: number; amount?: number; owedToMe?: boolean };
@@ -29,10 +33,9 @@ const firstName = (name: string) => name.trim().split(/\s+/)[0] || name;
 
 /**
  * The household's balance as a level: it tips down towards the people you owe and lies flat
- * when everyone is settled. Everything it shows is also in words, so it is hidden from VoiceOver
- * and the parent speaks the balance.
+ * when everyone is settled. Each person opens their own page; the drawing itself is decorative.
  */
-export const Level: React.FC<LevelProps> = ({ people, settledPeople, currency }) => {
+export const Level: React.FC<LevelProps> = ({ people, settledPeople, currency, onPersonPress, myId }) => {
   const colors = useThemeColors();
   const { t } = useLanguage();
   const { width } = useWindowDimensions();
@@ -65,9 +68,9 @@ export const Level: React.FC<LevelProps> = ({ people, settledPeople, currency })
   });
 
   return (
-    <View style={[styles.box, flat && styles.boxFlat]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" pointerEvents="none">
+    <View style={[styles.box, flat && styles.boxFlat]} pointerEvents="box-none">
       {/* Twice the field height, so the rotation centre is the middle of the line. */}
-      <Animated.View style={[styles.drawing, { width: span, left: -BLEED, top: MIDDLE - FIELD, transform: [{ rotate }] }]}>
+      <Animated.View pointerEvents="none" style={[styles.drawing, { width: span, left: -BLEED, top: MIDDLE - FIELD, transform: [{ rotate }] }]}>
         <Svg width={span} height={FIELD * 2}>
           <Path d={`M0 ${FIELD}H${span}V${FIELD * 2}H0Z`} fill={colors.tint} />
           <Path d={`M0 ${FIELD}H${span}`} stroke={colors.primary} strokeWidth={2.5} />
@@ -82,6 +85,13 @@ export const Level: React.FC<LevelProps> = ({ people, settledPeople, currency })
             key={p.id}
             style={[styles.person, { width: labelWidth, left: p.x - labelWidth / 2, transform: [{ translateY: y }] }]}
           >
+            <PressableScale
+              onPress={() => onPersonPress?.(p.id)}
+              disabled={!onPersonPress || p.id === myId}
+              accessibilityRole="button"
+              accessibilityLabel={open ? t(open.owedToMe ? 'home.owesYouLine' : 'home.youOweLine', { name: p.name, amount: formatCurrency(open.amount, currency) }) : p.name}
+              style={styles.target}
+            >
             <Avatar name={p.name} uri={p.avatar} size={AVATAR} />
             <AppText style={[styles.name, { color: colors.textSecondary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.2}>
               {open ? t(open.owedToMe ? 'home.fromPerson' : 'home.toPerson', { name: firstName(p.name) }) : firstName(p.name)}
@@ -97,6 +107,7 @@ export const Level: React.FC<LevelProps> = ({ people, settledPeople, currency })
                 {formatCurrency(open.amount, currency)}
               </AppText>
             ) : null}
+            </PressableScale>
           </Animated.View>
         );
       })}
@@ -108,7 +119,8 @@ const styles = StyleSheet.create({
   box: { height: HEIGHT, overflow: 'hidden' },
   boxFlat: { height: 176 },
   drawing: { position: 'absolute', height: FIELD * 2 },
-  person: { position: 'absolute', top: MIDDLE - AVATAR - 1, alignItems: 'center' },
+  person: { position: 'absolute', top: MIDDLE - AVATAR - 1 },
+  target: { alignItems: 'center' },
   name: { fontSize: 14, lineHeight: 18, marginTop: 20 },
   amount: { fontSize: 18, lineHeight: 23, fontWeight: fontWeights.semibold, fontVariant: ['tabular-nums'] },
 });

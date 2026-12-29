@@ -1,21 +1,14 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Ionicons } from '@expo/vector-icons';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Icon, IconName } from '../components/ui/Icon';
 import { PressableScale } from '../components/ui/PressableScale';
 import { useLanguage } from '../context/LanguageContext';
 import { spacing, TAB_BAR_HEIGHT, TAB_BAR_SIZE, useThemeColors } from '../theme';
 
-type IconName = React.ComponentProps<typeof Ionicons>['name'];
-
-const ICONS: Record<string, { on: IconName; off: IconName }> = {
-  Home: { on: 'home', off: 'home-outline' },
-  Expenses: { on: 'wallet', off: 'wallet-outline' },
-  Shopping: { on: 'cart', off: 'cart-outline' },
-  Calendar: { on: 'calendar', off: 'calendar-outline' },
-};
+const ICONS: Record<string, IconName> = { Home: 'home', Expenses: 'money', Shopping: 'bag', Calendar: 'calendar' };
 
 const ADD_LABEL: Record<string, string> = {
   Shopping: 'shopping.addItem',
@@ -40,7 +33,7 @@ export const FloatingTabBar: React.FC<BottomTabBarProps> = ({ state, descriptors
       <View style={[styles.pill, styles.shadow, { backgroundColor: colors.tabBar }]} accessibilityRole="tablist">
         {state.routes.map((route, index) => {
           const focused = state.index === index;
-          const icon = ICONS[route.name] ?? ICONS.Home;
+          const icon = ICONS[route.name] ?? 'home';
           const label = descriptors[route.key].options.tabBarLabel;
           return (
             <PressableScale
@@ -55,7 +48,7 @@ export const FloatingTabBar: React.FC<BottomTabBarProps> = ({ state, descriptors
               onLongPress={() => navigation.emit({ type: 'tabLongPress', target: route.key })}
               style={[styles.tab, focused && { backgroundColor: colors.tabActive }]}
             >
-              <Ionicons name={focused ? icon.on : icon.off} size={23} color={focused ? colors.primary : colors.textSecondary} />
+              <Icon name={icon} size={26} filled={focused} color={focused ? colors.primary : colors.textSecondary} />
             </PressableScale>
           );
         })}
@@ -70,7 +63,7 @@ export const FloatingTabBar: React.FC<BottomTabBarProps> = ({ state, descriptors
           }}
           style={[styles.add, styles.shadow, { backgroundColor: colors.primary }]}
         >
-          <Ionicons name="add" size={30} color={colors.onPrimary} />
+          <Icon name="plus" size={28} color={colors.onPrimary} />
         </PressableScale>
     </View>
     </>

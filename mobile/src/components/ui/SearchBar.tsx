@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Icon } from './Icon';
 import { useThemeColors, fontSizes, spacing } from '../../theme';
 
 type SearchBarProps = Omit<TextInputProps, 'style' | 'value' | 'onChangeText'> & {
@@ -31,7 +31,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
         style,
       ]}
     >
-      <Ionicons name="search-outline" size={18} color={colors.textTertiary} />
+      <Icon name="search" size={18} color={colors.textTertiary} />
       <TextInput
         value={value}
         onChangeText={onChangeText}

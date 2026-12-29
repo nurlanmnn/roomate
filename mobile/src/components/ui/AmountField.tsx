@@ -93,7 +93,7 @@ export const AmountField: React.FC<AmountFieldProps> = ({
           </AppText>
         </View>
       </View>
-      <AppText style={[styles.code, { color: colors.textSecondary }]}>{supportingText ?? (meta ? `${currency} · ${meta}` : currency)}</AppText>
+      <AppText style={[styles.code, { color: colors.textSecondary }]}>{supportingText ?? (meta ? `${currency}, ${meta}` : currency)}</AppText>
     </Pressable>
   );
 };

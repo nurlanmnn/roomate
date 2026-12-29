@@ -11,6 +11,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
+  Switch,
 } from 'react-native';
 import { AppText } from '../../components/AppText';
 import { BottomSheetModal } from '../../components/ui/BottomSheetModal';
@@ -33,9 +34,10 @@ import { AddListSheet } from '../../components/Shopping/AddListSheet';
 import { AddItemSheet } from '../../components/Shopping/AddItemSheet';
 import { UnitPickerModal } from '../../components/Shopping/UnitPickerModal';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { radii, useThemeColors, fontSizes, fontWeights, spacing, TAB_BAR_HEIGHT, ThemeColors } from '../../theme';
-import { Ionicons } from '@expo/vector-icons';
-import { FormTextInput } from '../../components/FormTextInput';
+import { useThemeColors, fontSizes, fontWeights, spacing, TAB_BAR_HEIGHT, ThemeColors } from '../../theme';
+import { Icon } from '../../components/ui/Icon';
+import { Avatar } from '../../components/ui/Avatar';
+import { FormHeader, NameField, FormRow, FormInputRow, FormFooter } from '../../components/ui/Form';
 import { DEFAULT_STALE_TIME_MS, getCached, dedupedFetch, invalidateCache, setCached, updateCached } from '../../utils/queryCache';
 
 const weightUnits: WeightUnit[] = ['lbs', 'kg', 'g', 'oz', 'liter', 'ml', 'fl oz', 'cup', 'pint', 'quart', 'gallon'];
@@ -76,7 +78,7 @@ export const ShoppingListScreen: React.FC = () => {
   const colors = useThemeColors();
   const reduceMotion = useShoppingMotion();
   const insets = useSafeAreaInsets();
-  const styles = useMemo(() => createStyles(colors, insets.bottom), [colors, insets.bottom]);
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const initialOverview = selectedHousehold ? getCached<ShoppingOverview>(`shopping:overview:${selectedHousehold._id}`) : undefined;
   const [lists, setLists] = useState<ShoppingList[]>(() => initialOverview?.lists ?? []);
   const [selectedList, setSelectedList] = useState<ShoppingList | null>(() => initialOverview?.lists.find((list) => list._id === initialOverview.selectedListId) ?? null);
@@ -687,6 +689,16 @@ export const ShoppingListScreen: React.FC = () => {
     setOwnerId('');
   };
 
+  const closeEditItem = () => {
+    setEditingItem(null);
+    setEditItemName('');
+    setEditItemQuantity('');
+    setEditItemWeight('');
+    setEditItemWeightUnit('');
+    setEditItemIsShared(true);
+    setEditItemOwnerId('');
+  };
+
   if (!selectedHousehold) {
     return (
       <SanctuaryScreenShell edges={[]} innerStyle={styles.container}>
@@ -695,7 +707,7 @@ export const ShoppingListScreen: React.FC = () => {
         <View style={{ flex: 1 }}>
           <View style={styles.emptyContainer}>
             <EmptyState
-              icon="home-outline"
+              icon="home"
               title={t('alerts.selectHousehold')}
               message={t('household.selectHousehold')}
               variant="minimal"
@@ -745,13 +757,13 @@ export const ShoppingListScreen: React.FC = () => {
               right={
                 <>
                   <HeaderIconButton
-                    icon="search-outline"
+                    icon="search"
                     accessibilityLabel={t('common.search')}
                     onPress={() => setShowSearch((v) => !v)}
                   />
                   {selectedList ? (
                     <HeaderIconButton
-                      icon="ellipsis-horizontal"
+                      icon="more"
                       accessibilityLabel={`${t('common.edit')}: ${selectedList.name}`}
                       onPress={() =>
                         Alert.alert(selectedList.name, undefined, [
@@ -782,7 +794,7 @@ export const ShoppingListScreen: React.FC = () => {
                   <View style={styles.emptyStateWrap}>
                     <EmptyState
                       variant="minimal"
-                      icon="cart-outline"
+                      icon="bag"
                       title={t('shoppingList.noItemsToBuy')}
                       message={t('shopping.noItemsDescription')}
                     />
@@ -903,7 +915,7 @@ export const ShoppingListScreen: React.FC = () => {
               <View style={styles.noListsWrap}>
                 <EmptyState
                   variant="minimal"
-                  icon="list-outline"
+                  icon="list"
                   title={t('shopping.noShoppingLists')}
                   message={t('shopping.noItemsDescription')}
                   actionLabel={t('shopping.createList')}
@@ -941,7 +953,7 @@ export const ShoppingListScreen: React.FC = () => {
                   accessibilityLabel={t('shopping.addItem')}
                   onPress={() => { Keyboard.dismiss(); setShowAddItemModal(true); }}
                 >
-                  <Ionicons name="options-outline" size={22} color={colors.primary} />
+                  <Icon name="sliders" size={22} color={colors.primary} />
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={[styles.quickAdd, (!name.trim() || addingItem) && styles.inactive]}
@@ -951,7 +963,7 @@ export const ShoppingListScreen: React.FC = () => {
                   disabled={!name.trim() || addingItem}
                   onPress={handleAddItem}
                 >
-                  {addingItem ? <ActivityIndicator color={colors.textTertiary} /> : <Ionicons name="arrow-up" size={22} color={!name.trim() ? colors.textTertiary : colors.onPrimary} />}
+                  {addingItem ? <ActivityIndicator color={colors.textTertiary} /> : <Icon name="arrow-up" size={22} color={!name.trim() ? colors.textTertiary : colors.onPrimary} />}
                 </TouchableOpacity>
               </View>
             </View>
@@ -980,7 +992,7 @@ export const ShoppingListScreen: React.FC = () => {
                 key={list._id}
                 title={list.name}
                 accessibilityState={{ selected: list._id === selectedList?._id }}
-                trailing={list._id === selectedList?._id ? <Ionicons name="checkmark" size={22} color={colors.primary} /> : undefined}
+                trailing={list._id === selectedList?._id ? <Icon name="check" size={22} color={colors.primary} /> : undefined}
                 onPress={() => {
                   if (list._id !== selectedList?._id) {
                     loadGenRef.current += 1;
@@ -1042,9 +1054,9 @@ export const ShoppingListScreen: React.FC = () => {
           onOwnerSelect={setOwnerId}
           members={selectedHousehold.members}
           namePlaceholder={t('shopping.itemNamePlaceholder')}
-          quantityPlaceholder={t('shopping.quantityOptional')}
-          weightPlaceholder={t('shopping.weightOptional')}
-          unitPlaceholder={t('shopping.selectUnit')}
+          quantityPlaceholder={t('shopping.quantity')}
+          weightPlaceholder={t('shopping.weight')}
+          unitPlaceholder={t('shopping.unit')}
           noneUnitLabel={t('common.none')}
           sharedLabel={t('shopping.shared')}
           personalLabel={t('shopping.personal')}
@@ -1066,184 +1078,46 @@ export const ShoppingListScreen: React.FC = () => {
         />
 
         {/* Edit Item Modal */}
-        <BottomSheetModal
-          visible={editingItem !== null}
-          style={styles.modalContent}
-          closeLabel={t('common.cancel')}
-          onClose={() => {
-            setEditingItem(null);
-            setEditItemName('');
-            setEditItemQuantity('');
-            setEditItemWeight('');
-            setEditItemWeightUnit('');
-            setEditItemIsShared(true);
-            setEditItemOwnerId('');
-          }}
-        >
-                <View style={styles.modalHeader}>
-                  <AppText accessibilityRole="header" style={styles.modalHeaderTitle}>{t('shopping.editItem')}</AppText>
-                  <TouchableOpacity
-                    accessibilityRole="button"
-                    accessibilityLabel={t('common.close')}
-                    style={styles.modalCloseButton}
-                    onPress={() => {
-                      setEditingItem(null);
-                      setEditItemName('');
-                      setEditItemQuantity('');
-                      setEditItemWeight('');
-                      setEditItemWeightUnit('');
-                      setEditItemIsShared(true);
-                      setEditItemOwnerId('');
-                    }}
-                  >
-                    <Ionicons name="close-outline" size={24} color={colors.textSecondary} />
+        <BottomSheetModal visible={editingItem !== null} style={styles.modalContent}
+          closeLabel={t('common.cancel')} onClose={closeEditItem}>
+          <FormHeader title={t('shopping.editItem')} onCancel={closeEditItem} />
+          <ScrollView contentContainerStyle={styles.modalScrollContent} style={styles.modalScrollView}
+            keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+            <NameField value={editItemName} onChangeText={setEditItemName} label={t('shopping.itemName')}
+              placeholder={t('shopping.itemNamePlaceholder')} autoFocus={false} />
+            <FormInputRow value={editItemQuantity}
+              onChangeText={(text) => setEditItemQuantity(text.replace(/[^0-9]/g, ''))}
+              label={t('shopping.quantity')} placeholder={t('common.optional')} keyboardType="number-pad" />
+            <FormInputRow value={editItemWeight}
+              onChangeText={(text) => setEditItemWeight(text.replace(/[^0-9]/g, ''))}
+              label={t('shopping.weight')} placeholder={t('common.optional')} keyboardType="number-pad" />
+            <View accessible accessibilityRole="button"
+              accessibilityLabel={`${t('shopping.unit')}: ${editItemWeightUnit || t('common.none')}`}
+              accessibilityState={{ expanded: showEditUnitPicker }} onAccessibilityTap={() => setShowEditUnitPicker(true)}>
+              <FormRow label={t('shopping.unit')} value={editItemWeightUnit || t('common.none')}
+                onPress={() => setShowEditUnitPicker(true)} />
+            </View>
+            <FormRow label={t('shopping.shared')}>
+              <Switch value={editItemIsShared} accessibilityLabel={t('shopping.shared')}
+                trackColor={{ false: colors.border, true: colors.primary }}
+                onValueChange={(shared) => { setEditItemIsShared(shared); if (shared) setEditItemOwnerId(''); }} />
+            </FormRow>
+            {!editItemIsShared && selectedHousehold && (
+              <View style={styles.ownerSelect}>
+                <AppText style={styles.ownerLabel}>{t('shopping.assignedTo')}</AppText>
+                {selectedHousehold.members.map((member) => (
+                  <TouchableOpacity key={member._id} accessibilityRole="radio"
+                    accessibilityState={{ checked: editItemOwnerId === member._id }} style={styles.ownerOption}
+                    onPress={() => setEditItemOwnerId(member._id)}>
+                    <Avatar name={member.name} uri={member.avatarUrl} size={32} />
+                    <AppText style={[styles.ownerOptionText, editItemOwnerId === member._id && styles.ownerOptionTextSelected]}>{member.name}</AppText>
+                    {editItemOwnerId === member._id ? <Icon name="check" size={22} color={colors.primary} /> : null}
                   </TouchableOpacity>
-                </View>
-
-                <ScrollView
-                  contentContainerStyle={styles.modalScrollContent}
-                  style={styles.modalScrollView}
-                  keyboardShouldPersistTaps="handled"
-                  showsVerticalScrollIndicator={false}
-                >
-                  <FormTextInput
-                    value={editItemName}
-                    onChangeText={setEditItemName}
-                    label={t('shopping.itemName')}
-                    placeholder={t('shopping.itemNamePlaceholder')}
-                    autoFocus
-                  />
-
-                  <View style={styles.rowInputs}>
-                    <View style={styles.rowInputHalf}>
-                      <FormTextInput
-                        value={editItemQuantity}
-                        onChangeText={(text) => {
-                          const numericValue = text.replace(/[^0-9]/g, '');
-                          setEditItemQuantity(numericValue);
-                        }}
-                        label={t('shopping.quantityOptional')}
-                        placeholder={t('shopping.quantityOptional')}
-                        keyboardType="number-pad"
-                      />
-                    </View>
-                    <View style={styles.rowInputHalf}>
-                      <View>
-                        <FormTextInput
-                          value={editItemWeight}
-                          onChangeText={(text) => {
-                            const numericValue = text.replace(/[^0-9]/g, '');
-                            setEditItemWeight(numericValue);
-                          }}
-                          label={t('shopping.weightOptional')}
-                          placeholder={t('shopping.weightOptional')}
-                          keyboardType="number-pad"
-                        />
-                        <View style={styles.dropdownContainer}>
-                          <TouchableOpacity
-                            accessibilityRole="button"
-                            accessibilityLabel={`${t('shopping.selectUnit')}: ${editItemWeightUnit || t('common.none')}`}
-                            accessibilityState={{ expanded: showEditUnitPicker }}
-                            style={styles.dropdownButton}
-                            onPress={() => setShowEditUnitPicker(true)}
-                            activeOpacity={0.7}
-                          >
-                            <AppText style={[styles.dropdownButtonText, !editItemWeightUnit && styles.dropdownPlaceholder]}>
-                              {editItemWeightUnit || t('shopping.selectUnit')}
-                            </AppText>
-                            <Ionicons name="chevron-down-outline" size={20} color={colors.textSecondary} />
-                          </TouchableOpacity>
-                        </View>
-                      </View>
-                    </View>
-                  </View>
-
-                  <View style={styles.toggleSection}>
-                    <AppText style={styles.toggleLabel}>{t('shopping.shared')}</AppText>
-                    <View style={styles.toggleGroup}>
-                      <TouchableOpacity
-                        accessibilityRole="radio"
-                        accessibilityState={{ checked: editItemIsShared }}
-                        style={[styles.toggle, editItemIsShared && styles.toggleActive]}
-                        onPress={() => {
-                          setEditItemIsShared(true);
-                          setEditItemOwnerId('');
-                        }}
-                      >
-                        {editItemIsShared ? <Ionicons name="checkmark-outline" size={22} color={colors.text} /> : null}
-                        <AppText style={editItemIsShared ? styles.toggleTextActive : styles.toggleText}>
-                          {t('common.yes')}
-                        </AppText>
-                      </TouchableOpacity>
-                      <TouchableOpacity
-                        accessibilityRole="radio"
-                        accessibilityState={{ checked: !editItemIsShared }}
-                        style={[styles.toggle, !editItemIsShared && styles.toggleActive]}
-                        onPress={() => setEditItemIsShared(false)}
-                      >
-                        {!editItemIsShared ? <Ionicons name="checkmark-outline" size={22} color={colors.text} /> : null}
-                        <AppText style={!editItemIsShared ? styles.toggleTextActive : styles.toggleText}>
-                          {t('common.no')}
-                        </AppText>
-                      </TouchableOpacity>
-                    </View>
-                  </View>
-
-                  {!editItemIsShared && selectedHousehold && (
-                    <View style={styles.ownerSelect}>
-                      <AppText style={styles.ownerLabel}>{t('shopping.assignedTo')}</AppText>
-                      <View>
-                        {selectedHousehold.members.map((member) => (
-                          <TouchableOpacity
-                            accessibilityRole="radio"
-                            accessibilityState={{ checked: editItemOwnerId === member._id }}
-                            key={member._id}
-                            style={[
-                              styles.ownerOption,
-                              editItemOwnerId === member._id && styles.ownerOptionSelected,
-                            ]}
-                            onPress={() => setEditItemOwnerId(member._id)}
-                          >
-                            <AppText style={[
-                              styles.ownerOptionText,
-                              editItemOwnerId === member._id && styles.ownerOptionTextSelected,
-                            ]}>
-                              {member.name}
-                            </AppText>
-                            {editItemOwnerId === member._id ? <Ionicons name="checkmark-outline" size={22} color={colors.primary} /> : null}
-                          </TouchableOpacity>
-                        ))}
-                      </View>
-                    </View>
-                  )}
-                </ScrollView>
-
-                <View style={styles.modalFooter}>
-                  <View style={styles.modalActions}>
-                    <View style={styles.modalActionButton}>
-                      <PrimaryButton
-                        title={t('common.cancel')}
-                        onPress={() => {
-                          setEditingItem(null);
-                          setEditItemName('');
-                          setEditItemQuantity('');
-                          setEditItemWeight('');
-                          setEditItemWeightUnit('');
-                          setEditItemIsShared(true);
-                          setEditItemOwnerId('');
-                        }}
-                        variant="outline"
-                      />
-                    </View>
-                    <View style={styles.modalActionButton}>
-                      <PrimaryButton
-                        title={t('common.update')}
-                        onPress={handleUpdateItem}
-                        disabled={!editItemName.trim()}
-                      />
-                    </View>
-                  </View>
-                </View>
+                ))}
+              </View>
+            )}
+          </ScrollView>
+          <FormFooter title={t('common.update')} onPress={handleUpdateItem} disabled={!editItemName.trim()} />
           <UnitPickerModal
             visible={showEditUnitPicker}
             onClose={() => setShowEditUnitPicker(false)}
@@ -1261,7 +1135,7 @@ export const ShoppingListScreen: React.FC = () => {
   );
 };
 
-const createStyles = (colors: ThemeColors, bottomInset: number) => StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.canvas },
   keyboardAvoid: { flex: 1 },
   scrollView: { flex: 1 },
@@ -1286,31 +1160,11 @@ const createStyles = (colors: ThemeColors, bottomInset: number) => StyleSheet.cr
   expenseActionText: { fontSize: 16, fontWeight: fontWeights.semibold, color: colors.primary },
   inactive: { backgroundColor: colors.tint },
   modalContent: { maxHeight: '90%', flex: 1 },
-  modalHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.xl, paddingVertical: spacing.md },
-  modalCloseButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  modalHeaderTitle: { flex: 1, fontSize: 20, fontWeight: fontWeights.bold, color: colors.text },
   modalScrollView: { flex: 1 },
-  modalScrollContent: { paddingHorizontal: spacing.xl, paddingVertical: spacing.md },
-  modalFooter: { paddingHorizontal: spacing.xl, paddingTop: spacing.sm, paddingBottom: Math.max(bottomInset, spacing.md), backgroundColor: colors.canvas },
-  rowInputs: { gap: spacing.sm, marginBottom: spacing.md },
-  rowInputHalf: { minWidth: 0 },
-  dropdownContainer: { marginTop: spacing.xs },
-  dropdownButton: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 50, borderRadius: radii.lg, padding: spacing.md, backgroundColor: colors.tint },
-  dropdownButtonText: { flex: 1, fontSize: fontSizes.md, color: colors.text },
-  dropdownPlaceholder: { color: colors.textSecondary },
-  toggleSection: { marginBottom: spacing.md },
-  toggleLabel: { fontSize: fontSizes.sm, fontWeight: fontWeights.semibold, color: colors.textSecondary, marginBottom: spacing.sm },
-  toggleGroup: { flexDirection: 'row', gap: spacing.xs },
-  toggle: { flex: 1, flexDirection: 'row', gap: spacing.xxs, minHeight: 44, padding: spacing.sm, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  toggleActive: { backgroundColor: colors.tint },
-  toggleText: { flexShrink: 1, color: colors.textSecondary, fontSize: fontSizes.md, textAlign: 'center' },
-  toggleTextActive: { flexShrink: 1, color: colors.text, fontWeight: fontWeights.semibold, fontSize: fontSizes.md, textAlign: 'center' },
-  ownerSelect: { marginBottom: spacing.md },
+  modalScrollContent: { paddingBottom: spacing.md },
+  ownerSelect: { marginHorizontal: spacing.xl, marginVertical: spacing.md },
   ownerLabel: { fontSize: fontSizes.sm, fontWeight: fontWeights.semibold, color: colors.textSecondary, marginBottom: spacing.sm },
-  ownerOption: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 56, padding: spacing.md, backgroundColor: colors.canvas },
-  ownerOptionSelected: { backgroundColor: colors.tint },
+  ownerOption: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 60, paddingVertical: spacing.sm },
   ownerOptionText: { flex: 1, fontSize: fontSizes.md, color: colors.text },
   ownerOptionTextSelected: { color: colors.primary, fontWeight: fontWeights.semibold },
-  modalActions: { gap: spacing.sm },
-  modalActionButton: { alignSelf: 'stretch' },
 });

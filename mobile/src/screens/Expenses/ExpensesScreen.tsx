@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { format, isThisYear, parseISO, type Locale } from 'date-fns';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -23,9 +22,9 @@ import { Amount } from '../../components/ui/Amount';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { LoadFailed } from '../../components/ui/LoadFailed';
 import { Avatar } from '../../components/ui/Avatar';
+import { Icon } from '../../components/ui/Icon';
 import { ListRow } from '../../components/ui/ListRow';
 import { PressableScale } from '../../components/ui/PressableScale';
-import { PrimaryButton } from '../../components/PrimaryButton';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { formatCurrency } from '../../utils/formatCurrency';
 import { Group, SectionHeading } from '../../components/ui/Group';
@@ -72,7 +71,8 @@ const monthTitle = (date: Date, locale: Locale) => {
 const screen = StyleSheet.create({
   title: { fontSize: fontSizes.xxl, lineHeight: 48, fontWeight: fontWeights.bold, letterSpacing: -0.5, paddingHorizontal: spacing.xl },
   people: { paddingTop: spacing.xs },
-  settle: { marginHorizontal: spacing.xl, marginTop: spacing.sm, borderRadius: 26, minHeight: 52 },
+  // Lines the clock up with the avatars above it.
+  historyIcon: { width: 40, alignItems: 'center' },
   section: { fontSize: 20, lineHeight: 26, fontWeight: fontWeights.bold, letterSpacing: -0.2 },
   month: { paddingHorizontal: spacing.xl, paddingTop: spacing.xl, paddingBottom: spacing.xxs },
   monthRow: {
@@ -762,6 +762,7 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
   const settledMembers = selectedHousehold.members.filter(
     (m) => m._id !== user?._id && !mine.some((b) => b.fromUserId === m._id || b.toUserId === m._id)
   );
+  const openPerson = (userId: string) => navigation.navigate('Person', { userId, balances });
   // A household with no expenses has nothing to settle or total.
   const nothingYet = hasLoaded && expenses.length === 0 && mine.length === 0;
   const moneyHeader = (
@@ -769,7 +770,7 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
       <AppText accessibilityRole="header" style={[screen.title, { color: colors.text }]} maxFontSizeMultiplier={1.3}>{t('tabs.money')}</AppText>
       {hasLoaded ? (
         <View style={screen.people}>
-          {[...mine].sort((a, b) => b.amount - a.amount).map((b, i) => {
+          {[...mine].sort((a, b) => b.amount - a.amount).map((b) => {
             const owedToMe = b.toUserId === user?._id;
             const otherId = owedToMe ? b.fromUserId : b.toUserId;
             const name = getUserName(otherId);
@@ -787,29 +788,33 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
                 title={t(owedToMe ? 'home.owesYouPerson' : 'home.youOwePerson', { name })}
                 subtitle={since}
                 trailing={<Amount value={b.amount} currency={currency} size={17} weight="semibold" color={owedToMe ? colors.owed : colors.owe} fit style={{ maxWidth: '45%' }} />}
-                separator={i < mine.length - 1 || settledMembers.length > 0}
+                chevron
+                separator
+                onPress={() => openPerson(otherId)}
+                accessibilityLabel={t(owedToMe ? 'home.owesYouLine' : 'home.youOweLine', { name, amount: formatCurrency(b.amount, currency) })}
               />
             );
           })}
-          {settledMembers.map((m, i) => (
+          {settledMembers.map((m) => (
             <ListRow
               key={m._id}
               leading={<Avatar name={m.name} uri={m.avatarUrl} size={40} />}
               title={m.name}
               value={t('home.settledShort')}
-              separator={i < settledMembers.length - 1}
+              chevron
+              onPress={() => openPerson(m._id)}
             />
           ))}
         </View>
       ) : null}
       {nothingYet ? null : (
         <>
-      <PrimaryButton
-        title={t('expenses.settleUp')}
-        // Still reachable when nothing is open: payment history lives there.
-        variant={hasLoaded && mine.length === 0 ? 'secondary' : 'primary'}
-        onPress={() => navigation.navigate('SettleUp')}
-        style={screen.settle}
+      <ListRow
+        leading={<View style={screen.historyIcon}><Icon name="clock" color={colors.textSecondary} /></View>}
+        title={t('expenses.settlementHistory')}
+        chevron
+        separator={false}
+        onPress={() => navigation.navigate('SettlementHistory')}
       />
       <PressableScale
         onPress={() => navigation.navigate('ExpenseDetails')}
@@ -822,7 +827,7 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
           <AppText style={[screen.note, { color: colors.textSecondary }]}>
             {moneySummary ? t('home.monthTogether', { amount: formatCurrency(moneySummary.calendarMonthTotal, currency) }) : '—'}
           </AppText>
-          <Ionicons name="chevron-forward" size={16} color={colors.textSecondary} />
+          <Icon name="chevron-right" size={16} color={colors.textSecondary} />
         </View>
       </PressableScale>
         </>
@@ -840,7 +845,7 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
         <View style={{ paddingHorizontal: spacing.xl, marginTop: spacing.md }}>
           <Group style={{ marginHorizontal: 0 }}>
             <View style={styles.hintCardInner}>
-              <Ionicons name="information-circle-outline" size={22} color={colors.primary} />
+              <Icon name="info" size={22} color={colors.primary} />
               <AppText style={styles.hintText}>{t('expenses.categoryHintBanner')}</AppText>
             </View>
           </Group>
@@ -875,7 +880,7 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
     ) : !loading && hasLoaded && filteredAndSortedExpenses.length === 0 ? (
       <View style={{ paddingHorizontal: spacing.md, paddingBottom: spacing.xl }}>
         <EmptyState
-          icon="receipt-outline"
+          icon="receipt"
           title={hasAnyExpenses ? t('common.noResults') : t('expenses.noExpenses')}
           message={
             hasAnyExpenses ? t('expenses.adjustFiltersHint') : t('expenses.noExpensesDescription')

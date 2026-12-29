@@ -1,11 +1,11 @@
 import React from 'react';
 import { StyleSheet, Switch, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { IconName } from '../ui/Icon';
 import { GroupRow } from '../ui/Group';
 import { useThemeColors } from '../../theme';
 
 interface ToggleRowProps {
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: IconName;
   title: string;
   subtitle: string;
   value: boolean;

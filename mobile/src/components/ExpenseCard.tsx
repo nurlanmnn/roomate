@@ -6,14 +6,14 @@ import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { fontSizes, fontWeights, radii, spacing, useThemeColors } from '../theme';
 import { formatDate } from '../utils/dateHelpers';
-import { getDateFnsLocale } from '../utils/dateLocales';
+import { getDateFnsLocale, shortDatePattern } from '../utils/dateLocales';
 import { useHouseholdCurrency } from '../utils/useHouseholdCurrency';
 import { AppText } from './AppText';
 import { SwipeableRow } from './SwipeableRow';
 import { Amount } from './ui/Amount';
 import { formatCurrency } from '../utils/formatCurrency';
 import { ListRow } from './ui/ListRow';
-import { format, parseISO } from 'date-fns';
+import { format, isThisYear, parseISO } from 'date-fns';
 
 interface ExpenseCardProps {
   expense: Expense;
@@ -24,6 +24,8 @@ interface ExpenseCardProps {
   onEdit?: (expense: Expense) => void;
   /** Quiet-list row: who paid and when on the left, your share on the right. */
   plain?: boolean;
+  /** On one person's page: what this expense left open between the two of you. */
+  pair?: { amount: number; owedToMe: boolean; name: string };
 }
 
 const ExpenseCardInner: React.FC<ExpenseCardProps> = ({
@@ -34,6 +36,7 @@ const ExpenseCardInner: React.FC<ExpenseCardProps> = ({
   canEdit = false,
   onEdit,
   plain = false,
+  pair,
 }) => {
   const colors = useThemeColors();
   const { user } = useAuth();
@@ -182,6 +185,10 @@ const ExpenseCardInner: React.FC<ExpenseCardProps> = ({
     );
   };
 
+  // The Money list is grouped by month; a person's page is not, so the date carries it.
+  const date = parseISO(expense.date);
+  const rowDate = format(date, pair ? shortDatePattern(dateLocale, { year: !isThisYear(date) }) : 'EEE d', { locale: dateLocale });
+
   // Paying for something you have no part in is a share of zero, not "not involved".
   const showsShare = myShare >= 0.005 || (!!paidById && paidById === user?._id);
   const paidLine = paidById && paidById === user?._id
@@ -194,24 +201,28 @@ const ExpenseCardInner: React.FC<ExpenseCardProps> = ({
       onSwipeRight={onQuickSettle}
       leftActionLabel={t('common.delete')}
       rightActionLabel={t('expenses.settleUp')}
-      leftActionIcon="trash-outline"
-      rightActionIcon="cash-outline"
+      leftActionIcon="trash"
+      rightActionIcon="money"
     >
       <View style={styles.card}>
         {plain ? (
           <ListRow
             title={expense.description}
-            subtitle={`${paidLine}, ${format(parseISO(expense.date), 'EEE d', { locale: dateLocale })}`}
+            subtitle={`${paidLine}, ${rowDate}`}
             separator={!expanded}
             trailing={
-              showsShare ? (
+              pair ? (
+                <Amount value={pair.amount} currency={currency} size={17} weight="semibold" direction={pair.owedToMe ? 'owed' : 'owe'} fit style={{ maxWidth: '45%' }} />
+              ) : showsShare ? (
                 <Amount value={myShare} currency={currency} size={17} weight="semibold" fit style={{ maxWidth: '45%' }} />
               ) : (
                 <AppText style={{ fontSize: fontSizes.sm, color: colors.textSecondary }}>{t('expenses.notInvolved')}</AppText>
               )
             }
             onPress={() => setExpanded((v) => !v)}
-            accessibilityLabel={`${expense.description}, ${paidLine}${showsShare ? `, ${t('home.yourShare')} ${formatCurrency(myShare, currency)}` : `, ${t('expenses.notInvolved')}`}`}
+            accessibilityLabel={pair
+              ? `${expense.description}, ${paidLine}, ${t(pair.owedToMe ? 'home.owesYouLine' : 'home.youOweLine', { name: pair.name, amount: formatCurrency(pair.amount, currency) })}`
+              : `${expense.description}, ${paidLine}${showsShare ? `, ${t('home.yourShare')} ${formatCurrency(myShare, currency)}` : `, ${t('expenses.notInvolved')}`}`}
             accessibilityState={{ expanded }}
           />
         ) : (
@@ -239,7 +250,7 @@ const ExpenseCardInner: React.FC<ExpenseCardProps> = ({
                 t('expenses.splitAmong', { count: expense.participants.length }),
               ]
                 .filter(Boolean)
-                .join(' · ')}
+                .join(', ')}
             </AppText>
             {shareBreakdown.length > 0 ? (
               <View style={styles.breakdownWrap}>

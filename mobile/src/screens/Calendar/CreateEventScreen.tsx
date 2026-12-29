@@ -3,7 +3,6 @@ import {
   AccessibilityInfo,
   Alert,
   Keyboard,
-  KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
@@ -18,11 +17,11 @@ import { SanctuaryScreenShell } from '../../components/sanctuary/SanctuaryScreen
 import { useHousehold } from '../../context/HouseholdContext';
 import { eventsApi, Event } from '../../api/eventsApi';
 import { ChoreRotation } from '../../api/choresApi';
-import { FormTextInput } from '../../components/FormTextInput';
+import { FormScreen, FormHeader, NameField, FormRow, FormInputRow, FormFooter } from '../../components/ui/Form';
+import { ChipRow } from '../../components/ui/ChipRow';
 import { PrimaryButton } from '../../components/PrimaryButton';
-import { Group, GroupRow } from '../../components/ui/Group';
 import { useThemeColors, useTheme, fontWeights, radii, spacing } from '../../theme';
-import { Ionicons } from '@expo/vector-icons';
+import { Icon } from '../../components/ui/Icon';
 import { useLanguage } from '../../context/LanguageContext';
 import { invalidateCache, updateCached } from '../../utils/queryCache';
 import { toBcp47Locale } from '../../utils/dateLocales';
@@ -35,17 +34,17 @@ type CalendarSnapshot = { events: Event[]; chores: ChoreRotation[] };
 
 // Event types with icons
 const EVENT_TYPES = [
-  { id: 'bill', labelKey: 'eventTypes.bill', icon: 'receipt-outline' },
-  { id: 'cleaning', labelKey: 'eventTypes.cleaning', icon: 'sparkles-outline' },
-  { id: 'social', labelKey: 'eventTypes.social', icon: 'people-outline' },
-  { id: 'meal', labelKey: 'eventTypes.meal', icon: 'restaurant-outline' },
-  { id: 'meeting', labelKey: 'eventTypes.meeting', icon: 'calendar-outline' },
-  { id: 'maintenance', labelKey: 'eventTypes.maintenance', icon: 'hammer-outline' },
-  { id: 'shopping', labelKey: 'eventTypes.shopping', icon: 'cart-outline' },
-  { id: 'trip', labelKey: 'eventTypes.trip', icon: 'car-outline' },
-  { id: 'birthday', labelKey: 'eventTypes.birthday', icon: 'gift-outline' },
-  { id: 'reminder', labelKey: 'eventTypes.reminder', icon: 'alarm-outline' },
-  { id: 'other', labelKey: 'eventTypes.other', icon: 'ellipsis-horizontal-outline' },
+  { id: 'bill', labelKey: 'eventTypes.bill', icon: 'receipt' },
+  { id: 'cleaning', labelKey: 'eventTypes.cleaning', icon: 'sparkle' },
+  { id: 'social', labelKey: 'eventTypes.social', icon: 'people' },
+  { id: 'meal', labelKey: 'eventTypes.meal', icon: 'fork' },
+  { id: 'meeting', labelKey: 'eventTypes.meeting', icon: 'calendar' },
+  { id: 'maintenance', labelKey: 'eventTypes.maintenance', icon: 'hammer' },
+  { id: 'shopping', labelKey: 'eventTypes.shopping', icon: 'bag' },
+  { id: 'trip', labelKey: 'eventTypes.trip', icon: 'car' },
+  { id: 'birthday', labelKey: 'eventTypes.birthday', icon: 'gift' },
+  { id: 'reminder', labelKey: 'eventTypes.reminder', icon: 'clock' },
+  { id: 'other', labelKey: 'eventTypes.other', icon: 'more' },
 ] as const;
 
 type EventType = typeof EVENT_TYPES[number]['id'];
@@ -184,35 +183,29 @@ export const CreateEventScreen: React.FC<{ navigation: any; route: any }> = ({ n
     month: 'short',
     day: 'numeric',
     year: 'numeric',
-  })} • ${time.toLocaleTimeString(intlLocale, { hour: 'numeric', minute: '2-digit' })}`;
+  })}, ${time.toLocaleTimeString(intlLocale, { hour: 'numeric', minute: '2-digit' })}`;
   const endSummary =
     endDate && endTime
       ? `${endDate.toLocaleDateString(intlLocale, {
         month: 'short',
         day: 'numeric',
         year: 'numeric',
-      })} • ${endTime.toLocaleTimeString(intlLocale, { hour: 'numeric', minute: '2-digit' })}`
+      })}, ${endTime.toLocaleTimeString(intlLocale, { hour: 'numeric', minute: '2-digit' })}`
       : t('common.optional');
 
   return (
-    <SanctuaryScreenShell edges={[]} innerStyle={styles.container}>
-      <KeyboardAvoidingView
-        style={styles.keyboardAvoid}
-        enabled={Platform.OS === 'android'}
-        behavior={Platform.OS === 'android' ? 'padding' : undefined}
-        keyboardVerticalOffset={0}
-      >
+    <SanctuaryScreenShell edges={Platform.OS === 'android' ? ['top'] : []} innerStyle={styles.container}>
+      <FormScreen>
+        <FormHeader title={isEditing ? t('events.editEvent') : t('events.addEvent')}
+          onCancel={() => { Keyboard.dismiss(); navigation.goBack(); }} />
         <ScrollView
           style={styles.scrollView}
           contentContainerStyle={styles.scrollContent}
           contentInsetAdjustmentBehavior="automatic"
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
-          automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
           showsVerticalScrollIndicator={false}
         >
-          <AppText style={styles.householdName}>{selectedHousehold.name}</AppText>
-
           <TouchableWithoutFeedback
             onPress={Keyboard.dismiss}
             accessible={false}
@@ -220,78 +213,23 @@ export const CreateEventScreen: React.FC<{ navigation: any; route: any }> = ({ n
             accessibilityLabel={t('common.dismissKeyboard')}
           >
             <View>
-              <Group style={styles.inputCard}>
-                <FormTextInput
-                  variant="inset"
-                  label={t('events.eventTitle')}
-                  value={title}
-                  onChangeText={setTitle}
-                  placeholder={t('events.titlePlaceholder')}
-                  autoCapitalize="sentences"
-                  returnKeyType="done"
-                />
-              </Group>
-
-              <Group style={styles.group}>
-                <GroupRow
-                  title={t('events.eventType')}
-                  value={t(selectedEventType.labelKey)}
-                  chevron
-                  onPress={() => setActiveSheet('type')}
-                />
-                <GroupRow
-                  title={t('events.date')}
-                  value={startSummary}
-                  chevron
-                  onPress={() => { setPickerPart('date'); setActiveSheet('start'); }}
-                />
-                <GroupRow
-                  title={t('events.endDate')}
-                  value={endSummary}
-                  chevron
-                  onPress={() => { setPickerPart('date'); setActiveSheet('end'); }}
-                />
-              </Group>
-
-              <Group style={styles.group}>
-                <FormTextInput
-                  variant="inset"
-                  label={`${t('events.eventDescription')} (${t('common.optional').toLowerCase()})`}
-                  value={description}
-                  onChangeText={setDescription}
-                  placeholder={t('events.descriptionPlaceholder')}
-                  autoCapitalize="sentences"
-                  multiline
-                />
-              </Group>
+              <NameField label={t('events.eventTitle')} value={title} onChangeText={setTitle}
+                placeholder={t('events.titlePlaceholder')} autoCapitalize="sentences" returnKeyType="done" autoFocus={!isEditing} />
+              <FormRow label={t('events.eventType')} value={t(selectedEventType.labelKey)} onPress={() => setActiveSheet('type')} />
+              <FormRow label={t('events.date')} value={startSummary}
+                onPress={() => { setPickerPart('date'); setActiveSheet('start'); }} />
+              <FormRow label={t('events.endDate')} value={endSummary}
+                onPress={() => { setPickerPart('date'); setActiveSheet('end'); }} />
+              <FormInputRow label={t('events.eventDescription')}
+                value={description} onChangeText={setDescription} placeholder={t('events.descriptionPlaceholder')}
+                autoCapitalize="sentences" multiline />
             </View>
           </TouchableWithoutFeedback>
         </ScrollView>
 
-        <View style={[styles.actions, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
-          <View style={styles.actionButton}>
-            <PrimaryButton
-              title={t('common.cancel')}
-              onPress={() => {
-                Keyboard.dismiss();
-                navigation.goBack();
-              }}
-              variant="secondary"
-            />
-          </View>
-          <View style={styles.actionButton}>
-            <PrimaryButton
-              title={isEditing ? t('common.save') : t('common.create')}
-              onPress={() => {
-                Keyboard.dismiss();
-                handleSave();
-              }}
-              disabled={!canSubmit}
-              loading={saving}
-            />
-          </View>
-        </View>
-      </KeyboardAvoidingView>
+        <FormFooter title={isEditing ? t('common.save') : t('common.create')}
+          onPress={() => { Keyboard.dismiss(); handleSave(); }} disabled={!canSubmit} loading={saving} />
+      </FormScreen>
 
       <Modal
         visible={activeSheet !== null}
@@ -322,13 +260,13 @@ export const CreateEventScreen: React.FC<{ navigation: any; route: any }> = ({ n
                 style={styles.closeButton}
                 onPress={() => setActiveSheet(null)}
               >
-                <Ionicons name="close-outline" size={20} color={colors.textSecondary} />
+                <Icon name="close" size={20} color={colors.textSecondary} />
               </TouchableOpacity>
             </View>
 
             {activeSheet === 'type' ? (
               <ScrollView contentContainerStyle={styles.typeList}>
-                <Group>
+                <View>
                   {EVENT_TYPES.map((eventType) => {
                     const selected = type === eventType.id;
                     return (
@@ -343,8 +281,8 @@ export const CreateEventScreen: React.FC<{ navigation: any; route: any }> = ({ n
                         }}
                       >
                         <View style={styles.typeIcon}>
-                          <Ionicons
-                            name={eventType.icon as any}
+                          <Icon
+                            name={eventType.icon}
                             size={20}
                             color={colors.textSecondary}
                           />
@@ -352,40 +290,18 @@ export const CreateEventScreen: React.FC<{ navigation: any; route: any }> = ({ n
                         <AppText style={[styles.typeText, selected && styles.typeTextActive]}>
                           {t(eventType.labelKey)}
                         </AppText>
-                        {selected ? <Ionicons name="checkmark-circle-outline" size={22} color={colors.primary} /> : null}
+                        {selected ? <Icon name="check" size={22} color={colors.primary} /> : null}
                       </TouchableOpacity>
                     );
                   })}
-                </Group>
+                </View>
               </ScrollView>
             ) : null}
 
             {activeSheet === 'start' || activeSheet === 'end' ? (
               <View style={styles.pickerBody}>
-                <View style={styles.segment}>
-                  <TouchableOpacity
-                    style={styles.segmentOption}
-                    accessibilityRole="tab"
-                    accessibilityState={{ selected: pickerPart === 'date' }}
-                    onPress={() => setPickerPart('date')}
-                  >
-                    <AppText style={[styles.segmentText, pickerPart === 'date' && styles.segmentTextActive]}>
-                      {t('events.date')}
-                    </AppText>
-                    {pickerPart === 'date' ? <Ionicons name="checkmark" size={18} color={colors.primary} /> : null}
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={styles.segmentOption}
-                    accessibilityRole="tab"
-                    accessibilityState={{ selected: pickerPart === 'time' }}
-                    onPress={() => setPickerPart('time')}
-                  >
-                    <AppText style={[styles.segmentText, pickerPart === 'time' && styles.segmentTextActive]}>
-                      {t('events.time')}
-                    </AppText>
-                    {pickerPart === 'time' ? <Ionicons name="checkmark" size={18} color={colors.primary} /> : null}
-                  </TouchableOpacity>
-                </View>
+                <ChipRow options={[{ value: 'date', label: t('events.date') }, { value: 'time', label: t('events.time') }]}
+                  selected={pickerPart} onSelect={setPickerPart} inset={0} style={styles.pickerChoice} />
 
                 <DateTimePicker
                   value={
@@ -443,15 +359,8 @@ export const CreateEventScreen: React.FC<{ navigation: any; route: any }> = ({ n
 
 const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.canvas },
-  keyboardAvoid: { flex: 1 },
   scrollView: { flex: 1 },
   scrollContent: { paddingBottom: spacing.xl },
-  householdName: {
-    fontSize: 14,
-    color: colors.textSecondary,
-    marginHorizontal: spacing.xl,
-    marginTop: spacing.md
-  },
   emptyContainer: {
     flex: 1,
     alignItems: 'center',
@@ -459,17 +368,6 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
     padding: spacing.xxl
   },
   emptyText: { fontSize: 17, color: colors.textSecondary },
-  group: { marginTop: spacing.md },
-  inputCard: { marginTop: spacing.md },
-  actions: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.md,
-    backgroundColor: colors.canvas
-  },
-  actionButton: { flex: 1, minWidth: 120 },
   sheetBackdrop: {
     flex: 1,
     justifyContent: 'flex-end',
@@ -517,7 +415,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: spacing.xl,
     gap: spacing.sm,
   },
   typeIcon: {
@@ -533,30 +431,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
   },
   typeTextActive: { fontWeight: fontWeights.semibold },
   pickerBody: { paddingHorizontal: spacing.xl, paddingTop: spacing.md },
-  segment: {
-    flexDirection: 'row',
-    padding: spacing.xxs,
-    borderRadius: 24,
-    backgroundColor: colors.tint,
-    marginBottom: spacing.sm
-  },
-  segmentOption: {
-    flex: 1,
-    flexDirection: 'row',
-    gap: spacing.xs,
-    minHeight: 44,
-    padding: spacing.xs,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  segmentText: {
-    fontSize: 17,
-    fontWeight: fontWeights.medium,
-    color: colors.textSecondary,
-    textAlign: 'center',
-    flexShrink: 1
-  },
-  segmentTextActive: { color: colors.text, fontWeight: fontWeights.semibold },
+  pickerChoice: { marginBottom: spacing.sm },
   clearEndButton: {
     minHeight: 44,
     alignItems: 'center',

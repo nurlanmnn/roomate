@@ -1,6 +1,6 @@
 import React from 'react';
 import { Platform, Pressable, StyleSheet, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Icon } from './ui/Icon';
 import { AppText } from './AppText';
 import { useLanguage } from '../context/LanguageContext';
 import { useThemeColors, fontSizes, fontWeights, radii, spacing } from '../theme';
@@ -110,7 +110,7 @@ export const FormTextInput = React.forwardRef<TextInput, FormTextInputProps>(fun
           hitSlop={4}
           style={({ pressed }) => [styles.reveal, pressed && styles.pressed]}
         >
-          <Ionicons name={revealed ? 'eye-off-outline' : 'eye-outline'} size={22} color={colors.textTertiary} />
+          <Icon name={revealed ? 'eye-off' : 'eye'} size={22} color={colors.textTertiary} />
         </Pressable>
       ) : null}
     </View>
@@ -124,7 +124,7 @@ export const FormTextInput = React.forwardRef<TextInput, FormTextInputProps>(fun
       {field}
       {hasError ? (
         <View style={styles.messageRow} accessibilityLiveRegion="polite">
-          <Ionicons name="alert-circle" size={15} color={colors.danger} style={styles.messageIcon} />
+          <View style={styles.messageIcon}><Icon name="alert" size={15} color={colors.danger} /></View>
           <AppText style={[styles.message, { color: colors.danger }]}>{error}</AppText>
         </View>
       ) : helperText ? (
