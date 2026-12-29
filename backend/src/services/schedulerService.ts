@@ -139,7 +139,7 @@ class SchedulerService {
    * Walk every household, compute balances, and ping the *debtor* once
    * per 7 days for any debt of at least $1. The creditor is intentionally
    * not pinged — they can already see the debt in the app, so a recurring
-   * push to "X owes you Y" was just noise. Dedupe is persistent so PM2
+   * push to "X owes you Y" was just noise. Dedupe is persistent so server
    * restarts no longer cause a flood of duplicate reminders.
    */
   private async sendDebtReminders(): Promise<void> {

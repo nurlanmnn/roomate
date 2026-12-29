@@ -46,8 +46,8 @@ roommate,flatmate,split,bills,expenses,chores,shopping list,household,rent,share
 
 ## URLs
 
-- Support URL: https://api.roomate.us/legal/support (served by the backend; needs a backend deploy before it goes live)
-- Privacy Policy URL: https://api.roomate.us/legal/privacy
+- Support URL: https://roomate-api.vercel.app/legal/support (served by the backend)
+- Privacy Policy URL: https://roomate-api.vercel.app/legal/privacy
 - Marketing URL: none
 
 ## Copyright

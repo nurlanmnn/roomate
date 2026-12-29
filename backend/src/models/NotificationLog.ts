@@ -5,7 +5,7 @@ import mongoose, { Schema, Document } from 'mongoose';
  *
  * Replaces the in-memory `Map` that used to track when each
  * (event reminder / debt reminder) was last sent — that map was wiped on
- * every PM2 restart and caused a burst of duplicate pushes on every deploy.
+ * every server restart and caused a burst of duplicate pushes on every deploy.
  *
  * Keys we use:
  *  - `event:<eventId>`                              → last reminder ping for an upcoming event
