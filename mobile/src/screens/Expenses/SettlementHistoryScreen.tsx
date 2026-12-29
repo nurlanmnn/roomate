@@ -16,7 +16,7 @@ import { Group, GroupRow } from '../../components/ui/Group';
 import { useAuth } from '../../context/AuthContext';
 import { useHousehold } from '../../context/HouseholdContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { fontWeights, spacing, useThemeColors } from '../../theme';
+import { fontWeights, spacing, useReduceMotion, useThemeColors } from '../../theme';
 import { formatDate } from '../../utils/dateHelpers';
 import { getDateFnsLocale } from '../../utils/dateLocales';
 import { dedupedFetch, getCached } from '../../utils/queryCache';
@@ -178,7 +178,10 @@ export const SettlementHistoryScreen: React.FC<{ navigation: any; }> = () => {
   const [loading, setLoading] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
+  const reduceMotion = useReduceMotion();
+  const lastProofImageRef = useRef<string | null>(null);
   const [selectedProofImage, setSelectedProofImage] = useState<string | null>(null);
+  if (selectedProofImage) lastProofImageRef.current = selectedProofImage;
   const [dateFilter, setDateFilter] = useState<DateFilter>('all');
   const loadRequestIdRef = useRef(0);
 
@@ -429,7 +432,7 @@ export const SettlementHistoryScreen: React.FC<{ navigation: any; }> = () => {
       <Modal
         visible={selectedProofImage !== null}
         transparent
-        animationType="none"
+        animationType={reduceMotion ? 'none' : 'fade'}
         onRequestClose={() => setSelectedProofImage(null)}
       >
         <View style={styles.proofModalOverlay}>
@@ -441,8 +444,8 @@ export const SettlementHistoryScreen: React.FC<{ navigation: any; }> = () => {
           >
             <Icon name="close" size={24} color={colors.text} />
           </TouchableOpacity>
-          {selectedProofImage && (
-            <ProofImage key={selectedProofImage} uri={selectedProofImage} style={styles.proofModalImage}
+          {lastProofImageRef.current && (
+            <ProofImage key={lastProofImageRef.current} uri={lastProofImageRef.current} style={styles.proofModalImage}
               label={t('settlementHistory.viewProof')} />
           )}
         </View>

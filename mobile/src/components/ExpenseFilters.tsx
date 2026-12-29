@@ -1,14 +1,12 @@
 import { Icon } from './ui/Icon';
 import DateTimePicker from '@react-native-community/datetimepicker';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
-  Dimensions,
   Keyboard,
   Platform,
   ScrollView,
   StyleSheet,
   TouchableOpacity,
-  TouchableWithoutFeedback,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -19,9 +17,8 @@ import { toBcp47Locale } from '../utils/dateLocales';
 import { cleanAmountInput } from '../utils/money';
 import { AppText } from './AppText';
 import { BottomSheetModal } from './ui/BottomSheetModal';
-import { FormTextInput } from './FormTextInput';
-import { SearchBar } from './ui/SearchBar';
-import { PrimaryButton } from './PrimaryButton';
+import { FormFooter, FormHeader, FormInputRow, FormRow } from './ui/Form';
+import { HeaderIconButton } from './ui/ScreenHeader';
 
 export type SortOption = 'newest' | 'oldest' | 'amount' | 'category';
 export type GroupByOption = 'none' | 'date' | 'category' | 'person';
@@ -58,27 +55,6 @@ export const ExpenseFilters: React.FC<ExpenseFiltersProps> = ({
   const insets = useSafeAreaInsets();
   const filterScrollRef = useRef<ScrollView>(null);
   const filterScrollYRef = useRef(0);
-  const dateRangeFieldRef = useRef<View | null>(null);
-
-  const scrollDateRangeIntoView = useCallback(() => {
-    if (Platform.OS !== 'ios') return;
-    const node = dateRangeFieldRef.current;
-    if (!node || !filterScrollRef.current) return;
-    node.measureInWindow((_x, y, _w, h) => {
-      const windowH = Dimensions.get('window').height;
-      const safeBottom = windowH - insets.bottom - 28;
-      const viewBottom = y + h;
-      let delta = viewBottom - safeBottom + 24;
-      delta = Math.max(delta, 220);
-      if (delta > 6) {
-        filterScrollRef.current?.scrollTo({
-          y: Math.max(0, filterScrollYRef.current + delta),
-          animated: false,
-        });
-      }
-    });
-  }, [insets.bottom]);
-
   const [showFilters, setShowFilters] = useState(false);
   const [showDateFromPicker, setShowDateFromPicker] = useState(false); // Android dialog
   const [showDateToPicker, setShowDateToPicker] = useState(false); // Android dialog
@@ -86,14 +62,16 @@ export const ExpenseFilters: React.FC<ExpenseFiltersProps> = ({
   const [showSortPicker, setShowSortPicker] = useState(false);
   const [activePicker, setActivePicker] = useState<null | 'category' | 'person' | 'groupBy'>(null);
 
-  useEffect(() => {
-    if (Platform.OS !== 'ios' || !iosActiveDatePicker) return;
-    const id = setTimeout(() => scrollDateRangeIntoView(), 200);
-    return () => clearTimeout(id);
-  }, [iosActiveDatePicker, scrollDateRangeIntoView]);
-
-  const filterScrollPaddingBottom =
-    Platform.OS === 'ios' && iosActiveDatePicker ? 340 : spacing.lg;
+  /** What is being chosen in the sheet. The list behind only changes on Apply. */
+  const [draft, setDraft] = useState(filters);
+  const openFiltersModal = () => {
+    setDraft(filters);
+    setShowFilters(true);
+  };
+  const applyFilters = () => {
+    onFiltersChange(draft);
+    closeFiltersModal();
+  };
 
   const closeFiltersModal = () => {
     Keyboard.dismiss();
@@ -177,21 +155,6 @@ export const ExpenseFilters: React.FC<ExpenseFiltersProps> = ({
       paddingHorizontal: spacing.xl,
       paddingBottom: spacing.sm,
     },
-    modalHeaderLeft: {
-      flex: 1,
-      minWidth: 0,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: spacing.sm,
-    },
-    backButton: {
-      width: 44,
-      height: 44,
-      borderRadius: 22,
-      justifyContent: 'center',
-      alignItems: 'center',
-      backgroundColor: colors.tint,
-    },
     modalTitle: {
       flexShrink: 1,
       fontSize: 20,
@@ -201,79 +164,6 @@ export const ExpenseFilters: React.FC<ExpenseFiltersProps> = ({
     filterContent: {
       paddingHorizontal: spacing.xl,
       paddingVertical: spacing.md,
-    },
-    filterSection: {
-      marginBottom: spacing.lg,
-    },
-    filterLabel: {
-      fontSize: fontSizes.sm,
-      fontWeight: fontWeights.semibold,
-      color: colors.textSecondary,
-      marginBottom: spacing.xs,
-    },
-    dateRow: {
-      flexDirection: 'row',
-      gap: spacing.sm,
-    },
-    iosDatePickerContainer: {
-      marginTop: spacing.sm,
-      borderRadius: radii.lg,
-      overflow: 'hidden',
-      backgroundColor: colors.background,
-    },
-    iosDatePickerHeader: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.sm,
-    },
-    iosDatePickerTitle: {
-      flexShrink: 1,
-      fontSize: fontSizes.sm,
-      fontWeight: fontWeights.semibold,
-      color: colors.text,
-    },
-    iosDatePickerDone: {
-      fontSize: fontSizes.sm,
-      fontWeight: fontWeights.semibold,
-      color: colors.primary,
-    },
-    dateButton: {
-      flex: 1,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: spacing.xs,
-      paddingVertical: spacing.md,
-      paddingHorizontal: spacing.md,
-      borderRadius: radii.lg,
-      backgroundColor: colors.tint,
-    },
-    dateButtonText: {
-      flexShrink: 1,
-      fontSize: fontSizes.md,
-      color: colors.text,
-    },
-    pickerButton: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      paddingVertical: spacing.md,
-      paddingHorizontal: spacing.md,
-      borderRadius: radii.lg,
-      backgroundColor: colors.tint,
-    },
-    pickerButtonText: {
-      flexShrink: 1,
-      fontSize: fontSizes.md,
-      color: colors.text,
-    },
-    amountRow: {
-      flexDirection: 'row',
-      gap: spacing.sm,
-    },
-    amountInput: {
-      flex: 1,
     },
     optionItem: {
       minHeight: 56,
@@ -290,33 +180,76 @@ export const ExpenseFilters: React.FC<ExpenseFiltersProps> = ({
       fontSize: fontSizes.md,
       color: colors.text,
     },
-    modalActions: {
-      flexWrap: 'wrap',
-      gap: spacing.xs,
-      flexDirection: 'row',
-      marginTop: spacing.lg,
-      marginBottom: spacing.md,
+    sheet: { maxHeight: '90%', backgroundColor: colors.canvas },
+    scroll: { flexGrow: 0, flexShrink: 1 },
+    content: { paddingBottom: spacing.xl },
+    pickerContent: { paddingBottom: Math.max(insets.bottom, spacing.md) },
+    pickerHeader: {
+      flexDirection: 'row', alignItems: 'center', gap: spacing.sm,
+      paddingHorizontal: spacing.xl, paddingTop: spacing.lg, paddingBottom: spacing.sm,
     },
-    spacer: {
-      width: spacing.sm,
+    pickerTitle: { flex: 1, fontSize: 20, fontWeight: fontWeights.bold, color: colors.text },
+    pickerRow: {
+      minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: spacing.sm,
+      paddingHorizontal: spacing.xl, paddingVertical: spacing.sm,
+      borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border,
     },
-  }), [colors]);
+    pickerText: { flex: 1, fontSize: 17, color: colors.text },
+    pickerTextSelected: { color: colors.primary, fontWeight: fontWeights.semibold },
+    datePickerHeader: {
+      flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+      gap: spacing.sm, paddingHorizontal: spacing.xl,
+    },
+    datePickerTitle: { flex: 1, fontSize: 17, color: colors.text },
+    textButton: { minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' },
+    textButtonText: { fontSize: 17, color: colors.primary },
+  }), [colors, insets.bottom]);
 
   const updateFilter = (key: keyof ExpenseFilters, value: any) => {
-    onFiltersChange({ ...filters, [key]: value });
+    setDraft((current) => ({ ...current, [key]: value }));
   };
 
-  const clearFilters = () => {
-    onFiltersChange({
-      search: '',
-      sortBy: 'newest',
-      groupBy: 'none',
-    });
+  const clearFilters = () => setDraft({ search: '', sortBy: 'newest', groupBy: 'none' });
+
+  const isActive = (f: ExpenseFilters) => Boolean(f.search || f.dateFrom || f.dateTo || f.category ||
+    f.personId || f.amountMin || f.amountMax || f.sortBy !== 'newest' || f.groupBy !== 'none');
+  const hasActiveFilters = isActive(filters);
+
+  const groupByLabel = (option: GroupByOption) => option === 'none' ? t('expenses.none')
+    : option === 'date' ? t('expenses.byDate')
+      : option === 'category' ? t('expenses.byCategory') : t('expenses.byPerson');
+
+  const pickerOptions = activePicker === 'category'
+    ? [{ value: '', label: t('expenses.allCategories') },
+      ...EXPENSE_CATEGORIES.map((cat) => ({ value: cat.id, label: getExpenseCategoryLabel(t, cat.id) }))]
+    : activePicker === 'person'
+      ? [{ value: '', label: t('expenses.allPeople') }, ...memberNames.map((m) => ({ value: m.id, label: m.name }))]
+      : (['none', 'date', 'category', 'person'] as GroupByOption[]).map((value) => ({ value, label: groupByLabel(value) }));
+  const pickerValue = activePicker === 'category' ? draft.category || ''
+    : activePicker === 'person' ? draft.personId || '' : draft.groupBy;
+
+  const openPicker = (picker: 'category' | 'person' | 'groupBy') => {
+    Keyboard.dismiss();
+    setActivePicker(picker);
   };
 
-  const hasActiveFilters = filters.search || filters.dateFrom || filters.dateTo ||
-    filters.category || filters.personId || filters.amountMin || filters.amountMax ||
-    filters.sortBy !== 'newest' || filters.groupBy !== 'none';
+  const activeDateKey = iosActiveDatePicker === 'to' ? 'dateTo' : 'dateFrom';
+  const activeDate = draft[activeDateKey];
+
+  const toggleDatePicker = (part: 'from' | 'to') => {
+    Keyboard.dismiss();
+    if (Platform.OS === 'ios') {
+      if (iosActiveDatePicker === part) {
+        setIosActiveDatePicker(null);
+      } else {
+        setIosActiveDatePicker(part);
+      }
+    } else if (part === 'from') {
+      setShowDateFromPicker(!showDateFromPicker);
+    } else {
+      setShowDateToPicker(!showDateToPicker);
+    }
+  };
 
   return (
     <>
@@ -324,7 +257,7 @@ export const ExpenseFilters: React.FC<ExpenseFiltersProps> = ({
         <TouchableOpacity accessibilityRole="button" hitSlop={8}
           accessibilityState={{ selected: Boolean(hasActiveFilters), expanded: showFilters }}
           style={[styles.filterButton, hasActiveFilters && styles.filterButtonActive]}
-          onPress={() => setShowFilters(true)}
+          onPress={openFiltersModal}
           activeOpacity={0.8}
         >
           <Icon
@@ -355,353 +288,128 @@ export const ExpenseFilters: React.FC<ExpenseFiltersProps> = ({
 
       {/* Filters Modal */}
       <BottomSheetModal visible={showFilters} onClose={closeFiltersModal} closeLabel={t('common.close')}
-        style={styles.modalContent}>
-              <TouchableWithoutFeedback accessible={false} onPress={Keyboard.dismiss}>
-                <View>
-                  <View style={styles.modalHeader}>
-                    <View style={styles.modalHeaderLeft}>
-                      {activePicker && (
-                        <TouchableOpacity accessibilityRole="button" hitSlop={8}
-                          accessibilityLabel={t('common.back')}
-                          style={styles.backButton}
-                          onPress={() => {
-                            Keyboard.dismiss();
-                            setActivePicker(null);
-                          }}
-                          activeOpacity={0.7}
-                        >
-                          <Icon name="chevron-left" size={20} color={colors.text} />
-                        </TouchableOpacity>
-                      )}
-                      <AppText style={styles.modalTitle}>
-                        {activePicker === 'category'
-                          ? t('expenses.selectCategory')
-                          : activePicker === 'person'
-                            ? t('expenses.selectPerson')
-                            : activePicker === 'groupBy'
-                              ? t('expenses.groupBy')
-                              : t('expenses.filters')}
-                      </AppText>
-                    </View>
-                    <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('common.close')} hitSlop={12} onPress={closeFiltersModal} activeOpacity={0.7}>
-                      <Icon name="close" size={24} color={colors.text} />
+        style={styles.sheet}>
+        {activePicker ? (
+          <>
+            <View style={styles.pickerHeader}>
+              <HeaderIconButton icon="chevron-left" accessibilityLabel={t('common.back')}
+                onPress={() => { Keyboard.dismiss(); setActivePicker(null); }} />
+              <AppText accessibilityRole="header" style={styles.pickerTitle}>
+                {activePicker === 'category' ? t('expenses.selectCategory')
+                  : activePicker === 'person' ? t('expenses.selectPerson') : t('expenses.groupBy')}
+              </AppText>
+            </View>
+            <ScrollView style={styles.scroll} contentContainerStyle={styles.pickerContent}
+              keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+              {pickerOptions.map((option) => {
+                const selected = pickerValue === option.value;
+                return (
+                  <TouchableOpacity key={option.value} accessibilityRole="radio"
+                    accessibilityLabel={option.label} accessibilityState={{ checked: selected }}
+                    style={styles.pickerRow} activeOpacity={0.7}
+                    onPress={() => {
+                      updateFilter(activePicker === 'person' ? 'personId' : activePicker,
+                        option.value || undefined);
+                      setActivePicker(null);
+                    }}>
+                    <AppText style={[styles.pickerText, selected && styles.pickerTextSelected]}>{option.label}</AppText>
+                    {selected ? <Icon name="check" size={22} color={colors.primary} /> : null}
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+          </>
+        ) : (
+          <>
+            <FormHeader title={t('expenses.filters')} onCancel={closeFiltersModal} />
+            <ScrollView ref={filterScrollRef} style={styles.scroll} contentContainerStyle={styles.content}
+              contentOffset={{ x: 0, y: filterScrollYRef.current }}
+              showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled"
+              keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
+              onScroll={(e) => { filterScrollYRef.current = e.nativeEvent.contentOffset.y; }}
+              scrollEventThrottle={16}>
+              <FormInputRow label={t('common.search')} value={draft.search}
+                onChangeText={(text) => updateFilter('search', text)}
+                placeholder={t('common.optional')} returnKeyType="search" />
+              <View accessible accessibilityRole="button"
+                accessibilityLabel={`${t('time.from')}: ${draft.dateFrom ? draft.dateFrom.toLocaleDateString(toBcp47Locale(language)) : t('common.optional')}`}
+                accessibilityState={{ expanded: iosActiveDatePicker === 'from' || showDateFromPicker }}
+                onAccessibilityTap={() => toggleDatePicker('from')}>
+                <FormRow label={t('time.from')}
+                  value={draft.dateFrom ? draft.dateFrom.toLocaleDateString(toBcp47Locale(language)) : t('common.optional')}
+                  onPress={() => toggleDatePicker('from')} />
+              </View>
+              <View accessible accessibilityRole="button"
+                accessibilityLabel={`${t('time.to')}: ${draft.dateTo ? draft.dateTo.toLocaleDateString(toBcp47Locale(language)) : t('common.optional')}`}
+                accessibilityState={{ expanded: iosActiveDatePicker === 'to' || showDateToPicker }}
+                onAccessibilityTap={() => toggleDatePicker('to')}>
+                <FormRow label={t('time.to')}
+                  value={draft.dateTo ? draft.dateTo.toLocaleDateString(toBcp47Locale(language)) : t('common.optional')}
+                  onPress={() => toggleDatePicker('to')} />
+              </View>
+              {/* iOS date picker must stay inside the modal. */}
+              {Platform.OS === 'ios' && iosActiveDatePicker ? (
+                <View onLayout={(e) => filterScrollRef.current?.scrollTo({ y: e.nativeEvent.layout.y, animated: true })}>
+                  <View style={styles.datePickerHeader}>
+                    <AppText style={styles.datePickerTitle}>
+                      {iosActiveDatePicker === 'from' ? t('expenses.fromDate') : t('expenses.toDate')}
+                    </AppText>
+                    {activeDate ? (
+                      <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('expenses.clearDate')}
+                        style={styles.textButton}
+                        onPress={() => { updateFilter(activeDateKey, undefined); setIosActiveDatePicker(null); }}>
+                        <AppText style={styles.textButtonText}>{t('expenses.clearDate')}</AppText>
+                      </TouchableOpacity>
+                    ) : null}
+                    <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('common.done')}
+                      style={styles.textButton}
+                      onPress={() => {
+                        // The wheel starts on today, so Done without turning it means today.
+                        if (!activeDate) updateFilter(activeDateKey, new Date());
+                        setIosActiveDatePicker(null);
+                      }}>
+                      <AppText style={styles.textButtonText}>{t('common.done')}</AppText>
                     </TouchableOpacity>
                   </View>
-
-                  {activePicker ? (
-                    <ScrollView
-                      style={styles.filterContent}
-                      keyboardShouldPersistTaps="handled"
-                      keyboardDismissMode="on-drag"
-                    >
-                      {activePicker === 'category' && (
-                        <>
-                          <TouchableOpacity accessibilityRole="button" hitSlop={8}
-                            accessibilityState={{ selected: !filters.category }}
-                            style={styles.optionItem}
-                            activeOpacity={0.7}
-                            onPress={() => {
-                              updateFilter('category', undefined);
-                              setActivePicker(null);
-                            }}
-                          >
-                            <AppText style={styles.optionText}>{t('expenses.allCategories')}</AppText>
-                          </TouchableOpacity>
-                          {EXPENSE_CATEGORIES.map((cat) => (
-                            <TouchableOpacity accessibilityRole="button" hitSlop={8}
-                              accessibilityState={{ selected: filters.category === cat.id }}
-                              key={cat.id}
-                              style={styles.optionItem}
-                              activeOpacity={0.7}
-                              onPress={() => {
-                                updateFilter('category', cat.id);
-                                setActivePicker(null);
-                              }}
-                            >
-                              <Icon name={cat.icon} size={20} color={colors.primary} />
-                              <AppText style={styles.optionText}>{getExpenseCategoryLabel(t, cat.id)}</AppText>
-                              {filters.category === cat.id && (
-                                <Icon name="check-circle" size={20} color={colors.primary} />
-                              )}
-                            </TouchableOpacity>
-                          ))}
-                        </>
-                      )}
-
-                      {activePicker === 'person' && (
-                        <>
-                          <TouchableOpacity accessibilityRole="button" hitSlop={8}
-                            accessibilityState={{ selected: !filters.personId }}
-                            style={styles.optionItem}
-                            activeOpacity={0.7}
-                            onPress={() => {
-                              updateFilter('personId', undefined);
-                              setActivePicker(null);
-                            }}
-                          >
-                            <AppText style={styles.optionText}>{t('expenses.allPeople')}</AppText>
-                          </TouchableOpacity>
-                          {memberNames.map((member) => (
-                            <TouchableOpacity accessibilityRole="button" hitSlop={8}
-                              accessibilityState={{ selected: filters.personId === member.id }}
-                              key={member.id}
-                              style={styles.optionItem}
-                              activeOpacity={0.7}
-                              onPress={() => {
-                                updateFilter('personId', member.id);
-                                setActivePicker(null);
-                              }}
-                            >
-                              <AppText style={styles.optionText}>{member.name}</AppText>
-                              {filters.personId === member.id && (
-                                <Icon name="check-circle" size={20} color={colors.primary} />
-                              )}
-                            </TouchableOpacity>
-                          ))}
-                        </>
-                      )}
-
-                      {activePicker === 'groupBy' && (
-                        <>
-                          {(['none', 'date', 'category', 'person'] as GroupByOption[]).map((option) => (
-                            <TouchableOpacity accessibilityRole="button" hitSlop={8}
-                              accessibilityState={{ selected: filters.groupBy === option }}
-                              key={option}
-                              style={styles.optionItem}
-                              activeOpacity={0.7}
-                              onPress={() => {
-                                updateFilter('groupBy', option);
-                                setActivePicker(null);
-                              }}
-                            >
-                              <AppText style={styles.optionText}>
-                                {option === 'none' ? t('expenses.none') :
-                                  option === 'date' ? t('expenses.byDate') :
-                                    option === 'category' ? t('expenses.byCategory') : t('expenses.byPerson')}
-                              </AppText>
-                              {filters.groupBy === option && (
-                                <Icon name="check-circle" size={20} color={colors.primary} />
-                              )}
-                            </TouchableOpacity>
-                          ))}
-                        </>
-                      )}
-                    </ScrollView>
-                  ) : (
-                    <ScrollView
-                      ref={filterScrollRef}
-                      style={styles.filterContent}
-                      showsVerticalScrollIndicator={false}
-                      keyboardShouldPersistTaps="handled"
-                      keyboardDismissMode="on-drag"
-                      automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
-                      contentContainerStyle={{ paddingBottom: filterScrollPaddingBottom }}
-                      onScroll={(e) => {
-                        filterScrollYRef.current = e.nativeEvent.contentOffset.y;
-                      }}
-                      scrollEventThrottle={16}
-                    >
-                      <SearchBar
-                        value={filters.search}
-                        onChangeText={(text) => updateFilter('search', text)}
-                        placeholder={t('expenses.searchExpenses')}
-                        style={{ marginBottom: spacing.md }}
-                      />
-
-                      <View
-                        ref={(r) => {
-                          dateRangeFieldRef.current = r;
-                        }}
-                        style={styles.filterSection}
-                      >
-                        <AppText style={styles.filterLabel}>{t('expenses.dateRange')}</AppText>
-                        <View style={styles.dateRow}>
-                          <TouchableOpacity accessibilityRole="button" hitSlop={8}
-                            accessibilityState={{ expanded: iosActiveDatePicker === 'from' || showDateFromPicker }}
-                            style={styles.dateButton}
-                            onPress={() => {
-                              if (Platform.OS === 'ios') {
-                                // Tap again toggles (undo) / and clears if a value is set & picker is closed
-                                if (iosActiveDatePicker === 'from') {
-                                  setIosActiveDatePicker(null);
-                                  return;
-                                }
-                                if (!iosActiveDatePicker && filters.dateFrom) {
-                                  updateFilter('dateFrom', undefined);
-                                  return;
-                                }
-                                setIosActiveDatePicker('from');
-                                return;
-                              }
-
-                              if (showDateFromPicker) {
-                                setShowDateFromPicker(false);
-                              } else {
-                                setShowDateFromPicker(true);
-                              }
-                            }}
-                          >
-                            <Icon name="calendar" size={18} color={colors.textSecondary} />
-                            <AppText style={styles.dateButtonText}>
-                              {filters.dateFrom
-                                ? filters.dateFrom.toLocaleDateString(toBcp47Locale(language))
-                                : t('time.from')}
-                            </AppText>
-                          </TouchableOpacity>
-                          <TouchableOpacity accessibilityRole="button" hitSlop={8}
-                            accessibilityState={{ expanded: iosActiveDatePicker === 'to' || showDateToPicker }}
-                            style={styles.dateButton}
-                            onPress={() => {
-                              if (Platform.OS === 'ios') {
-                                if (iosActiveDatePicker === 'to') {
-                                  setIosActiveDatePicker(null);
-                                  return;
-                                }
-                                if (!iosActiveDatePicker && filters.dateTo) {
-                                  updateFilter('dateTo', undefined);
-                                  return;
-                                }
-                                setIosActiveDatePicker('to');
-                                return;
-                              }
-
-                              if (showDateToPicker) {
-                                setShowDateToPicker(false);
-                              } else {
-                                setShowDateToPicker(true);
-                              }
-                            }}
-                          >
-                            <Icon name="calendar" size={18} color={colors.textSecondary} />
-                            <AppText style={styles.dateButtonText}>
-                              {filters.dateTo
-                                ? filters.dateTo.toLocaleDateString(toBcp47Locale(language))
-                                : t('time.to')}
-                            </AppText>
-                          </TouchableOpacity>
-                        </View>
-
-                        {/* iOS date picker must be inside the modal, otherwise it renders behind it */}
-                        {Platform.OS === 'ios' && iosActiveDatePicker && (
-                          <View style={styles.iosDatePickerContainer}>
-                            <View style={styles.iosDatePickerHeader}>
-                              <AppText style={styles.iosDatePickerTitle}>
-                                {iosActiveDatePicker === 'from' ? t('expenses.fromDate') : t('expenses.toDate')}
-                              </AppText>
-                              <TouchableOpacity accessibilityRole="button" hitSlop={8} onPress={() => setIosActiveDatePicker(null)} activeOpacity={0.7}>
-                                <AppText style={styles.iosDatePickerDone}>{t('common.done')}</AppText>
-                              </TouchableOpacity>
-                            </View>
-                            <DateTimePicker
-                              value={
-                                iosActiveDatePicker === 'from'
-                                  ? filters.dateFrom || new Date()
-                                  : filters.dateTo || new Date()
-                              }
-                              mode="date"
-                              display="spinner"
-                              themeVariant={theme}
-                              onChange={(_event, date) => {
-                                if (!date) return;
-                                updateFilter(iosActiveDatePicker === 'from' ? 'dateFrom' : 'dateTo', date);
-                              }}
-                            />
-                          </View>
-                        )}
-                      </View>
-
-                      <View style={styles.filterSection}>
-                        <AppText style={styles.filterLabel}>{t('expenses.category')}</AppText>
-                        <TouchableOpacity accessibilityRole="button" hitSlop={8}
-                          style={styles.pickerButton}
-                          activeOpacity={0.7}
-                          onPress={() => setActivePicker('category')}
-                        >
-                          <AppText style={styles.pickerButtonText}>
-                            {filters.category
-                              ? getExpenseCategoryLabel(t, filters.category)
-                              : t('expenses.allCategories')}
-                          </AppText>
-                          <Icon name="chevron-right" size={20} color={colors.textSecondary} />
-                        </TouchableOpacity>
-                      </View>
-
-                      <View style={styles.filterSection}>
-                        <AppText style={styles.filterLabel}>{t('expenses.person')}</AppText>
-                        <TouchableOpacity accessibilityRole="button" hitSlop={8}
-                          style={styles.pickerButton}
-                          activeOpacity={0.7}
-                          onPress={() => setActivePicker('person')}
-                        >
-                          <AppText style={styles.pickerButtonText}>
-                            {filters.personId ? memberNames.find(m => m.id === filters.personId)?.name : t('expenses.allPeople')}
-                          </AppText>
-                          <Icon name="chevron-right" size={20} color={colors.textSecondary} />
-                        </TouchableOpacity>
-                      </View>
-
-                      <View style={styles.filterSection}>
-                        <AppText style={styles.filterLabel}>{t('expenses.amountRange')}</AppText>
-                        <View style={styles.amountRow}>
-                          <View style={styles.amountInput}>
-                            <FormTextInput
-                              value={filters.amountMin || ''}
-                              onChangeText={(text) => updateFilter('amountMin', cleanAmountInput(text))}
-                              placeholder={t('expenses.min')}
-                              keyboardType="decimal-pad"
-                              containerStyle={{ marginBottom: 0 }}
-                            />
-                          </View>
-                          <View style={styles.amountInput}>
-                            <FormTextInput
-                              value={filters.amountMax || ''}
-                              onChangeText={(text) => updateFilter('amountMax', cleanAmountInput(text))}
-                              placeholder={t('expenses.max')}
-                              keyboardType="decimal-pad"
-                              containerStyle={{ marginBottom: 0 }}
-                            />
-                          </View>
-                        </View>
-                      </View>
-
-                      <View style={styles.filterSection}>
-                        <AppText style={styles.filterLabel}>{t('expenses.groupBy')}</AppText>
-                        <TouchableOpacity accessibilityRole="button" hitSlop={8}
-                          style={styles.pickerButton}
-                          activeOpacity={0.7}
-                          onPress={() => setActivePicker('groupBy')}
-                        >
-                          <AppText style={styles.pickerButtonText}>
-                            {filters.groupBy === 'none' ? t('expenses.none') :
-                              filters.groupBy === 'date' ? t('expenses.byDate') :
-                                filters.groupBy === 'category' ? t('expenses.byCategory') : t('expenses.byPerson')}
-                          </AppText>
-                          <Icon name="chevron-right" size={20} color={colors.textSecondary} />
-                        </TouchableOpacity>
-                      </View>
-
-                      <View style={styles.modalActions}>
-                        <PrimaryButton
-                          title={t('expenses.clearAll')}
-                          onPress={() => {
-                            Keyboard.dismiss();
-                            clearFilters();
-                          }}
-                          variant="outline"
-                        />
-                        <View style={styles.spacer} />
-                        <PrimaryButton title={t('expenses.apply')} onPress={closeFiltersModal} />
-                      </View>
-                    </ScrollView>
-                  )}
+                  <DateTimePicker
+                    value={activeDate || new Date()}
+                    mode="date" display="spinner" themeVariant={theme}
+                    onChange={(_event, date) => {
+                      if (date) updateFilter(activeDateKey, date);
+                    }} />
                 </View>
-              </TouchableWithoutFeedback>
+              ) : null}
+              <FormRow label={t('expenses.category')}
+                value={draft.category ? getExpenseCategoryLabel(t, draft.category) : t('expenses.allCategories')}
+                onPress={() => openPicker('category')} />
+              <FormRow label={t('expenses.person')}
+                value={draft.personId ? memberNames.find((m) => m.id === draft.personId)?.name : t('expenses.allPeople')}
+                onPress={() => openPicker('person')} />
+              <FormInputRow label={t('expenses.minAmount')}
+                value={draft.amountMin || ''} placeholder={t('common.optional')} keyboardType="decimal-pad"
+                onChangeText={(text) => updateFilter('amountMin', cleanAmountInput(text))} />
+              <FormInputRow label={t('expenses.maxAmount')}
+                value={draft.amountMax || ''} placeholder={t('common.optional')} keyboardType="decimal-pad"
+                onChangeText={(text) => updateFilter('amountMax', cleanAmountInput(text))} />
+              <FormRow label={t('expenses.groupBy')} value={groupByLabel(draft.groupBy)}
+                onPress={() => openPicker('groupBy')} />
+            </ScrollView>
+            <FormFooter title={t('expenses.apply')} onPress={applyFilters}>
+              {isActive(draft) ? (
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('expenses.clearAll')}
+                  style={styles.textButton} onPress={() => { Keyboard.dismiss(); clearFilters(); }}>
+                  <AppText style={styles.textButtonText}>{t('expenses.clearAll')}</AppText>
+                </TouchableOpacity>
+              ) : null}
+            </FormFooter>
+          </>
+        )}
       </BottomSheetModal>
 
       {/* Date Pickers */}
       {Platform.OS !== 'ios' && showDateFromPicker && (
         <DateTimePicker
-          value={filters.dateFrom || new Date()}
+          value={draft.dateFrom || new Date()}
           mode="date"
           display="default"
           themeVariant={theme}
@@ -713,7 +421,7 @@ export const ExpenseFilters: React.FC<ExpenseFiltersProps> = ({
       )}
       {Platform.OS !== 'ios' && showDateToPicker && (
         <DateTimePicker
-          value={filters.dateTo || new Date()}
+          value={draft.dateTo || new Date()}
           mode="date"
           display="default"
           themeVariant={theme}
@@ -741,7 +449,7 @@ export const ExpenseFilters: React.FC<ExpenseFiltersProps> = ({
                     style={styles.optionItem}
                     activeOpacity={0.7}
                     onPress={() => {
-                      updateFilter('sortBy', option);
+                      onFiltersChange({ ...filters, sortBy: option });
                       setShowSortPicker(false);
                     }}
                   >

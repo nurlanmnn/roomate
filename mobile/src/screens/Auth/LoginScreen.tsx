@@ -1,6 +1,6 @@
 import { authErrorMessage } from '../../utils/authErrorMessage';
-import React, { useState } from 'react';
-import { View, StyleSheet, Alert, TouchableOpacity } from 'react-native';
+import React, { useRef, useState } from 'react';
+import { View, StyleSheet, Alert, TextInput, TouchableOpacity } from 'react-native';
 import { FormTextInput } from '../../components/FormTextInput';
 import { AuthScreenLayout } from './AuthScreenLayout';
 import { PrimaryButton } from '../../components/PrimaryButton';
@@ -13,11 +13,13 @@ export const LoginScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const passwordRef = useRef<TextInput>(null);
   const { login } = useAuth();
   const { t } = useLanguage();
   const colors = useThemeColors();
 
   const handleLogin = async () => {
+    if (loading) return;
     const emailTrim = email.trim();
     if (!emailTrim || !password) {
       Alert.alert(t('common.error'), t('alerts.fillRequiredFields'));
@@ -46,9 +48,12 @@ export const LoginScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
         autoComplete="username"
         autoCorrect={false}
         returnKeyType="next"
+        submitBehavior="submit"
+        onSubmitEditing={() => passwordRef.current?.focus()}
       />
 
       <FormTextInput
+        ref={passwordRef}
         label={t('auth.password')}
         value={password}
         onChangeText={setPassword}

@@ -23,6 +23,8 @@ interface AuthContextType {
   retryAuth: () => Promise<void>;
   login: (email: string, password: string) => Promise<void>;
   signup: (name: string, email: string, password: string) => Promise<void>;
+  /** After the email code: signs in with what was just typed at sign-up. False when that is no longer known. */
+  finishSignup: (email: string) => Promise<boolean>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
   updateUser: (user: User) => void;
@@ -40,6 +42,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const checking = useRef(false);
   const checkedAt = useRef(0);
   const hydratedUser = useRef<string | null>(null);
+  /** Memory only, and only until the email code is entered. */
+  const pendingSignup = useRef<{ email: string; password: string } | null>(null);
 
   const storeUser = useCallback((next: User) => {
     const safe = { ...next };
@@ -142,6 +146,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   const login = useCallback(async (email: string, password: string) => {
     const { user: currentUser } = await authApi.login({ email, password });
+    pendingSignup.current = null;
     const gen = ++sessionGen.current;
     clearAllCache();
     hydratedUser.current = null;
@@ -155,7 +160,15 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   const signup = useCallback(async (name: string, email: string, password: string) => {
     await authApi.signup({ name, email, password });
+    pendingSignup.current = { email, password };
   }, []);
+
+  const finishSignup = useCallback(async (email: string) => {
+    const pending = pendingSignup.current;
+    if (!pending || pending.email !== email) return false;
+    await login(pending.email, pending.password);
+    return true;
+  }, [login]);
 
   const logout = useCallback(async () => {
     const gen = sessionGen.current;
@@ -207,8 +220,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
   }, [updateUser]);
 
-  const value = useMemo(() => ({ user, isLoading, authRetryNeeded, retryAuth, login, signup, logout, refreshUser, updateUser, updateNotificationPreferences }),
-    [user, isLoading, authRetryNeeded, retryAuth, login, signup, logout, refreshUser, updateUser, updateNotificationPreferences]);
+  const value = useMemo(() => ({ user, isLoading, authRetryNeeded, retryAuth, login, signup, finishSignup, logout, refreshUser, updateUser, updateNotificationPreferences }),
+    [user, isLoading, authRetryNeeded, retryAuth, login, signup, finishSignup, logout, refreshUser, updateUser, updateNotificationPreferences]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
 

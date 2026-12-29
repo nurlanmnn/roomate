@@ -1,19 +1,16 @@
 import React from 'react';
 import {
-  Modal,
-  View,
   TouchableOpacity,
-  FlatList,
+  ScrollView,
+  Keyboard,
   StyleSheet,
-  Pressable,
-  Platform,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '../ui/Icon';
+import { BottomSheetModal } from '../ui/BottomSheetModal';
 import { FormHeader } from '../ui/Form';
-import { useShoppingMotion } from './useShoppingMotion';
 import { AppText } from '../AppText';
-import { useThemeColors, fontWeights, spacing, radii } from '../../theme';
+import { useThemeColors, fontWeights, spacing } from '../../theme';
 
 const ROW_HEIGHT = 60;
 const MAX_LIST_HEIGHT = 320;
@@ -47,7 +44,6 @@ export const UnitPickerModal: React.FC<UnitPickerModalProps> = ({
   cancelLabel,
 }) => {
   const colors = useThemeColors();
-  const reduceMotion = useShoppingMotion();
   const insets = useSafeAreaInsets();
 
   const data = React.useMemo<UnitPickerRow[]>(
@@ -55,26 +51,19 @@ export const UnitPickerModal: React.FC<UnitPickerModalProps> = ({
     [units, noneLabel]
   );
 
-  const listHeight = Math.min(data.length * ROW_HEIGHT, MAX_LIST_HEIGHT);
+  React.useEffect(() => {
+    if (visible) Keyboard.dismiss();
+  }, [visible]);
 
   const styles = React.useMemo(
     () =>
       StyleSheet.create({
-        backdrop: {
-          flex: 1,
-          backgroundColor: colors.shadowStrong,
-          justifyContent: 'flex-end',
-        },
-        card: {
-          borderTopLeftRadius: radii.xl,
-          borderTopRightRadius: radii.xl,
-          paddingTop: spacing.md,
+        sheet: {
+          backgroundColor: colors.canvas,
           paddingBottom: Math.max(insets.bottom, spacing.md),
           maxHeight: '55%',
         },
-        list: {
-          maxHeight: MAX_LIST_HEIGHT,
-        },
+        list: { maxHeight: MAX_LIST_HEIGHT, flexGrow: 0, flexShrink: 1 },
         row: {
           minHeight: ROW_HEIGHT,
           flexDirection: 'row',
@@ -107,6 +96,7 @@ export const UnitPickerModal: React.FC<UnitPickerModalProps> = ({
       const selected = selectedValue === item.key;
       return (
         <TouchableOpacity
+          key={item.key === '' ? '__none__' : item.key}
           accessibilityRole="radio"
           accessibilityState={{ checked: selected }}
           style={[styles.row, selected && styles.rowSelected]}
@@ -121,34 +111,15 @@ export const UnitPickerModal: React.FC<UnitPickerModalProps> = ({
         </TouchableOpacity>
       );
     },
-    [selectedValue, onSelect, onClose, styles]
+    [selectedValue, onSelect, onClose, styles, colors.primary]
   );
 
-  const keyExtractor = React.useCallback((item: UnitPickerRow) => (item.key === '' ? '__none__' : item.key), []);
-
   return (
-    <Modal visible={visible} transparent animationType={reduceMotion ? 'none' : 'fade'} onRequestClose={onClose}>
-      <View style={styles.backdrop}>
-        <Pressable style={StyleSheet.absoluteFill} accessibilityRole="button" accessibilityLabel={cancelLabel} onPress={onClose} />
-        <View style={[styles.card, { backgroundColor: colors.canvas }]} accessibilityViewIsModal>
-          <FormHeader title={title} onCancel={onClose} />
-          <View style={{ maxHeight: MAX_LIST_HEIGHT, flexShrink: 1 }}>
-            <FlatList
-              data={data}
-              keyExtractor={keyExtractor}
-              renderItem={renderItem}
-              style={[styles.list, { height: listHeight }]}
-              nestedScrollEnabled={Platform.OS === 'android'}
-              keyboardShouldPersistTaps="handled"
-              removeClippedSubviews={Platform.OS === 'android'}
-              initialNumToRender={14}
-              maxToRenderPerBatch={14}
-              windowSize={5}
-            />
-          </View>
-
-        </View>
-      </View>
-    </Modal>
+    <BottomSheetModal visible={visible} onClose={onClose} closeLabel={cancelLabel} style={styles.sheet}>
+      <FormHeader title={title} onCancel={onClose} />
+      <ScrollView style={styles.list} keyboardShouldPersistTaps="handled">
+        {data.map((item) => renderItem({ item }))}
+      </ScrollView>
+    </BottomSheetModal>
   );
 };

@@ -68,7 +68,6 @@ export const PaymentSheet: React.FC<PaymentSheetProps> = ({ kind, householdId, m
     : t(shown === 'paid' ? 'settleUp.iPaidPerson' : 'settleUp.personPaidMe', { name: other.firstName });
 
   const close = () => {
-    Keyboard.dismiss();
     onClose();
   };
 
@@ -139,7 +138,7 @@ export const PaymentSheet: React.FC<PaymentSheetProps> = ({ kind, householdId, m
   const portion = value === owed ? 'full' : value === half ? 'half' : '';
 
   return (
-    <BottomSheetModal visible={kind !== null} style={styles.sheet} closeLabel={t('common.close')} onClose={close}>
+    <BottomSheetModal visible={kind !== null} style={[styles.sheet, { backgroundColor: colors.canvas }]} closeLabel={t('common.close')} onClose={close}>
       <FormHeader title={title} onCancel={close} />
       <ScrollView style={styles.fill} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
         <AmountField
@@ -195,8 +194,8 @@ export const PaymentSheet: React.FC<PaymentSheetProps> = ({ kind, householdId, m
 };
 
 const styles = StyleSheet.create({
-  sheet: { height: '88%' },
-  fill: { flex: 1 },
+  sheet: { maxHeight: '90%' },
+  fill: { flexGrow: 0, flexShrink: 1 },
   content: { paddingBottom: spacing.xl },
   centered: { justifyContent: 'center' },
   rows: { marginTop: spacing.lg },

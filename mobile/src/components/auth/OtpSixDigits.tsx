@@ -23,6 +23,18 @@ export const OtpSixDigits: React.FC<OtpSixDigitsProps> = ({ value, onChange }) =
     inputRefs.current[0]?.focus();
   }, []);
 
+  // A rejected code is cleared from outside: start again at the first box.
+  const filled = value.every(Boolean);
+  const wasFilled = useRef(false);
+  const empty = value.every((digit) => !digit);
+  useEffect(() => {
+    if (filled) wasFilled.current = true;
+    else if (empty && wasFilled.current) {
+      wasFilled.current = false;
+      inputRefs.current[0]?.focus();
+    }
+  }, [filled, empty]);
+
   const focusAfterPaste = useCallback((startIndex: number, numChars: number) => {
     const focusIdx = Math.min(startIndex + Math.max(numChars - 1, 0), LENGTH - 1);
     setTimeout(() => inputRefs.current[focusIdx]?.focus(), 0);

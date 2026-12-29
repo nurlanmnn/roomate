@@ -13,6 +13,7 @@ export {
   PRESS_SCALE,
   useReduceMotion,
   useReduceTransparency,
+  LEAVING,
 } from './motion';
 export type { SpringSpec } from './motion';
 export { useTheme } from '../context/ThemeContext';

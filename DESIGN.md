@@ -94,7 +94,7 @@ System face throughout, via `AppText`, so Dynamic Type works. Large figures cap 
 
 - Content is inset `spacing.xl` (24) on both sides; hairlines share that inset.
 - Rows are at least 60 high and grow instead of truncating. No separator under the last row of a run.
-- Tab screens draw their own title with `ScreenHeader`; pushed screens use the native header. A page's title is never repeated as a heading beneath it.
+- Tab screens draw their own title with `ScreenHeader`; pushed screens get `PageHeader` (the app's own back button, not the system's). A page's title is never repeated as a heading beneath it.
 - Forms are label on the left, value on the right. Create and edit open as sheets.
 - Long lists load 30 to 50 rows before offering more.
 

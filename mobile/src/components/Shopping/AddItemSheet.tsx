@@ -1,23 +1,19 @@
 import React from 'react';
 import {
-  Modal,
   View,
   TouchableOpacity,
-  Pressable,
   ScrollView,
   StyleSheet,
-  KeyboardAvoidingView,
-  Platform,
   Switch,
 } from 'react-native';
-import { useShoppingMotion } from './useShoppingMotion';
 import { useLanguage } from '../../context/LanguageContext';
 import { AppText } from '../AppText';
 import { FormHeader, NameField, FormRow, FormInputRow, FormFooter } from '../ui/Form';
 import { Avatar } from '../ui/Avatar';
 import { Icon } from '../ui/Icon';
-import { useThemeColors, fontSizes, fontWeights, spacing, radii } from '../../theme';
+import { useThemeColors, fontSizes, fontWeights, spacing } from '../../theme';
 import { HouseholdMember } from '../../api/householdsApi';
+import { BottomSheetModal } from '../ui/BottomSheetModal';
 import { UnitPickerModal } from './UnitPickerModal';
 
 interface AddItemSheetProps {
@@ -97,7 +93,6 @@ export const AddItemSheet: React.FC<AddItemSheetProps> = (props) => {
 
   const { t } = useLanguage();
   const colors = useThemeColors();
-  const reduceMotion = useShoppingMotion();
   const [unitModalVisible, setUnitModalVisible] = React.useState(false);
 
   React.useEffect(() => {
@@ -105,10 +100,8 @@ export const AddItemSheet: React.FC<AddItemSheetProps> = (props) => {
   }, [visible]);
 
   const styles = React.useMemo(() => StyleSheet.create({
-    overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: colors.shadowStrong },
-    sheet: { backgroundColor: colors.canvas, borderTopLeftRadius: radii.xl, borderTopRightRadius: radii.xl, maxHeight: '88%' },
-    handle: { width: 36, height: spacing.xxs, borderRadius: radii.pill, backgroundColor: colors.border, alignSelf: 'center', marginTop: spacing.sm },
-    scroll: { flexGrow: 0 },
+    sheet: { backgroundColor: colors.canvas, maxHeight: '88%' },
+    scroll: { flexGrow: 0, flexShrink: 1 },
     scrollContent: { paddingBottom: spacing.xl },
     owners: { marginHorizontal: spacing.xl },
     ownerLabel: { fontSize: fontSizes.sm, fontWeight: fontWeights.semibold, color: colors.textSecondary, marginTop: spacing.lg, marginBottom: spacing.sm },
@@ -118,59 +111,47 @@ export const AddItemSheet: React.FC<AddItemSheetProps> = (props) => {
   }), [colors]);
 
   return (
-    <Modal visible={visible} animationType={reduceMotion ? 'none' : 'slide'} transparent onRequestClose={onClose}>
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={0}
+    <BottomSheetModal visible={visible} onClose={onClose} closeLabel={cancelLabel} style={styles.sheet}>
+      <FormHeader title={title} onCancel={onCancel} />
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
       >
-        <View style={styles.overlay}>
-          <Pressable style={StyleSheet.absoluteFill} accessibilityRole="button" accessibilityLabel={cancelLabel} onPress={onClose} />
-          <View style={styles.sheet} accessibilityViewIsModal>
-            <View style={styles.handle} />
-            <FormHeader title={title} onCancel={onCancel} />
-            <ScrollView
-              style={styles.scroll}
-              contentContainerStyle={styles.scrollContent}
-              keyboardShouldPersistTaps="handled"
-              showsVerticalScrollIndicator={false}
-            >
-              <NameField value={name} onChangeText={onNameChange} label={namePlaceholder}
-                placeholder={namePlaceholder} autoCapitalize="words" autoFocus />
-              <FormInputRow value={quantity} onChangeText={(text) => onQuantityChange(text.replace(/[^0-9]/g, ''))}
-                label={quantityPlaceholder} placeholder={t('common.optional')} keyboardType="number-pad" />
-              <FormInputRow value={weight} onChangeText={(text) => onWeightChange(text.replace(/[^0-9]/g, ''))}
-                label={weightPlaceholder} placeholder={t('common.optional')} keyboardType="number-pad" />
-              <View accessible accessibilityRole="button"
-                accessibilityLabel={`${unitPlaceholder}: ${weightUnit || noneUnitLabel || '—'}`}
-                accessibilityState={{ expanded: unitModalVisible }} onAccessibilityTap={() => setUnitModalVisible(true)}>
-                <FormRow label={unitPlaceholder} value={weightUnit || noneUnitLabel || '—'}
-                  onPress={() => setUnitModalVisible(true)} />
-              </View>
-              <FormRow label={sharedLabel}>
-                <Switch value={isShared} onValueChange={onSharedChange}
-                  accessibilityLabel={sharedLabel}
-                  trackColor={{ false: colors.border, true: colors.primary }} />
-              </FormRow>
-              {!isShared && members.length > 0 && (
-                <View style={styles.owners}>
-                  <AppText style={styles.ownerLabel}>{selectPersonLabel ?? assignedToLabel}</AppText>
-                  {members.map((member) => (
-                    <TouchableOpacity key={member._id} accessibilityRole="radio"
-                      accessibilityState={{ checked: ownerId === member._id }} style={styles.ownerRow}
-                      onPress={() => onOwnerSelect(member._id)} activeOpacity={0.7}>
-                      <Avatar name={member.name} uri={member.avatarUrl} size={32} />
-                      <AppText style={[styles.ownerText, ownerId === member._id && styles.ownerTextSelected]}>{member.name}</AppText>
-                      {ownerId === member._id ? <Icon name="check" size={22} color={colors.primary} /> : null}
-                    </TouchableOpacity>
-                  ))}
-                </View>
-              )}
-            </ScrollView>
-            <FormFooter title={submitLabel} loading={submitting} onPress={onSubmit} disabled={submitDisabled || submitting} />
-          </View>
+        <NameField value={name} onChangeText={onNameChange} label={namePlaceholder}
+          placeholder={namePlaceholder} autoCapitalize="words" autoFocus />
+        <FormInputRow value={quantity} onChangeText={(text) => onQuantityChange(text.replace(/[^0-9]/g, ''))}
+          label={quantityPlaceholder} placeholder={t('common.optional')} keyboardType="number-pad" />
+        <FormInputRow value={weight} onChangeText={(text) => onWeightChange(text.replace(/[^0-9]/g, ''))}
+          label={weightPlaceholder} placeholder={t('common.optional')} keyboardType="number-pad" />
+        <View accessible accessibilityRole="button"
+          accessibilityLabel={`${unitPlaceholder}: ${weightUnit || noneUnitLabel || '—'}`}
+          accessibilityState={{ expanded: unitModalVisible }} onAccessibilityTap={() => setUnitModalVisible(true)}>
+          <FormRow label={unitPlaceholder} value={weightUnit || noneUnitLabel || '—'}
+            onPress={() => setUnitModalVisible(true)} />
         </View>
-      </KeyboardAvoidingView>
+        <FormRow label={sharedLabel}>
+          <Switch value={isShared} onValueChange={onSharedChange}
+            accessibilityLabel={sharedLabel}
+            trackColor={{ false: colors.border, true: colors.primary }} />
+        </FormRow>
+        {!isShared && members.length > 0 && (
+          <View style={styles.owners}>
+            <AppText style={styles.ownerLabel}>{selectPersonLabel ?? assignedToLabel}</AppText>
+            {members.map((member) => (
+              <TouchableOpacity key={member._id} accessibilityRole="radio"
+                accessibilityState={{ checked: ownerId === member._id }} style={styles.ownerRow}
+                onPress={() => onOwnerSelect(member._id)} activeOpacity={0.7}>
+                <Avatar name={member.name} uri={member.avatarUrl} size={32} />
+                <AppText style={[styles.ownerText, ownerId === member._id && styles.ownerTextSelected]}>{member.name}</AppText>
+                {ownerId === member._id ? <Icon name="check" size={22} color={colors.primary} /> : null}
+              </TouchableOpacity>
+            ))}
+          </View>
+        )}
+      </ScrollView>
+      <FormFooter title={submitLabel} loading={submitting} onPress={onSubmit} disabled={submitDisabled || submitting} />
       <UnitPickerModal
         visible={unitModalVisible}
         onClose={() => setUnitModalVisible(false)}
@@ -181,6 +162,6 @@ export const AddItemSheet: React.FC<AddItemSheetProps> = (props) => {
         noneLabel={noneUnitLabel ?? '—'}
         cancelLabel={cancelLabel}
       />
-    </Modal>
+    </BottomSheetModal>
   );
 };

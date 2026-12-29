@@ -14,7 +14,7 @@ import {
   View,
   ViewStyle,
 } from 'react-native';
-import { project, radii, rubberband, spring, springs, useReduceMotion, useThemeColors } from '../../theme';
+import { LEAVING, project, radii, rubberband, spring, springs, useReduceMotion, useThemeColors } from '../../theme';
 
 type BottomSheetModalProps = {
   visible: boolean;
@@ -61,6 +61,10 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
   const fade = useRef(new Animated.Value(0)).current;
   const openedRef = useRef(false);
   const closingRef = useRef(false);
+  const visibleRef = useRef(visible);
+  visibleRef.current = visible;
+  /** Speed of the drag that is closing the sheet, carried into its exit. */
+  const exitVelocityRef = useRef(0);
   const reduceRef = useRef(reduceMotion);
   reduceRef.current = reduceMotion;
   const onCloseRef = useRef(onClose);
@@ -91,9 +95,12 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
     const spec = velocity > 0 ? springs.momentum : springs.ui;
     Animated.spring(
       translateY,
-      spring(spec, { toValue: heightRef.current, velocity, useNativeDriver: false }),
+      spring(spec, { toValue: heightRef.current, velocity, useNativeDriver: false, ...LEAVING }),
     ).start(({ finished }) => finished && finish());
   };
+
+  const settleOpen = (velocity: number) =>
+    Animated.spring(translateY, spring(springs.momentum, { toValue: 0, velocity, useNativeDriver: false })).start();
 
   const animateIn = () => {
     openedRef.current = true;
@@ -114,7 +121,7 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
       // Re-opened while still animating out: spring back up from the live position.
       if (openedRef.current) animateIn();
     } else if (mounted) {
-      animateOut();
+      animateOut(exitVelocityRef.current);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
@@ -175,10 +182,15 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
           const velocity = g.vy * 1000;
           const landing = positionRef.current + project(velocity);
           if (landing > heightRef.current / 2) {
+            exitVelocityRef.current = Math.max(velocity, 0);
             onCloseRef.current();
-            animateOut(Math.max(velocity, 0));
+            // Refused: come back up.
+            setTimeout(() => {
+              exitVelocityRef.current = 0;
+              if (visibleRef.current && !closingRef.current) settleOpen(0);
+            }, 80);
           } else {
-            Animated.spring(translateY, spring(springs.momentum, { toValue: 0, velocity, useNativeDriver: false })).start();
+            settleOpen(velocity);
           }
         },
         onPanResponderTerminate: () => {
@@ -194,10 +206,8 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
     ? fade
     : translateY.interpolate({ inputRange: [0, Math.max(height, 1)], outputRange: [1, 0], extrapolate: 'clamp' });
 
-  const requestClose = () => {
-    onCloseRef.current();
-    animateOut();
-  };
+  // The sheet leaves when `visible` turns false, so an owner can refuse (e.g. while it is saving).
+  const requestClose = () => onCloseRef.current();
 
   const body = (
     <View

@@ -10,10 +10,11 @@ import { PerfOverlay } from './src/components/debug/PerfOverlay';
 import { perfToggleVisible } from './src/utils/perfDebug';
 import { Pressable, View } from 'react-native';
 import { OfflineBanner } from './src/components/OfflineBanner';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const AppContent = () => {
   const { theme } = useTheme();
+  const insets = useSafeAreaInsets();
   const tapState = React.useRef<{ count: number; firstAt: number }>({ count: 0, firstAt: 0 });
 
   const handleSecretTap = () => {
@@ -42,7 +43,8 @@ const AppContent = () => {
           top: 0,
           left: 0,
           width: 60,
-          height: 60,
+          // Status bar only, so it never lies over a page's back button.
+          height: insets.top,
           opacity: 0.01,
         }}
         accessibilityLabel=" "

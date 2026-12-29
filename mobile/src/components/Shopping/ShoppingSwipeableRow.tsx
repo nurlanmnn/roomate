@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useCallback } from 'react';
 import { View, StyleSheet, Animated, Dimensions, PanResponder, PanResponderGestureState } from 'react-native';
 import { Icon } from '../ui/Icon';
-import { useThemeColors, spacing, fontSizes, project, rubberband, spring, springs } from '../../theme';
+import { useThemeColors, spacing, fontSizes, LEAVING, project, rubberband, spring, springs } from '../../theme';
 import { useLanguage } from '../../context/LanguageContext';
 import { useShoppingMotion } from './useShoppingMotion';
 import { AppText } from '../AppText';
@@ -32,6 +32,8 @@ export const ShoppingSwipeableRow: React.FC<ShoppingSwipeableRowProps> = ({
   const gestureStartX = useRef(0);
   // Live position. JS-driven on purpose so a grab mid-spring starts exactly where the row is.
   const positionRef = useRef(0);
+  const returnTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => { if (returnTimerRef.current) clearTimeout(returnTimerRef.current); }, []);
   useEffect(() => {
     const id = translateX.addListener(({ value }) => { positionRef.current = value; });
     return () => translateX.removeListener(id);
@@ -48,7 +50,7 @@ export const ShoppingSwipeableRow: React.FC<ShoppingSwipeableRowProps> = ({
       onComplete?.();
       return;
     }
-    Animated.spring(translateX, spring(velocity ? springs.momentum : springs.ui, { toValue, velocity, useNativeDriver: false }))
+    Animated.spring(translateX, spring(velocity ? springs.momentum : springs.ui, { toValue, velocity, useNativeDriver: false, ...(toValue ? LEAVING : null) }))
       .start(({ finished }) => { if (finished) onComplete?.(); });
   }, [translateX]);
 
@@ -113,13 +115,16 @@ export const ShoppingSwipeableRow: React.FC<ShoppingSwipeableRowProps> = ({
         // Snappier deceleration than scrolling (0.99): a short flick should not fire a destructive action.
         const landing = positionRef.current + project(velocity, 0.99);
         const { onSwipeLeft: swLeft, onSwipeRight: swRight } = callbacksRef.current;
-        const action = landing < -SWIPE_THRESHOLD ? swLeft : landing > SWIPE_THRESHOLD ? swRight : undefined;
-
-        if (action) {
-          animateTo(landing < 0 ? -SCREEN_WIDTH : SCREEN_WIDTH, velocity, () => {
-            action();
-            translateX.setValue(0);
+        if (landing < -SWIPE_THRESHOLD && swLeft) {
+          // Deleting asks first, so the row goes back while the question is up.
+          resetPosition(velocity);
+          swLeft();
+        } else if (landing > SWIPE_THRESHOLD && swRight) {
+          animateTo(SCREEN_WIDTH, velocity, () => {
             isSwipingRef.current = false;
+            swRight();
+            // The row is moved away while off screen. If it turns out to stay, bring it back.
+            returnTimerRef.current = setTimeout(() => animateTo(0), 900);
           });
         } else {
           resetPosition(velocity);
