@@ -226,6 +226,11 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
    */
   const [filteredVisibleCount, setFilteredVisibleCount] = useState(EXPENSES_PAGE_SIZE);
   const listRef = useRef<FlatList>(null);
+  const scrollYRef = useRef(0);
+  /** Where the filterable list starts, below the charts. */
+  const activityYRef = useRef(0);
+  /** Only a pull shows the spinner; loads the app starts itself stay quiet. */
+  const [refreshing, setRefreshing] = useState(false);
   /** Mirror of expenses/totalCount so the delete handler can roll back without
    *  taking `expenses` as a dep (which would re-render every memoized row). */
   const expensesRef = useRef<Expense[]>(expenses);
@@ -239,6 +244,8 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
    * filtering stale, paginated rows while the full fetch is in flight).
    */
   const lastLoadedModeRef = useRef<boolean | null>(initialPage ? false : null);
+  /** Whose rows are on screen, so one household's expenses never stand in for another's. */
+  const rowsOwnerRef = useRef(selectedHousehold?._id);
   /**
    * Request-id guard — every `loadData` call bumps this counter and only the
    * newest response is allowed to write to state, so a slow in-flight
@@ -264,12 +271,6 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
 
   const hasMorePages = !needsFullExpenseList && expenses.length < totalCount;
 
-  useFocusEffect(
-    React.useCallback(() => {
-      listRef.current?.scrollToOffset({ offset: 0, animated: false });
-    }, [])
-  );
-
   /** On focus, kick a background revalidation. When the cache is warm the
    *  UI doesn't flinch; when a CreateExpense save invalidated it, we fetch
    *  fresh data automatically instead of making the user pull-to-refresh. */
@@ -289,6 +290,17 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
     const fetchMode = needsFullExpenseList;
     const key = expensesKey(selectedHousehold._id, fetchMode);
 
+    if (rowsOwnerRef.current !== selectedHousehold._id) {
+      rowsOwnerRef.current = selectedHousehold._id;
+      lastLoadedModeRef.current = null;
+      const cached = getCached<ExpensesSnapshot>(key);
+      expensesRef.current = cached?.expenses ?? [];
+      totalCountRef.current = cached?.total ?? 0;
+      setExpenses(expensesRef.current);
+      setTotalCount(totalCountRef.current);
+      setBalances(cached?.balances ?? []);
+    }
+
     // Mode flipped (paginated ↔ full) → try the cache for the new mode first
     // so we paint the list instantly instead of a blank skeleton flash.
     if (lastLoadedModeRef.current !== null && lastLoadedModeRef.current !== fetchMode) {
@@ -297,10 +309,8 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
         setExpenses(cached.expenses);
         setTotalCount(cached.total);
         setBalances(cached.balances);
-      } else {
-        setExpenses([]);
-        setTotalCount(0);
       }
+      // Otherwise the rows already here stay until the new ones arrive, rather than blinking out.
     }
 
     // Focus revalidations with a snapshot already on screen run silently —
@@ -356,6 +366,10 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
       if (requestId !== loadRequestIdRef.current) return;
       if (error?.response?.status === 403) {
         setSelectedHousehold(null);
+      }
+      // Filtering only the first page would pass off a partial answer as the whole one.
+      if (fetchMode && lastLoadedModeRef.current === false && expensesRef.current.length < totalCountRef.current) {
+        setExpenses([]);
       }
       setLoadFailed(true);
     } finally {
@@ -433,11 +447,13 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
     return subscribeCache(key, sync);
   }, [selectedHousehold?._id, needsFullExpenseList]);
 
-  // Any filter / sort / group change → restart the client-side pager and scroll
-  // the list back to the top so the user sees the first page of matches.
+  // Any filter / sort / group change → restart the client-side pager. Someone further down the
+  // list goes back to its first match; the charts above it are not what they asked for.
   useEffect(() => {
     setFilteredVisibleCount(EXPENSES_PAGE_SIZE);
-    listRef.current?.scrollToOffset({ offset: 0, animated: false });
+    if (scrollYRef.current > activityYRef.current) {
+      listRef.current?.scrollToOffset({ offset: activityYRef.current, animated: false });
+    }
   }, [filters]);
 
   const getUserName = (userId: string): string => {
@@ -536,7 +552,10 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
     }
 
     if (filters.dateFrom) {
-      filtered = filtered.filter((e) => parseISO(e.date) >= filters.dateFrom!);
+      // The whole chosen day counts, whatever time the picker was opened at.
+      const fromDate = new Date(filters.dateFrom);
+      fromDate.setHours(0, 0, 0, 0);
+      filtered = filtered.filter((e) => parseISO(e.date) >= fromDate);
     }
     if (filters.dateTo) {
       const toDate = new Date(filters.dateTo);
@@ -852,7 +871,9 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
         </View>
       )}
 
-      <SectionHeading title={t('expenses.sectionList')} />
+      <View onLayout={(e) => { activityYRef.current = e.nativeEvent.layout.y; }}>
+        <SectionHeading title={t('expenses.sectionList')} />
+      </View>
 
       <View style={{ marginHorizontal: spacing.xl, marginBottom: spacing.sm }}>
         <ExpenseFilters
@@ -865,7 +886,7 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
     </>
   );
 
-  const listEmpty = loading && expenses.length === 0 && (
+  const listEmpty = loading && filteredAndSortedExpenses.length === 0 && (
     <View style={styles.expenseListPad}>
       {[1, 2, 3].map((i) => (
         <SkeletonCard key={i} lines={3} showAvatar={true} />
@@ -948,7 +969,12 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
           }
           contentContainerStyle={styles.scrollContent}
           style={styles.scrollView}
-          refreshControl={<RefreshControl refreshing={loading} onRefresh={loadData} />}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => {
+            setRefreshing(true);
+            void loadData().finally(() => setRefreshing(false));
+          }} />}
+          onScroll={(e) => { scrollYRef.current = e.nativeEvent.contentOffset.y; }}
+          scrollEventThrottle={16}
           showsVerticalScrollIndicator={false}
           removeClippedSubviews
           initialNumToRender={10}
