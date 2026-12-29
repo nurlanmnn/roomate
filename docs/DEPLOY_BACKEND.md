@@ -18,15 +18,15 @@ Optional: `ALLOWED_ORIGINS` — comma-separated extra origins allowed by CORS (e
 
 ## Hosting options
 
-Any Node host that supports env vars and TLS works, for example:
+Production runs on **Vercel**: see [`DEPLOY_VERCEL.md`](DEPLOY_VERCEL.md).
 
-- **Railway**, **Render**, **Fly.io**, **DigitalOcean App Platform**, **Heroku**, **AWS/GCP** with a reverse proxy.
+Any other Node host that supports env vars and TLS also works, for example:
 
-**DigitalOcean (step-by-step):** see [`DEPLOY_DIGITALOCEAN.md`](DEPLOY_DIGITALOCEAN.md).
-`
+- **Railway**, **Render**, **Fly.io**, **Heroku**, **AWS/GCP** with a reverse proxy.
+
 Typical steps:
 
-1. Connect this repo (or deploy the `backend/` folder). **Monorepo:** on hosts like DigitalOcean App Platform, set **Source directory** to `backend` on the GitHub connect screen (see [`DEPLOY_DIGITALOCEAN.md`](DEPLOY_DIGITALOCEAN.md)) or detection fails.
+1. Connect this repo (or deploy the `backend/` folder). **Monorepo:** set the host's root/source directory to `backend`, or detection fails.
 2. Set **Start command**: `npm start` or `node dist/index.js` if you compile TypeScript (see your `package.json`).
 3. Set **Port**: match `PORT` (often the platform sets `PORT` automatically — align `backend` to read `process.env.PORT`).
 4. Add a **custom domain** and enable HTTPS (usually automatic).

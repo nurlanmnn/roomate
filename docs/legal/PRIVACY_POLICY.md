@@ -1,6 +1,6 @@
 # Privacy Policy — Roomate
 
-Canonical public URL (after deploy): **https://api.roomate.us/legal/privacy** — add this URL in App Store Connect. Source HTML: `backend/public/legal/privacy.html` (edit there or this file, then sync wording). Old `/privacy` redirects to `/legal/privacy`.
+Canonical public URL (after deploy): **https://roomate-api.vercel.app/legal/privacy** — add this URL in App Store Connect. Source HTML: `backend/public/legal/privacy.html` (edit there or this file, then sync wording). Old `/privacy` redirects to `/legal/privacy`.
 
 _Last updated: April 13, 2026_
 

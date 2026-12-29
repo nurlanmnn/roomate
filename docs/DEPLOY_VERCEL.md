@@ -24,8 +24,8 @@ MongoDB Atlas (free M0) and email on Brevo. You get a free
 
 1. **Atlas network access.** Vercel functions have no fixed IP. In Atlas →
    Network Access, allow `0.0.0.0/0` (the database is still protected by its
-   username/password). If you previously allowed only the droplet's IP, the API
-   will fail with 503s until you change this.
+   username/password). If only specific IPs are allowed, the API
+   will fail with 503s.
 2. **Create the project.** Either:
    - Vercel dashboard → Add New → Project → import this repo → set
      **Root Directory** to `backend`, or
@@ -34,14 +34,14 @@ MongoDB Atlas (free M0) and email on Brevo. You get a free
 
    | Variable | Value |
    |---|---|
-   | `MONGODB_URI` | Atlas connection string (same as the droplet's) |
-   | `JWT_SECRET` | **Same value as the droplet**, or everyone gets logged out |
+   | `MONGODB_URI` | Atlas connection string |
+   | `JWT_SECRET` | Long random string. Changing it logs everyone out |
    | `NODE_ENV` | `production` |
-   | `BREVO_SMTP_USER`, `BREVO_SMTP_PASS`, `EMAIL_FROM` | Same as the droplet |
+   | `BREVO_SMTP_USER`, `BREVO_SMTP_PASS`, `EMAIL_FROM` | Brevo SMTP login, and the sender address |
    | `BACKEND_PUBLIC_URL` | `https://<project>.vercel.app` |
    | `NOTIFICATIONS_ENABLED` | `true` |
    | `CRON_SECRET` | A long random string, e.g. `openssl rand -hex 32` |
-   | `EXPO_ACCESS_TOKEN` | Only if set on the droplet |
+   | `EXPO_ACCESS_TOKEN` | Optional: Expo access token for sending pushes |
 
 4. **Deploy** (push to the connected branch, or `vercel --prod`), then check:
 
@@ -52,8 +52,7 @@ MongoDB Atlas (free M0) and email on Brevo. You get a free
    It should return `{"status":"ok","notificationsEnabled":true}`.
 5. **Point the app at it.** Set `EXPO_PUBLIC_API_URL=https://<project>.vercel.app`
    in EAS and rebuild the app.
-6. **Confirm the schedule** in the project dashboard (Schedules), then shut down the
-   droplet.
+6. **Confirm the schedule** in the project dashboard (Schedules).
 
 ## Limits worth knowing (Hobby)
 

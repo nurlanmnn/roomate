@@ -10,7 +10,7 @@ Release builds call whatever you set as **`EXPO_PUBLIC_API_URL`** at build time.
 
 1. Deploy the Node API from [`backend/`](../backend/) to a host with HTTPS (Railway, Render, Fly.io, etc.).
 2. Confirm it works: `curl https://YOUR-API-URL/health` → `{"status":"ok"}`.
-3. Copy your **exact base URL** (no trailing slash), e.g. `https://roomate-api.onrender.com`.
+3. Copy your **exact base URL** (no trailing slash), e.g. `https://roomate-api.vercel.app`.
 
 **Stop here until you have that URL.** Everything below needs it.
 
