@@ -1,6 +1,6 @@
 import { authErrorMessage } from '../../utils/authErrorMessage';
-import React, { useState } from 'react';
-import { View, StyleSheet, Alert, TouchableOpacity } from 'react-native';
+import React, { useRef, useState } from 'react';
+import { View, StyleSheet, Alert, TextInput, TouchableOpacity } from 'react-native';
 import { AuthScreenLayout } from './AuthScreenLayout';
 import { FormTextInput } from '../../components/FormTextInput';
 import { PrimaryButton } from '../../components/PrimaryButton';
@@ -15,11 +15,15 @@ export const SignupScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const emailRef = useRef<TextInput>(null);
+  const passwordRef = useRef<TextInput>(null);
+  const confirmRef = useRef<TextInput>(null);
   const { signup } = useAuth();
   const { t } = useLanguage();
   const colors = useThemeColors();
 
   const handleSignup = async () => {
+    if (loading) return;
     const nameTrim = name.trim();
     const emailTrim = email.trim();
 
@@ -51,9 +55,20 @@ export const SignupScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
 
   return (
     <AuthScreenLayout title={t('auth.createAccount')} onBack={() => navigation.navigate('Landing')}>
-      <FormTextInput label={t('auth.name')} value={name} onChangeText={setName} autoCapitalize="words" textContentType="name" autoComplete="name" returnKeyType="next" />
+      <FormTextInput
+        label={t('auth.name')}
+        value={name}
+        onChangeText={setName}
+        autoCapitalize="words"
+        textContentType="name"
+        autoComplete="name"
+        returnKeyType="next"
+        submitBehavior="submit"
+        onSubmitEditing={() => emailRef.current?.focus()}
+      />
 
       <FormTextInput
+        ref={emailRef}
         label={t('auth.email')}
         value={email}
         onChangeText={setEmail}
@@ -63,24 +78,33 @@ export const SignupScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
         autoComplete="username"
         autoCorrect={false}
         returnKeyType="next"
+        submitBehavior="submit"
+        onSubmitEditing={() => passwordRef.current?.focus()}
       />
 
       <FormTextInput
+        ref={passwordRef}
         label={t('auth.password')}
         value={password}
         onChangeText={setPassword}
         secureTextEntry
         textContentType="newPassword"
         autoComplete="new-password"
+        returnKeyType="next"
+        submitBehavior="submit"
+        onSubmitEditing={() => confirmRef.current?.focus()}
       />
 
       <FormTextInput
+        ref={confirmRef}
         label={t('auth.confirmPassword')}
         value={confirmPassword}
         onChangeText={setConfirmPassword}
         secureTextEntry
         textContentType="newPassword"
         autoComplete="new-password"
+        returnKeyType="go"
+        onSubmitEditing={handleSignup}
       />
 
       <PrimaryButton title={t('auth.createAccount')} onPress={handleSignup} loading={loading} />

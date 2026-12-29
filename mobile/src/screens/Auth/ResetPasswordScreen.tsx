@@ -1,6 +1,6 @@
 import { authErrorMessage } from '../../utils/authErrorMessage';
-import React, { useState } from 'react';
-import { View, StyleSheet, TouchableOpacity, Alert } from 'react-native';
+import React, { useRef, useState } from 'react';
+import { View, StyleSheet, TextInput, TouchableOpacity, Alert } from 'react-native';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { AuthScreenLayout } from './AuthScreenLayout';
 import { AppText } from '../../components/AppText';
@@ -19,7 +19,9 @@ export const ResetPasswordScreen: React.FC<{ navigation: any; route: any }> = ({
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [resendLoading, setResendLoading] = useState(false);
+  const confirmRef = useRef<TextInput>(null);
   const handleReset = async () => {
+    if (loading) return;
     const otpString = otp.join('');
     if (otpString.length !== 6) {
       Alert.alert(t('common.error'), t('alerts.somethingWentWrong'));
@@ -80,15 +82,21 @@ export const ResetPasswordScreen: React.FC<{ navigation: any; route: any }> = ({
         secureTextEntry
         textContentType="newPassword"
         autoComplete="new-password"
+        returnKeyType="next"
+        submitBehavior="submit"
+        onSubmitEditing={() => confirmRef.current?.focus()}
       />
 
       <FormTextInput
+        ref={confirmRef}
         label={t('auth.confirmPassword')}
         value={confirmPassword}
         onChangeText={setConfirmPassword}
         secureTextEntry
         textContentType="newPassword"
         autoComplete="new-password"
+        returnKeyType="go"
+        onSubmitEditing={handleReset}
       />
 
       <PrimaryButton

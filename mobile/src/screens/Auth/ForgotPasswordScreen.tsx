@@ -13,6 +13,7 @@ export const ForgotPasswordScreen: React.FC<{ navigation: any }> = ({ navigation
   const { t } = useLanguage();
 
   const handleSubmit = async () => {
+    if (loading) return;
     const trimmed = email.trim();
     if (!trimmed) {
       Alert.alert(t('common.error'), t('alerts.fillRequiredFields'));
@@ -41,6 +42,8 @@ export const ForgotPasswordScreen: React.FC<{ navigation: any }> = ({ navigation
         textContentType="emailAddress"
         autoComplete="email"
         autoCorrect={false}
+        returnKeyType="go"
+        onSubmitEditing={handleSubmit}
       />
 
       <PrimaryButton title={t('auth.sendResetCode')} onPress={handleSubmit} loading={loading} />

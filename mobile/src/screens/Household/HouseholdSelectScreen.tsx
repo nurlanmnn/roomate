@@ -153,16 +153,18 @@ export const HouseholdSelectScreen: React.FC<{ navigation: any }> = ({ navigatio
           onPress={() => navigation.navigate('Settings', { fromHouseholdSelect: true })} />}
       />
       {firstTime ? (
-        <ScrollView style={styles.scrollView} contentContainerStyle={styles.setup} bounces={false}>
-          <AppText style={styles.setupBody}>{t('household.setupBody')}</AppText>
-          <View style={styles.setupLevel} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-            <Level people={[]} settledPeople={user ? [{ id: user._id, name: user.name, avatar: user.avatarUrl }] : []} myId={user?._id} />
-          </View>
+        <View style={styles.setup}>
+          <ScrollView style={styles.scrollView} contentContainerStyle={styles.setupContent} bounces={false}>
+            <AppText maxFontSizeMultiplier={1.6} style={styles.setupBody}>{t('household.setupBody')}</AppText>
+            <View style={styles.setupLevel} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+              <Level people={[]} settledPeople={user ? [{ id: user._id, name: user.name, avatar: user.avatarUrl }] : []} myId={user?._id} />
+            </View>
+          </ScrollView>
           <View style={styles.setupActions}>
             <PrimaryButton title={t('household.createHousehold')} onPress={() => setCreateModalVisible(true)} />
             <PrimaryButton title={t('household.joinWithCode')} variant="outline" style={{ backgroundColor: colors.canvas }} onPress={() => setJoinModalVisible(true)} />
           </View>
-        </ScrollView>
+        </View>
       ) : (
       <View style={{ flex: 1 }}>
         <ScrollView
@@ -240,10 +242,11 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>, insetBottom: nu
   safeArea: { flex: 1 },
   scrollView: { flex: 1 },
   scrollContent: { flexGrow: 1, paddingTop: spacing.xl, paddingBottom: Math.max(spacing.xl, insetBottom + spacing.lg) },
-  setup: { flexGrow: 1 },
+  setup: { flex: 1 },
+  setupContent: { flexGrow: 1 },
   setupBody: { fontSize: 17, lineHeight: 24, color: colors.textSecondary, paddingHorizontal: spacing.xl, paddingTop: spacing.xs },
   setupLevel: { flexGrow: 1, justifyContent: 'flex-end' },
-  setupActions: { backgroundColor: colors.tint, paddingHorizontal: spacing.xl, paddingTop: spacing.xl, paddingBottom: insetBottom + spacing.lg, gap: spacing.md },
+  setupActions: { backgroundColor: colors.tint, paddingHorizontal: spacing.xl, paddingTop: spacing.md, paddingBottom: insetBottom + spacing.lg, gap: spacing.md },
   section: { marginBottom: spacing.lg },
   loadingBlock: { paddingVertical: spacing.xxxl, alignItems: 'center', justifyContent: 'center' },
   actionsSection: { marginTop: spacing.md },

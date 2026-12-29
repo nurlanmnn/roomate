@@ -4,7 +4,10 @@ import type { i18n } from '../locales';
 const KNOWN: Record<string, string> = {
   'Invalid OTP': 'auth.wrongCode',
   'OTP has expired': 'auth.codeExpired',
+  'Invalid or expired reset code': 'auth.wrongCode',
+  'Reset code has expired': 'auth.codeExpired',
   'Too many invalid attempts. Request a new code.': 'auth.codeTries',
+  'Too many invalid attempts. Request a new reset code.': 'auth.codeTries',
   'An account with this email already exists': 'auth.emailExists',
 };
 

@@ -5,7 +5,7 @@ import { AppText } from '../../components/AppText';
 import { SanctuaryScreenShell } from '../../components/sanctuary/SanctuaryScreenShell';
 import { HeaderIconButton } from '../../components/ui/ScreenHeader';
 import { useLanguage } from '../../context/LanguageContext';
-import { fontSizes, fontWeights, spacing, useThemeColors } from '../../theme';
+import { DISPLAY_MAX_FONT_SCALE, fontSizes, fontWeights, spacing, useThemeColors } from '../../theme';
 
 type AuthScreenLayoutProps = {
   title?: string;
@@ -24,12 +24,12 @@ export const AuthScreenLayout: React.FC<AuthScreenLayoutProps> = ({
 
   return (
     <SanctuaryScreenShell edges={[]}>
-      <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      <KeyboardAvoidingView style={[styles.fill, { paddingTop: insets.top }]} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}>
         <ScrollView style={styles.fill} contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
           <View style={[
             styles.content,
-            { paddingTop: insets.top + spacing.xs, paddingBottom: insets.bottom + spacing.xl },
+            { paddingTop: spacing.xs, paddingBottom: insets.bottom + spacing.xl },
           ]}>
             <View style={styles.column}>
               {onBack ? (
@@ -37,8 +37,8 @@ export const AuthScreenLayout: React.FC<AuthScreenLayoutProps> = ({
                   <HeaderIconButton icon="chevron-left" onPress={onBack} accessibilityLabel={t('common.back')} />
                 </View>
               ) : null}
-              {title ? <AppText accessibilityRole="header" style={[styles.title, !subtitle && styles.titleAlone, { color: colors.text }]}>{title}</AppText> : null}
-              {subtitle ? <AppText style={[styles.subtitle, { color: colors.textSecondary }]}>{subtitle}</AppText> : null}
+              {title ? <AppText accessibilityRole="header" maxFontSizeMultiplier={DISPLAY_MAX_FONT_SCALE} style={[styles.title, !subtitle && styles.titleAlone, { color: colors.text }]}>{title}</AppText> : null}
+              {subtitle ? <AppText maxFontSizeMultiplier={1.5} style={[styles.subtitle, { color: colors.textSecondary }]}>{subtitle}</AppText> : null}
               {children}
             </View>
           </View>
