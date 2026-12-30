@@ -1,6 +1,6 @@
 # App Store listing (English, U.S.)
 
-Source of truth for the App Store Connect product page. Screenshots (6.3" slot, 1206 × 2622; Apple scales them for other iPhones) are in `screenshots/`, in upload order. They were captured from the iPhone 17 Pro Max simulator against the local seed (`backend/scripts/seed-redesign-test.ts`), so all names and amounts are fictional.
+Source of truth for the App Store Connect product page. Screenshots (6.3" slot, 1206 × 2622; Apple scales them for other iPhones) are in `screenshots/`, in upload order. They were captured on December 30, 2026 from an iPhone 17 Pro simulator against the local seed (`backend/scripts/seed-redesign-test.ts`), so all names and amounts are fictional.
 
 ## Subtitle (30, set in App Information)
 

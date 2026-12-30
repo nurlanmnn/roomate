@@ -36,10 +36,12 @@ const lightColors = {
   primaryUltraSoft: '#EEF1FB',
   onPrimary: '#FFFFFF',
 
-  // Marigold (the one loud accent; always carries ink text)
+  // Logo: roof and roommate, then you
+  logoRoof: '#1D3BA8',
+  logoYou: '#93A8FF',
+
+  // Charts only
   marigold: '#F2B705',
-  marigoldSoft: '#FDF3CF',
-  onMarigold: '#10151F',
 
   // Secondary hues kept for charts and category coding
   accent: '#3D5BD0',
@@ -95,9 +97,10 @@ const darkColors: typeof lightColors = {
   primaryUltraSoft: '#161F47',
   onPrimary: '#0D1122',
 
+  logoRoof: '#FFFFFF',
+  logoYou: '#93A8FF',
+
   marigold: '#FFD84A',
-  marigoldSoft: '#3A3212',
-  onMarigold: '#0A0F26',
 
   accent: '#A3B7FF',
   accentDark: '#7C98FF',
