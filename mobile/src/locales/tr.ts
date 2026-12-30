@@ -738,6 +738,7 @@ export default {
 
   household: {
     blockedFromJoining: "Bu eve katılamazsın.",
+    confirmEmailFirst: "Önce e-postanı onayla. Kod almak için çıkış yapıp tekrar giriş yap.",
     selectHousehold: 'Ev seç',
     selectSubtitle: 'Yönetmek istediğin evi seç',
     createHousehold: 'Ev oluştur',

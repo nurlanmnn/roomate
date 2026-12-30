@@ -16,6 +16,8 @@ import { backfillAvatarVersion } from '../utils/avatarBackfill';
 import { runInBackground } from '../utils/background';
 import { pushLanguage, pushTimeZone } from '../utils/pushText';
 import { safeError } from '../utils/safeError';
+import { emailLimits, loginLimits, passwordCheckLimits, rememberNetwork, takeQuota } from '../utils/quota';
+import { mustVerifyEmail } from '../utils/verifiedEmail';
 import { loginRateLimiter, otpRateLimiter, signupRateLimiter } from '../middleware/security';
 
 const router = express.Router();
@@ -77,6 +79,8 @@ const checkOtp = async (
 // bcrypt ignores everything past 72 bytes, so a longer password would only be partly checked.
 const passwordTooLong = (password: string): boolean => Buffer.byteLength(password) > 72;
 const PASSWORD_TOO_LONG = { error: 'Password is too long. Use 72 characters or fewer.' };
+
+const TOO_MANY = { error: 'Too many attempts. Please try again later.' };
 
 const signupSchema = z.object({
   name: trimmedString(1, 80),
@@ -144,6 +148,8 @@ router.post('/signup', signupRateLimiter, async (req: Request, res: Response) =>
       return res.status(400).json({ error: 'An account with this email already exists' });
     }
 
+    if (!(await takeQuota(await emailLimits('signup', email, req.ip))).ok) return res.status(429).json(TOO_MANY);
+
     // Hash password
     const passwordHash = await bcrypt.hash(password, 10);
 
@@ -196,6 +202,10 @@ router.post('/login', loginRateLimiter, async (req: Request, res: Response) => {
   try {
     const { email, password } = loginSchema.parse(req.body);
 
+    // Counted before the password is checked, so guesses sent at the same moment each use one up.
+    const attempt = await takeQuota(await loginLimits(email, req.ip));
+    if (!attempt.ok) return res.status(429).json(TOO_MANY);
+
     // Find user
     const user = await User.findOne({ email }).select('-avatarUrl -pushDevices');
     if (!user) {
@@ -210,6 +220,8 @@ router.post('/login', loginRateLimiter, async (req: Request, res: Response) => {
       return res.status(401).json({ error: 'Invalid email or password' });
     }
 
+    await Promise.all([attempt.refund(), rememberNetwork(email, req.ip)]);
+
     // Generate JWT
     const token = createSessionToken(user._id.toString(), user.sessionsValidAfter);
 
@@ -220,6 +232,7 @@ router.post('/login', loginRateLimiter, async (req: Request, res: Response) => {
         name: user.name,
         email: user.email,
         isEmailVerified: user.isEmailVerified,
+        mustVerifyEmail: mustVerifyEmail(user),
         avatarVersion: user.avatarVersion,
         notificationPreferences:
           user.notificationPreferences || { ...DEFAULT_NOTIFICATION_PREFERENCES },
@@ -378,6 +391,8 @@ router.post('/request-email-change', authMiddleware, async (req: Request, res: R
       return res.status(400).json({ error: 'An account with this email already exists' });
     }
 
+    if (!(await takeQuota(await emailLimits('change', newEmail, req.ip, userId))).ok) return res.status(429).json(TOO_MANY);
+
     await EmailVerificationToken.deleteMany({ userId: userIdObj });
 
     const otp = generateOtp();
@@ -492,10 +507,13 @@ router.post('/change-password', authMiddleware, async (req: Request, res: Respon
       return res.status(404).json({ error: 'User not found' });
     }
 
+    const attempt = await takeQuota(passwordCheckLimits(userId));
+    if (!attempt.ok) return res.status(429).json(TOO_MANY);
     const ok = await bcrypt.compare(data.currentPassword, user.passwordHash);
     if (!ok) {
       return res.status(400).json({ error: 'Current password is incorrect' });
     }
+    await attempt.refund();
 
     user.passwordHash = await bcrypt.hash(data.newPassword, 10);
     if (data.signOutOthers) user.sessionsValidAfter = sessionRevocationTime(user.sessionsValidAfter);
@@ -530,10 +548,13 @@ router.post('/delete-account', authMiddleware, async (req: Request, res: Respons
       return res.status(404).json({ error: 'User not found' });
     }
 
+    const attempt = await takeQuota(passwordCheckLimits(userId));
+    if (!attempt.ok) return res.status(429).json(TOO_MANY);
     const ok = await bcrypt.compare(data.password, user.passwordHash);
     if (!ok) {
       return res.status(400).json({ error: 'Password is incorrect' });
     }
+    await attempt.refund();
 
     // Prevent orphaning households
     const ownsHousehold = () => Household.exists({ ownerId: userIdObj });
@@ -618,6 +639,7 @@ router.post('/verify-email', otpRateLimiter, async (req: Request, res: Response)
     // Update user
     user.isEmailVerified = true;
     await user.save();
+    await rememberNetwork(email, req.ip);
 
     res.json({ success: true });
   } catch (error) {
@@ -633,16 +655,13 @@ router.post('/verify-email', otpRateLimiter, async (req: Request, res: Response)
 router.post('/resend-verification', otpRateLimiter, async (req: Request, res: Response) => {
   try {
     const { email } = resendVerificationSchema.parse(req.body);
+    // Before the lookup, so the answer never tells whether the account exists.
+    if (!(await takeQuota(await emailLimits('verify', email, req.ip))).ok) return res.status(429).json(TOO_MANY);
 
     const user = await User.findOne({ email }).select('-avatarUrl -pushDevices');
-    if (!user) {
-      // Don't reveal if email exists
-      return res.json({ message: 'If the email exists and is not verified, a verification email has been sent' });
-    }
-
-    if (user.isEmailVerified) {
-      return res.json({ message: 'Email is already verified' });
-    }
+    // The same answer whether the account is missing, confirmed or not
+    const sent = { message: 'If the email exists and is not verified, a verification email has been sent' };
+    if (!user || user.isEmailVerified) return res.json(sent);
 
     // Delete old signup OTPs only (keep pending email-change and password-reset tokens)
     await EmailVerificationToken.deleteMany({
@@ -667,7 +686,7 @@ router.post('/resend-verification', otpRateLimiter, async (req: Request, res: Re
       return res.status(500).json({ error: 'Failed to send email' });
     }
 
-    res.json({ message: 'Verification email sent' });
+    res.json(sent);
   } catch (error) {
     if (error instanceof z.ZodError) {
       return res.status(400).json({ error: 'Invalid input', details: error.errors });
@@ -681,6 +700,8 @@ router.post('/resend-verification', otpRateLimiter, async (req: Request, res: Re
 router.post('/forgot-password', otpRateLimiter, async (req: Request, res: Response) => {
   try {
     const { email } = forgotPasswordSchema.parse(req.body);
+    // Before the lookup, so the answer never tells whether the account exists.
+    if (!(await takeQuota(await emailLimits('reset', email, req.ip))).ok) return res.status(429).json(TOO_MANY);
 
     const user = await User.findOne({ email }).select('-avatarUrl -pushDevices');
     if (!user) {
@@ -753,9 +774,12 @@ router.post('/reset-password', otpRateLimiter, async (req: Request, res: Respons
     }
 
     user.passwordHash = await bcrypt.hash(newPassword, 10);
+    // The code went to this address, so it is confirmed too.
+    user.isEmailVerified = true;
     user.sessionsValidAfter = sessionRevocationTime(user.sessionsValidAfter);
     await user.save();
     invalidateSessionCache(user._id.toString());
+    await rememberNetwork(email, req.ip);
 
     res.json({ success: true });
   } catch (error) {

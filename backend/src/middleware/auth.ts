@@ -4,6 +4,7 @@ import mongoose from 'mongoose';
 import { config } from '../config/env';
 import { User } from '../models/User';
 import { isSessionRevoked } from '../utils/sessions';
+import { takeQuota, writeLimits } from '../utils/quota';
 
 export interface JWTPayload {
   userId: string;
@@ -70,6 +71,11 @@ export const authMiddleware = async (
   } catch (error) {
     console.error('Session lookup failed:', error);
     res.status(503).json({ error: 'Service temporarily unavailable, please try again.' });
+    return;
+  }
+
+  if (['POST', 'PUT', 'PATCH'].includes(req.method) && !(await takeQuota(writeLimits(decoded.userId))).ok) {
+    res.status(429).json({ error: 'Too many requests, please try again later.' });
     return;
   }
 

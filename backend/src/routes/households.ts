@@ -6,6 +6,8 @@ import { Settlement } from '../models/Settlement';
 import { User } from '../models/User';
 import { Report } from '../models/Report';
 import { authMiddleware } from '../middleware/auth';
+import { householdLimits, reportLimits, takeQuota } from '../utils/quota';
+import { EMAIL_UNVERIFIED, needsVerifiedEmail } from '../utils/verifiedEmail';
 import { inviteLimiter, reportLimiter } from '../middleware/security';
 import { notificationService } from '../services/notificationService';
 import { runInBackground } from '../utils/background';
@@ -100,6 +102,10 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
     }
 
     const { name, address, addressLocation, currency } = createHouseholdSchema.parse(req.body);
+    if (await needsVerifiedEmail(userId)) return res.status(403).json(EMAIL_UNVERIFIED);
+    if (!(await takeQuota(householdLimits(userId))).ok) {
+      return res.status(429).json({ error: 'You have created a lot of households today. Please try again tomorrow.' });
+    }
 
     const joinCode = await createUniqueJoinCode();
     if (!joinCode) {
@@ -175,6 +181,7 @@ router.post('/join', authMiddleware, inviteLimiter, async (req: Request, res: Re
     }
 
     const { joinCode } = joinHouseholdSchema.parse(req.body);
+    if (await needsVerifiedEmail(userId)) return res.status(403).json(EMAIL_UNVERIFIED);
 
     const userIdObj = new mongoose.Types.ObjectId(userId);
     const household = await Household.findOneAndUpdate(
@@ -308,6 +315,10 @@ router.post('/:id/reports', authMiddleware, reportLimiter, async (req: Request, 
       $or: [{ participants: reportedUserId }, { paidBy: reportedUserId }],
     })) {
       return res.status(404).json({ error: 'User not found in this household' });
+    }
+
+    if (!(await takeQuota(reportLimits(reporterId))).ok) {
+      return res.status(429).json({ error: 'Too many reports, please try again later.' });
     }
 
     const report = new Report({ householdId: id, reporterId, reportedUserId, reason, note });

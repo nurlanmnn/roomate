@@ -738,6 +738,7 @@ export default {
 
   household: {
     blockedFromJoining: "Tu ne peux pas rejoindre ce foyer.",
+    confirmEmailFirst: "Confirme d’abord ton e-mail. Déconnecte-toi puis reconnecte-toi pour recevoir un code.",
     selectHousehold: 'Sélectionner un foyer',
     selectSubtitle: 'Choisis le foyer que tu souhaites gérer',
     createHousehold: 'Créer un foyer',

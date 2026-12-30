@@ -21,7 +21,8 @@ interface AuthContextType {
   isLoading: boolean;
   authRetryNeeded: boolean;
   retryAuth: () => Promise<void>;
-  login: (email: string, password: string) => Promise<void>;
+  /** False when the email still has to be confirmed; nobody is signed in then. */
+  login: (email: string, password: string) => Promise<boolean>;
   signup: (name: string, email: string, password: string) => Promise<void>;
   /** After the email code: signs in with what was just typed at sign-up. False when that is no longer known. */
   finishSignup: (email: string) => Promise<boolean>;
@@ -143,6 +144,10 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   const login = useCallback(async (email: string, password: string) => {
     const { user: currentUser } = await authApi.login({ email, password });
+    if (currentUser.mustVerifyEmail) {
+      pendingSignup.current = { email, password };
+      return false;
+    }
     pendingSignup.current = null;
     const gen = ++sessionGen.current;
     clearAllCache();
@@ -150,8 +155,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     await profileQueue;
     await clearSelectedHousehold();
     await prepareUser(currentUser, gen);
-    if (gen !== sessionGen.current) return;
-    prefetch('households:list', () => householdsApi.getHouseholds());
+    if (gen === sessionGen.current) prefetch('households:list', () => householdsApi.getHouseholds());
+    return true;
   }, [prepareUser]);
 
   const signup = useCallback(async (name: string, email: string, password: string) => {
@@ -162,8 +167,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const finishSignup = useCallback(async (email: string) => {
     const pending = pendingSignup.current;
     if (!pending || pending.email !== email) return false;
-    await login(pending.email, pending.password);
-    return true;
+    return login(pending.email, pending.password);
   }, [login]);
 
   const logout = useCallback(async () => {

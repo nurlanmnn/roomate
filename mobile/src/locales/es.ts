@@ -738,6 +738,7 @@ export default {
 
   household: {
     blockedFromJoining: "No puedes unirte a este hogar.",
+    confirmEmailFirst: "Confirma primero tu correo. Cierra sesión y vuelve a entrar para recibir un código.",
     selectHousehold: 'Seleccionar hogar',
     selectSubtitle: 'Elige el hogar que quieres gestionar',
     createHousehold: 'Crear hogar',

@@ -5,6 +5,7 @@ import { FormTextInput } from '../../components/FormTextInput';
 import { AuthScreenLayout } from './AuthScreenLayout';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { AppText } from '../../components/AppText';
+import { authApi } from '../../api/authApi';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { useThemeColors, spacing, fontSizes, fontWeights } from '../../theme';
@@ -28,7 +29,12 @@ export const LoginScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
 
     setLoading(true);
     try {
-      await login(emailTrim, password);
+      if (!(await login(emailTrim, password))) {
+        // The code from sign-up has usually expired, so a new one goes out. If that fails, the
+        // next screen can send it again.
+        await authApi.resendVerification(emailTrim).catch(() => {});
+        navigation.navigate('VerifyEmail', { email: emailTrim });
+      }
     } catch (error: any) {
       Alert.alert(t('common.error'), authErrorMessage(error, t));
     } finally {

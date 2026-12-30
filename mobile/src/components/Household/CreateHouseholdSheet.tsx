@@ -64,8 +64,10 @@ export const CreateHouseholdSheet: React.FC<CreateHouseholdSheetProps> = ({ visi
       // Home opens on the invite code.
       onCreated(household);
     } catch (error: unknown) {
-      const err = error as { response?: { data?: { error?: string } } };
-      Alert.alert(t('common.error'), err.response?.data?.error || t('alerts.somethingWentWrong'));
+      const err = error as { response?: { data?: { error?: string; code?: string } } };
+      Alert.alert(t('common.error'), err.response?.data?.code === 'EMAIL_UNVERIFIED'
+        ? t('household.confirmEmailFirst')
+        : err.response?.data?.error || t('alerts.somethingWentWrong'));
     } finally {
       setSaving(false);
     }
