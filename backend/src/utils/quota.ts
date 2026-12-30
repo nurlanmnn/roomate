@@ -28,7 +28,7 @@ const slot = ({ name, subject, windowMs }: Limit) => {
 const take = async (limit: Limit) => {
   const { _id, expiresAt } = slot(limit);
   const update = { $inc: { count: 1 }, ...(expiresAt ? { $setOnInsert: { expiresAt } } : {}) };
-  const add = () => UsageCount.findOneAndUpdate({ _id }, update, { upsert: true, new: true }).lean();
+  const add = () => UsageCount.findOneAndUpdate({ _id }, update, { upsert: true, returnDocument: 'after' }).lean();
   const refund = async () => { await UsageCount.updateOne({ _id }, { $inc: { count: -1 } }); };
   const counted = await add().catch((error) => {
     // Two first uses at the same moment: the second finds the counter there.

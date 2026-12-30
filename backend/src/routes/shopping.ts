@@ -60,7 +60,7 @@ router.get('/household/:householdId/item-stats', authMiddleware, async (req: Req
     res.json(await getShoppingStats(householdId));
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+      return res.status(400).json({ error: 'Invalid input', details: error.issues });
     }
     console.error('Get shopping item stats error:', error);
     res.status(500).json({ error: 'Internal server error' });
@@ -89,7 +89,7 @@ router.get('/household/:householdId/overview', authMiddleware, async (req: Reque
     res.json({ lists, selectedListId, active, completed });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+      return res.status(400).json({ error: 'Invalid input', details: error.issues });
     }
     console.error('Get shopping overview error:', error);
     res.status(500).json({ error: 'Internal server error' });
@@ -115,7 +115,7 @@ router.get('/lists/household/:householdId', authMiddleware, async (req: Request,
     res.json(await getShoppingLists(householdId));
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+      return res.status(400).json({ error: 'Invalid input', details: error.issues });
     }
     console.error('Get shopping lists error:', error);
     res.status(500).json({ error: 'Internal server error' });
@@ -153,7 +153,7 @@ router.post('/lists', authMiddleware, async (req: Request, res: Response) => {
     res.status(201).json(list);
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+      return res.status(400).json({ error: 'Invalid input', details: error.issues });
     }
     console.error('Create shopping list error:', error);
     const errorMessage = error instanceof Error ? error.message : 'Unknown error';
@@ -191,7 +191,7 @@ router.patch('/lists/:id', authMiddleware, async (req: Request, res: Response) =
     res.json(list);
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+      return res.status(400).json({ error: 'Invalid input', details: error.issues });
     }
     console.error('Update shopping list error:', error);
     res.status(500).json({ error: 'Internal server error' });
@@ -227,7 +227,7 @@ router.delete('/lists/:id', authMiddleware, async (req: Request, res: Response) 
     res.json({ success: true });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+      return res.status(400).json({ error: 'Invalid input', details: error.issues });
     }
     console.error('Delete shopping list error:', error);
     res.status(500).json({ error: 'Internal server error' });
@@ -350,7 +350,7 @@ router.get('/items/list/:listId', authMiddleware, async (req: Request, res: Resp
     res.json(await query.limit(500).lean().exec());
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+      return res.status(400).json({ error: 'Invalid input', details: error.issues });
     }
     console.error('Get shopping items error:', error);
     res.status(500).json({ error: 'Internal server error' });
@@ -419,7 +419,7 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
     res.status(201).json(item);
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+      return res.status(400).json({ error: 'Invalid input', details: error.issues });
     }
     console.error('Create shopping item error:', error);
     res.status(500).json({ error: 'Internal server error' });
@@ -480,7 +480,7 @@ router.patch('/:id', authMiddleware, async (req: Request, res: Response) => {
     res.json(item);
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+      return res.status(400).json({ error: 'Invalid input', details: error.issues });
     }
     console.error('Update shopping item error:', error);
     res.status(500).json({ error: 'Internal server error' });
@@ -512,7 +512,7 @@ router.delete('/:id', authMiddleware, async (req: Request, res: Response) => {
     res.json({ success: true });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+      return res.status(400).json({ error: 'Invalid input', details: error.issues });
     }
     console.error('Delete shopping item error:', error);
     res.status(500).json({ error: 'Internal server error' });

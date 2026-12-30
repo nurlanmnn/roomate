@@ -67,7 +67,7 @@ export const addProofLinks = async <T extends { _id: unknown; proofImageUrl?: st
 ): Promise<T[]> => {
   if (!items.length) return items;
   const proofs = await Settlement.find({
-    _id: { $in: items.map((item) => item._id) },
+    _id: { $in: items.map((item) => String(item._id)) },
     proofImageUrl: { $exists: true, $nin: [null, ''] },
   }).select('_id').lean();
   const ids = new Set(proofs.map((proof) => proof._id.toString()));

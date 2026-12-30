@@ -64,7 +64,7 @@ const checkOtp = async (
   const counted = await EmailVerificationToken.findOneAndUpdate(
     { _id: token._id, attempts: { $lt: token.maxAttempts } },
     { $inc: { attempts: 1 } },
-    { new: true }
+    { returnDocument: 'after' }
   );
   if (!counted) return 'locked';
   if (matchesOtp(counted, otp)) {
@@ -190,7 +190,7 @@ router.post('/signup', signupRateLimiter, async (req: Request, res: Response) =>
     });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+      return res.status(400).json({ error: 'Invalid input', details: error.issues });
     }
     console.error('Signup error:', safeError(error));
     res.status(500).json({ error: 'Internal server error' });
@@ -240,7 +240,7 @@ router.post('/login', loginRateLimiter, async (req: Request, res: Response) => {
     });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+      return res.status(400).json({ error: 'Invalid input', details: error.issues });
     }
     console.error('Login error:', safeError(error));
     res.status(500).json({ error: 'Internal server error' });
@@ -310,7 +310,7 @@ router.patch(
       res.json({ notificationPreferences: user.notificationPreferences });
     } catch (error) {
       if (error instanceof z.ZodError) {
-        return res.status(400).json({ error: 'Invalid input', details: error.errors });
+        return res.status(400).json({ error: 'Invalid input', details: error.issues });
       }
       console.error('Update notification preferences error:', safeError(error));
       res.status(500).json({ error: 'Internal server error' });
@@ -356,7 +356,7 @@ router.patch('/me', authMiddleware, async (req: Request, res: Response) => {
     });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+      return res.status(400).json({ error: 'Invalid input', details: error.issues });
     }
     console.error('Update profile error:', safeError(error));
     res.status(500).json({ error: 'Internal server error' });
@@ -414,7 +414,7 @@ router.post('/request-email-change', authMiddleware, async (req: Request, res: R
     res.json({ success: true });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+      return res.status(400).json({ error: 'Invalid input', details: error.issues });
     }
     console.error('Request email change error:', safeError(error));
     res.status(500).json({ error: 'Internal server error' });
@@ -484,7 +484,7 @@ router.post('/confirm-email-change', authMiddleware, async (req: Request, res: R
     });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+      return res.status(400).json({ error: 'Invalid input', details: error.issues });
     }
     console.error('Confirm email change error:', safeError(error));
     res.status(500).json({ error: 'Internal server error' });
@@ -525,7 +525,7 @@ router.post('/change-password', authMiddleware, async (req: Request, res: Respon
       : { success: true });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+      return res.status(400).json({ error: 'Invalid input', details: error.issues });
     }
     console.error('Change password error:', safeError(error));
     res.status(500).json({ error: 'Internal server error' });
@@ -593,7 +593,7 @@ router.post('/delete-account', authMiddleware, async (req: Request, res: Respons
     res.json({ success: true });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+      return res.status(400).json({ error: 'Invalid input', details: error.issues });
     }
     console.error('Delete account error:', safeError(error));
     res.status(500).json({ error: 'Internal server error' });
@@ -644,7 +644,7 @@ router.post('/verify-email', otpRateLimiter, async (req: Request, res: Response)
     res.json({ success: true });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+      return res.status(400).json({ error: 'Invalid input', details: error.issues });
     }
     console.error('Verify email error:', safeError(error));
     res.status(500).json({ error: 'Internal server error' });
@@ -689,7 +689,7 @@ router.post('/resend-verification', otpRateLimiter, async (req: Request, res: Re
     res.json(sent);
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+      return res.status(400).json({ error: 'Invalid input', details: error.issues });
     }
     console.error('Resend verification error:', safeError(error));
     res.status(500).json({ error: 'Internal server error' });
@@ -733,7 +733,7 @@ router.post('/forgot-password', otpRateLimiter, async (req: Request, res: Respon
     });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+      return res.status(400).json({ error: 'Invalid input', details: error.issues });
     }
     console.error('Forgot password error:', safeError(error));
     res.status(500).json({ error: 'Internal server error' });
@@ -784,7 +784,7 @@ router.post('/reset-password', otpRateLimiter, async (req: Request, res: Respons
     res.json({ success: true });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+      return res.status(400).json({ error: 'Invalid input', details: error.issues });
     }
     console.error('Reset password error:', safeError(error));
     res.status(500).json({ error: 'Internal server error' });
@@ -845,7 +845,7 @@ router.post('/push-token', authMiddleware, async (req: Request, res: Response) =
     res.json({ success: true });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+      return res.status(400).json({ error: 'Invalid input', details: error.issues });
     }
     console.error('Push token error:', safeError(error));
     res.status(500).json({ error: 'Internal server error' });
@@ -868,7 +868,7 @@ router.delete('/push-token', authMiddleware, async (req: Request, res: Response)
     res.json({ success: true });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+      return res.status(400).json({ error: 'Invalid input', details: error.issues });
     }
     console.error('Remove push token error:', safeError(error));
     res.status(500).json({ error: 'Internal server error' });

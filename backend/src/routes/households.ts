@@ -1,6 +1,6 @@
 import express, { Request, Response } from 'express';
 import { z } from 'zod';
-import { Household, SUPPORTED_CURRENCIES } from '../models/Household';
+import { Household, IHousehold, SUPPORTED_CURRENCIES } from '../models/Household';
 import { Expense } from '../models/Expense';
 import { Settlement } from '../models/Settlement';
 import { User } from '../models/User';
@@ -25,6 +25,18 @@ import { computeBalancesWithSince } from '../utils/balancesAggregate';
 import { getEventsPage, getShoppingStats, getSettlementsPage } from '../utils/householdReads';
 
 const router = express.Router();
+
+/** Ownership can change between reading a household and saving it, so the save checks it again. */
+const saveAsOwner = async (household: IHousehold, userId: string): Promise<boolean> => {
+  household.$where = { ownerId: new mongoose.Types.ObjectId(userId) };
+  try {
+    await household.save();
+    return true;
+  } catch (error) {
+    if (error instanceof mongoose.Error.DocumentNotFoundError) return false;
+    throw error;
+  }
+};
 
 const currencySchema = z
   .string()
@@ -131,7 +143,7 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
     res.status(201).json(household);
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+      return res.status(400).json({ error: 'Invalid input', details: error.issues });
     }
     console.error('Create household error:', error);
     res.status(500).json({ error: 'Internal server error' });
@@ -165,7 +177,7 @@ router.get('/invite/:code', authMiddleware, inviteLimiter, async (req: Request, 
     });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+      return res.status(400).json({ error: 'Invalid input', details: error.issues });
     }
     console.error('Preview invite error:', safeError(error));
     res.status(500).json({ error: 'Internal server error' });
@@ -191,7 +203,7 @@ router.post('/join', authMiddleware, inviteLimiter, async (req: Request, res: Re
         blockedUserIds: { $ne: userIdObj },
       },
       { $addToSet: { members: userIdObj } },
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (!household) {
       const existingHousehold = await Household.findOne({ joinCode: joinCode.toUpperCase() })
@@ -234,7 +246,7 @@ router.post('/join', authMiddleware, inviteLimiter, async (req: Request, res: Re
     res.json(household);
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+      return res.status(400).json({ error: 'Invalid input', details: error.issues });
     }
     console.error('Join household error:', safeError(error));
     res.status(500).json({ error: 'Internal server error' });
@@ -259,7 +271,7 @@ router.get('/:id/blocked', authMiddleware, async (req: Request, res: Response) =
     res.json(users);
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+      return res.status(400).json({ error: 'Invalid input', details: error.issues });
     }
     console.error('Get blocked users error:', safeError(error));
     res.status(500).json({ error: 'Internal server error' });
@@ -289,7 +301,7 @@ router.delete('/:id/blocked/:userId', authMiddleware, async (req: Request, res: 
     res.json({ success: true });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+      return res.status(400).json({ error: 'Invalid input', details: error.issues });
     }
     console.error('Unblock user error:', safeError(error));
     res.status(500).json({ error: 'Internal server error' });
@@ -342,7 +354,7 @@ router.post('/:id/reports', authMiddleware, reportLimiter, async (req: Request, 
     res.status(201).json({ success: true });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+      return res.status(400).json({ error: 'Invalid input', details: error.issues });
     }
     console.error('Report user error:', safeError(error));
     res.status(500).json({ error: 'Internal server error' });
@@ -366,7 +378,7 @@ router.get('/:id/dashboard', authMiddleware, async (req: Request, res: Response)
     res.json({ homeSummary, balances, events: events.items, shoppingStats, settlements });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+      return res.status(400).json({ error: 'Invalid input', details: error.issues });
     }
     console.error('Get household dashboard error:', error);
     res.status(500).json({ error: 'Internal server error' });
@@ -400,7 +412,7 @@ router.get('/:id', authMiddleware, async (req: Request, res: Response) => {
     res.json(household);
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+      return res.status(400).json({ error: 'Invalid input', details: error.issues });
     }
     console.error('Get household error:', error);
     res.status(500).json({ error: 'Internal server error' });
@@ -469,7 +481,9 @@ router.put('/:id', authMiddleware, async (req: Request, res: Response) => {
       household.currency = updates.currency as typeof household.currency;
     }
 
-    await household.save();
+    if (!(await saveAsOwner(household, userId))) {
+      return res.status(403).json({ error: 'Only the owner can update household settings' });
+    }
 
     await household.populate([
       { path: 'ownerId', select: USER_SUMMARY_SELECT },
@@ -490,7 +504,7 @@ router.put('/:id', authMiddleware, async (req: Request, res: Response) => {
     res.json(household);
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+      return res.status(400).json({ error: 'Invalid input', details: error.issues });
     }
     console.error('Update household error:', error);
     res.status(500).json({ error: 'Internal server error' });
@@ -524,7 +538,7 @@ router.get('/:id/transaction-count', authMiddleware, async (req: Request, res: R
     res.json({ expenseCount, settlementCount });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+      return res.status(400).json({ error: 'Invalid input', details: error.issues });
     }
     console.error('Transaction count error:', error);
     res.status(500).json({ error: 'Internal server error' });
@@ -573,7 +587,7 @@ router.put('/:id/notification-mute', authMiddleware, async (req: Request, res: R
     res.json({ muted: !!muted });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+      return res.status(400).json({ error: 'Invalid input', details: error.issues });
     }
     console.error('Toggle household mute error:', error);
     res.status(500).json({ error: 'Internal server error' });
@@ -604,7 +618,9 @@ router.post('/:id/regenerate-invite', authMiddleware, async (req: Request, res: 
     }
 
     household.joinCode = joinCode;
-    await household.save();
+    if (!(await saveAsOwner(household, userId))) {
+      return res.status(403).json({ error: 'Only the owner can regenerate the invite code' });
+    }
 
     await household.populate([
       { path: 'ownerId', select: USER_SUMMARY_SELECT },
@@ -614,7 +630,7 @@ router.post('/:id/regenerate-invite', authMiddleware, async (req: Request, res: 
     res.json(household);
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+      return res.status(400).json({ error: 'Invalid input', details: error.issues });
     }
     console.error('Regenerate invite error:', error);
     res.status(500).json({ error: 'Internal server error' });
@@ -649,7 +665,7 @@ router.post('/:id/owner', authMiddleware, async (req: Request, res: Response) =>
     const updatedHousehold = await Household.findOneAndUpdate(
       { _id: id, ownerId: userId, members: targetIdObj },
       { $set: { ownerId: targetIdObj } },
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (!updatedHousehold) {
       return res.status(409).json({ error: 'The household just changed. Try again.' });
@@ -669,7 +685,7 @@ router.post('/:id/owner', authMiddleware, async (req: Request, res: Response) =>
     res.json(updatedHousehold);
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+      return res.status(400).json({ error: 'Invalid input', details: error.issues });
     }
     console.error('Transfer ownership error:', safeError(error));
     res.status(500).json({ error: 'Internal server error' });
@@ -719,7 +735,7 @@ router.post('/:id/leave', authMiddleware, async (req: Request, res: Response) =>
         $pull: { members: userIdObj, notificationMutedBy: userIdObj },
         ...(newOwner ? { $set: { ownerId: newOwner } } : {}),
       },
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (!updatedHousehold) {
       return res.status(409).json({ error: 'The household just changed. Try again.' });
@@ -746,7 +762,7 @@ router.post('/:id/leave', authMiddleware, async (req: Request, res: Response) =>
     res.json({ success: true });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+      return res.status(400).json({ error: 'Invalid input', details: error.issues });
     }
     console.error('Leave household error:', error);
     res.status(500).json({ error: 'Internal server error' });
@@ -794,7 +810,7 @@ router.delete('/:id/members/:memberId', authMiddleware, async (req: Request, res
         $set: { joinCode },
         ...(block ? { $addToSet: { blockedUserIds: memberIdObj } } : {}),
       },
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (!updatedHousehold) {
       return res.status(404).json({ error: 'Member not found in this household' });
@@ -816,7 +832,7 @@ router.delete('/:id/members/:memberId', authMiddleware, async (req: Request, res
     res.json(updatedHousehold);
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+      return res.status(400).json({ error: 'Invalid input', details: error.issues });
     }
     console.error('Remove member error:', safeError(error));
     res.status(500).json({ error: 'Internal server error' });
@@ -846,7 +862,10 @@ router.delete('/:id', authMiddleware, async (req: Request, res: Response) => {
     const memberIds = household.members.map(m => m.toString());
     const householdName = household.name;
 
-    await Household.findByIdAndDelete(id);
+    const deleted = await Household.deleteOne({ _id: household._id, ownerId: household.ownerId });
+    if (!deleted.deletedCount) {
+      return res.status(403).json({ error: 'Only the owner can delete the household' });
+    }
 
     // Notify members about deletion
     runInBackground(
@@ -861,7 +880,7 @@ router.delete('/:id', authMiddleware, async (req: Request, res: Response) => {
     res.json({ success: true });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+      return res.status(400).json({ error: 'Invalid input', details: error.issues });
     }
     console.error('Delete household error:', error);
     res.status(500).json({ error: 'Internal server error' });

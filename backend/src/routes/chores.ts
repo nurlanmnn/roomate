@@ -88,7 +88,7 @@ router.get('/household/:householdId', authMiddleware, async (req: Request, res: 
     res.json(list);
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+      return res.status(400).json({ error: 'Invalid input', details: error.issues });
     }
     console.error('Get chores error:', error);
     res.status(500).json({ error: 'Internal server error' });
@@ -157,7 +157,7 @@ router.get('/household/:householdId/schedule', authMiddleware, async (req: Reque
     res.json(assignments);
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+      return res.status(400).json({ error: 'Invalid input', details: error.issues });
     }
     console.error('Get schedule error:', error);
     res.status(500).json({ error: 'Internal server error' });
@@ -198,7 +198,7 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
     res.status(201).json(chore);
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+      return res.status(400).json({ error: 'Invalid input', details: error.issues });
     }
     console.error('Create chore error:', error);
     res.status(500).json({ error: 'Internal server error' });
@@ -240,7 +240,7 @@ router.patch('/:id', authMiddleware, async (req: Request, res: Response) => {
     res.json(chore);
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+      return res.status(400).json({ error: 'Invalid input', details: error.issues });
     }
     console.error('Update chore error:', error);
     res.status(500).json({ error: 'Internal server error' });
@@ -381,7 +381,7 @@ async function toggleChoreCompletion(
     res.json(mapChoreToListItem(chore, serverToday(), access.household.members));
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+      return res.status(400).json({ error: 'Invalid input', details: error.issues });
     }
     console.error(`${action} chore error:`, error);
     res.status(500).json({ error: 'Internal server error' });
@@ -448,7 +448,7 @@ router.post('/:id/override', authMiddleware, async (req: Request, res: Response)
     res.json(mapChoreToListItem(chore, serverToday(), access.household.members));
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+      return res.status(400).json({ error: 'Invalid input', details: error.issues });
     }
     console.error('Override chore error:', error);
     res.status(500).json({ error: 'Internal server error' });
@@ -488,7 +488,7 @@ router.delete('/:id/override', authMiddleware, async (req: Request, res: Respons
     res.json(mapChoreToListItem(chore, serverToday(), access.household.members));
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+      return res.status(400).json({ error: 'Invalid input', details: error.issues });
     }
     console.error('Clear override chore error:', error);
     res.status(500).json({ error: 'Internal server error' });
@@ -514,7 +514,7 @@ router.delete('/:id', authMiddleware, async (req: Request, res: Response) => {
     res.json({ success: true });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+      return res.status(400).json({ error: 'Invalid input', details: error.issues });
     }
     console.error('Delete chore error:', error);
     res.status(500).json({ error: 'Internal server error' });

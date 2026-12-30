@@ -34,9 +34,9 @@ export const proofUrl = (origin: string, secret: string, id: string, now = Date.
 };
 
 /** Walk serialized JSON so lean docs, Mongoose docs and hand-built mappers agree. */
-export const transformMediaJson = (value: unknown, origin: string, secret: string): unknown => {
+export const transformMediaJson = (value: unknown, origin: string, secret: string, viewerId?: string): unknown => {
   if (Array.isArray(value)) {
-    value.forEach((item) => transformMediaJson(item, origin, secret));
+    value.forEach((item) => transformMediaJson(item, origin, secret, viewerId));
   } else if (value && typeof value === 'object') {
     const obj = value as Record<string, unknown>;
     const id = typeof obj._id === 'string' ? obj._id : '';
@@ -48,11 +48,15 @@ export const transformMediaJson = (value: unknown, origin: string, secret: strin
     }
     delete obj.avatarVersion;
     delete obj.pushDevices;
+    // Who else muted the household is private; the app only needs the viewer's own entry.
+    if (Array.isArray(obj.notificationMutedBy)) {
+      obj.notificationMutedBy = obj.notificationMutedBy.filter((userId) => userId === viewerId);
+    }
     // Proof links are added explicitly after querying only their presence.
     if (typeof obj.proofImageUrl === 'string' && !/^https?:\/\//i.test(obj.proofImageUrl)) {
       delete obj.proofImageUrl;
     }
-    Object.values(obj).forEach((item) => transformMediaJson(item, origin, secret));
+    Object.values(obj).forEach((item) => transformMediaJson(item, origin, secret, viewerId));
   }
   return value;
 };
