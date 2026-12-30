@@ -92,7 +92,7 @@ Checked against Apple's definitions on December 30, 2026. Expected result: 4+ (B
 
 ## Other settings
 
-- Content rights: uses third-party content (address suggestions from OpenStreetMap, via Photon), with the right to use it.
+- Content rights: uses third-party content (address suggestions from Apple Maps, or OpenStreetMap when that is missing), with the right to use it.
 - Release: manual, so it goes public only when we choose.
 - Mainland China: left out; it needs two extra filings.
 
