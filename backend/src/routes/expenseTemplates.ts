@@ -12,7 +12,7 @@ const router = express.Router();
 
 const expenseTemplateShareSchema = z.object({
   userId: objectIdSchema,
-  amount: z.number().min(0).optional(),
+  amount: z.number().min(0).max(1e10).optional(),
 });
 
 const createExpenseTemplateSchema = z.object({
@@ -21,8 +21,8 @@ const createExpenseTemplateSchema = z.object({
   description: optionalTrimmedString(2000),
   category: optionalTrimmedString(80),
   splitMethod: z.enum(['even', 'manual']),
-  defaultParticipants: z.array(objectIdSchema).min(1),
-  defaultShares: z.array(expenseTemplateShareSchema).optional(),
+  defaultParticipants: z.array(objectIdSchema).min(1).max(100),
+  defaultShares: z.array(expenseTemplateShareSchema).max(100).optional(),
 });
 
 const updateExpenseTemplateSchema = createExpenseTemplateSchema.partial().extend({

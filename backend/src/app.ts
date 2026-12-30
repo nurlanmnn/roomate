@@ -1,6 +1,6 @@
 import path from 'path';
 import crypto from 'crypto';
-import express from 'express';
+import express, { NextFunction, Request, Response } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import { config } from './config/env';
@@ -15,6 +15,7 @@ import shoppingRoutes from './routes/shopping';
 import eventRoutes from './routes/events';
 import mediaRoutes from './routes/media';
 import { mediaJson } from './middleware/mediaJson';
+import { safeError } from './utils/safeError';
 import { runInBackground } from './utils/background';
 import { backfillAvatarVersion } from './utils/avatarBackfill';
 import choreRoutes from './routes/chores';
@@ -261,5 +262,13 @@ app.use('/settlements', settlementRoutes);
 app.use('/shopping', shoppingRoutes);
 app.use('/events', eventRoutes);
 app.use('/chores', choreRoutes);
+
+/** Requests that never reach a route: broken JSON, too large, bad characters in the address. */
+app.use((err: Error & { status?: number }, _req: Request, res: Response, next: NextFunction) => {
+  if (res.headersSent) return next(err);
+  const status = err.status && err.status >= 400 && err.status < 500 ? err.status : 500;
+  if (status === 500) console.error('Unhandled error:', safeError(err));
+  res.status(status).json({ error: status === 500 ? 'Internal server error' : 'Invalid request' });
+});
 
 export default app;

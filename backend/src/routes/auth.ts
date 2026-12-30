@@ -7,7 +7,7 @@ import { EmailVerificationToken } from '../models/EmailVerificationToken';
 import { Household } from '../models/Household';
 import { notificationService } from '../services/notificationService';
 import { authMiddleware, invalidateSessionCache } from '../middleware/auth';
-import { sendVerificationEmail, sendEmailChangeVerificationEmail, sendPasswordResetEmail } from '../config/mail';
+import { sendVerificationEmail, sendEmailChangeVerificationEmail, sendEmailChangedNotice, sendPasswordResetEmail } from '../config/mail';
 import mongoose from 'mongoose';
 import { emailSchema, optionalTrimmedString, otpSchema, trimmedString } from '../utils/validation';
 import { createSessionToken, isSessionRevoked, sessionRevocationTime } from '../utils/sessions';
@@ -217,6 +217,11 @@ router.post('/login', loginRateLimiter, async (req: Request, res: Response) => {
     const isValidPassword = await bcrypt.compare(password, user.passwordHash);
     if (!isValidPassword) {
       console.warn('[auth/login] invalid credentials');
+      return res.status(401).json({ error: 'Invalid email or password' });
+    }
+
+    // The password may have been reset while this one was being checked.
+    if (!(await User.exists({ _id: user._id, passwordHash: user.passwordHash }))) {
       return res.status(401).json({ error: 'Invalid email or password' });
     }
 
@@ -471,9 +476,15 @@ router.post('/confirm-email-change', authMiddleware, async (req: Request, res: R
       return res.status(400).json({ error: 'An account with this email already exists' });
     }
 
+    const oldEmail = user.email;
     user.email = newEmail;
     user.isEmailVerified = true;
     await user.save();
+    // Codes sent to the old address must not open the account any more.
+    await EmailVerificationToken.deleteMany({ userId: userIdObj });
+    runInBackground(sendEmailChangedNotice(oldEmail, user.name).catch((error) => {
+      console.error('Failed to send email change notice:', safeError(error));
+    }));
 
     res.json({
       _id: user._id,
@@ -518,6 +529,11 @@ router.post('/change-password', authMiddleware, async (req: Request, res: Respon
     user.passwordHash = await bcrypt.hash(data.newPassword, 10);
     if (data.signOutOthers) user.sessionsValidAfter = sessionRevocationTime(user.sessionsValidAfter);
     await user.save();
+    // Codes asked for with the old password must not open the account any more.
+    await EmailVerificationToken.deleteMany({
+      userId: user._id,
+      $or: [{ passwordReset: true }, { newEmail: { $exists: true } }],
+    });
     invalidateSessionCache(userId);
 
     res.json(data.signOutOthers
@@ -778,6 +794,7 @@ router.post('/reset-password', otpRateLimiter, async (req: Request, res: Respons
     user.isEmailVerified = true;
     user.sessionsValidAfter = sessionRevocationTime(user.sessionsValidAfter);
     await user.save();
+    await EmailVerificationToken.deleteMany({ userId: user._id });
     invalidateSessionCache(user._id.toString());
     await rememberNetwork(email, req.ip);
 

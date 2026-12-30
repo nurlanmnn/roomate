@@ -27,9 +27,20 @@ export const optionalTrimmedString = (max = 500) =>
     .pipe(z.string().max(max))
     .optional();
 
-export const isoDateSchema = z.coerce.date().refine((value) => !Number.isNaN(value.getTime()), {
-  message: 'Invalid date',
-});
+// Far-off dates overflow date maths later on, which would break the screen for the whole household.
+export const isoDateSchema = z.coerce.date()
+  .min(new Date('1900-01-01T00:00:00Z'))
+  .max(new Date('2200-01-01T00:00:00Z'));
+
+const MAX_AMOUNT = 1e9;
+
+/** A typed-in amount; blank, unreadable or impossible ones count as not given. */
+export const typedAmount = (value: string, parse: (text: string) => number): number | undefined => {
+  const amount = parse(value);
+  return amount > 0 && amount <= MAX_AMOUNT ? amount : undefined;
+};
+
+export const positiveAmount = z.number().positive().max(MAX_AMOUNT);
 
 export const booleanQuerySchema = z.union([z.boolean(), z.enum(['true', 'false'])]).transform((value) => {
   if (typeof value === 'boolean') return value;
