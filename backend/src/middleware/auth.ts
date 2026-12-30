@@ -3,24 +3,24 @@ import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
 import { config } from '../config/env';
 import { User } from '../models/User';
-import { isSessionRevoked } from '../utils/sessions';
+import { isSessionRevoked, sessionIdOf, SessionState } from '../utils/sessions';
 import { takeQuota, writeLimits } from '../utils/quota';
 
 export interface JWTPayload {
   userId: string;
   iat: number;
+  sid?: string;
 }
 
-type SessionState = { sessionsValidAfter?: Date } | null;
 const SESSION_CACHE_TTL = 60000;
 const SESSION_CACHE_MAX = 2000;
-const sessionCache = new Map<string, { expiresAt: number; state: Promise<SessionState> }>();
+const sessionCache = new Map<string, { expiresAt: number; state: Promise<SessionState | null> }>();
 
 export const invalidateSessionCache = (userId: string): void => {
   sessionCache.delete(userId);
 };
 
-const getSessionState = async (userId: string, fresh: boolean): Promise<SessionState> => {
+const getSessionState = async (userId: string, fresh: boolean): Promise<SessionState | null> => {
   const cached = sessionCache.get(userId);
   if (!fresh && cached && cached.expiresAt > Date.now()) return cached.state;
   sessionCache.delete(userId);
@@ -29,7 +29,7 @@ const getSessionState = async (userId: string, fresh: boolean): Promise<SessionS
   }
   const entry = {
     expiresAt: Date.now() + SESSION_CACHE_TTL,
-    state: User.findById(userId).select('sessionsValidAfter').lean<SessionState>().exec(),
+    state: User.findById(userId).select('sessionsValidAfter +endedSessions').lean<SessionState>().exec(),
   };
   sessionCache.set(userId, entry);
   try {
@@ -46,6 +46,7 @@ export const authMiddleware = async (
   next: NextFunction
 ): Promise<void> => {
   let decoded: JWTPayload;
+  let sid: string;
   try {
     const authHeader = req.headers.authorization;
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -57,6 +58,7 @@ export const authMiddleware = async (
         !Number.isInteger(decoded.iat)) {
       throw new Error('Invalid session payload');
     }
+    sid = sessionIdOf(authHeader.substring(7), decoded.sid);
   } catch {
     res.status(401).json({ error: 'Invalid or expired token', code: 'SESSION_INVALID' });
     return;
@@ -66,7 +68,7 @@ export const authMiddleware = async (
     // Another server instance may have ended this session since it was cached here. Reading can lag
     // by a minute, but nothing may be changed with it.
     const user = await getSessionState(decoded.userId, req.method !== 'GET');
-    if (!user || isSessionRevoked(decoded.iat, user.sessionsValidAfter)) {
+    if (!user || isSessionRevoked({ issuedAt: decoded.iat, sid }, user)) {
       res.status(401).json({ error: 'Invalid or expired token', code: 'SESSION_INVALID' });
       return;
     }
@@ -81,6 +83,6 @@ export const authMiddleware = async (
     return;
   }
 
-  req.user = { userId: decoded.userId, tokenIssuedAt: decoded.iat };
+  req.user = { userId: decoded.userId, tokenIssuedAt: decoded.iat, sessionId: sid };
   next();
 };

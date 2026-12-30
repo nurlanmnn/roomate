@@ -62,7 +62,9 @@ export const HouseholdSelectScreen: React.FC<{ navigation: any }> = ({ navigatio
       );
       setHouseholds(data);
     } catch (error: unknown) {
-      const err = error as { response?: { data?: { error?: string } } };
+      const err = error as { response?: { data?: { error?: string; code?: string } } };
+      // The login has ended: the app is already back at the welcome screen.
+      if (err.response?.data?.code === 'SESSION_INVALID') return;
       setLoadFailed(!cached);
       Alert.alert(t('common.error'), err.response?.data?.error || t('alerts.somethingWentWrong'));
     } finally {

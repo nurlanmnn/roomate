@@ -6,6 +6,7 @@ declare global {
       user?: {
         userId: string;
         tokenIssuedAt: number;
+        sessionId: string;
       };
     }
   }

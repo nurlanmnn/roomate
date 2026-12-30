@@ -4,7 +4,7 @@ import NetInfo from '@react-native-community/netinfo';
 import { User, authApi, NotificationPreferences } from '../api/authApi';
 import { apiClient } from '../api/apiClient';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { removePushTokenFromBackend } from '../utils/notifications';
+import { endSessionOnBackend } from '../utils/notifications';
 import { logger } from '../utils/logger';
 import { prefetch, clearAllCache, hydrateCache } from '../utils/queryCache';
 import { householdsApi } from '../api/householdsApi';
@@ -13,7 +13,7 @@ const PROFILE_KEY = 'auth_profile_v1';
 /** Returning to the app re-checks the session at most this often. */
 const RECHECK_MS = 5 * 60 * 1000;
 /** Signing out must not hang on a bad connection. */
-const PUSH_REMOVAL_WAIT_MS = 3000;
+const LOGOUT_WAIT_MS = 3000;
 let profileQueue: Promise<unknown> = Promise.resolve();
 
 interface AuthContextType {
@@ -173,8 +173,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const logout = useCallback(async () => {
     const gen = sessionGen.current;
     await Promise.race([
-      removePushTokenFromBackend().catch((e) => logger.error('Remove push token', e)),
-      new Promise((resolve) => setTimeout(resolve, PUSH_REMOVAL_WAIT_MS)),
+      endSessionOnBackend(),
+      new Promise((resolve) => setTimeout(resolve, LOGOUT_WAIT_MS)),
     ]);
     if (gen !== sessionGen.current) return;
     const clearing = authApi.logout();

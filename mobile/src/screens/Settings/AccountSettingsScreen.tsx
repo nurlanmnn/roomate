@@ -40,6 +40,8 @@ function mapEmailChangeApiError(err: unknown, t: (key: string) => string): strin
       return t('accountSettingsScreen.emailAlreadyInUse');
     case 'This is already your email address':
       return t('accountSettingsScreen.emailSameAsCurrent');
+    case 'Password is incorrect':
+      return t('accountSettingsScreen.passwordIncorrect');
     case 'Invalid OTP':
       return t('accountSettingsScreen.otpInvalid');
     case 'OTP has expired':
@@ -71,6 +73,8 @@ export const AccountSettingsScreen: React.FC<{ navigation: any }> = ({ navigatio
   const [avatarUri, setAvatarUri] = useState<string | null>(user?.avatarUrl || null);
   const [savingProfile, setSavingProfile] = useState(false);
 
+  /** Kept only while a code is pending, so it can be sent again. */
+  const emailPassword = useRef('');
   const [emailCode, setEmailCode] = useState('');
   const [codeSentTo, setCodeSentTo] = useState<string | null>(null);
   const [sendingEmailCode, setSendingEmailCode] = useState(false);
@@ -105,6 +109,7 @@ export const AccountSettingsScreen: React.FC<{ navigation: any }> = ({ navigatio
     if (codeSentTo && normalized !== codeSentTo) {
       setCodeSentTo(null);
       setEmailCode('');
+      emailPassword.current = '';
     }
   }, [email, codeSentTo]);
 
@@ -194,11 +199,25 @@ export const AccountSettingsScreen: React.FC<{ navigation: any }> = ({ navigatio
     setAvatarUri(null);
   };
 
-  const handleRequestEmailCode = async () => {
-    if (!user || !emailChanged || !emailLooksValid) return;
+  const askPasswordForEmailCode = () => {
+    Keyboard.dismiss();
+    Alert.prompt(
+      t('accountSettingsScreen.enterPassword'),
+      t('accountSettingsScreen.emailPasswordReason'),
+      [
+        { text: t('common.cancel'), style: 'cancel' },
+        { text: t('common.continue'), onPress: (password?: string) => { if (password) void requestEmailCode(password); } },
+      ],
+      'secure-text'
+    );
+  };
+
+  const requestEmailCode = async (password: string) => {
+    if (!user || !canSendEmailCode) return;
     try {
       setSendingEmailCode(true);
-      await authApi.requestEmailChange(normalizedNewEmail);
+      await authApi.requestEmailChange(normalizedNewEmail, password);
+      emailPassword.current = password;
       setCodeSentTo(normalizedNewEmail);
       setEmailCode('');
     } catch (error: unknown) {
@@ -221,6 +240,7 @@ export const AccountSettingsScreen: React.FC<{ navigation: any }> = ({ navigatio
       setAvatarUri(updated.avatarUrl || null);
       setCodeSentTo(null);
       setEmailCode('');
+      emailPassword.current = '';
       Alert.alert(t('common.success'), t('accountSettingsScreen.emailChangedSuccess'));
     } catch (error: unknown) {
       Alert.alert(t('common.error'), mapEmailChangeApiError(error, t));
@@ -245,6 +265,10 @@ export const AccountSettingsScreen: React.FC<{ navigation: any }> = ({ navigatio
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
+      // A pending email code ends with the old password.
+      setCodeSentTo(null);
+      setEmailCode('');
+      emailPassword.current = '';
       Keyboard.dismiss();
       Alert.alert(t('common.success'), t('accountSettingsScreen.passwordChanged'));
     } catch (error: unknown) {
@@ -411,7 +435,7 @@ export const AccountSettingsScreen: React.FC<{ navigation: any }> = ({ navigatio
                 action
                 titleLines={0}
                 title={t('accountSettingsScreen.sendVerificationCode')}
-                onPress={handleRequestEmailCode}
+                onPress={askPasswordForEmailCode}
                 disabled={!canSendEmailCode}
                 loading={sendingEmailCode}
               />
@@ -440,7 +464,7 @@ export const AccountSettingsScreen: React.FC<{ navigation: any }> = ({ navigatio
                 action
                 titleLines={0}
                 title={t('accountSettingsScreen.resendVerificationCode')}
-                onPress={handleRequestEmailCode}
+                onPress={() => requestEmailCode(emailPassword.current)}
                 loading={sendingEmailCode}
               />,
             ]
