@@ -51,6 +51,10 @@ const API_BASE_URL = getApiBaseUrl();
 export const getPrivacyPolicyUrl = (): string =>
   `${API_BASE_URL.replace(/\/$/, '')}/legal/privacy`;
 
+/** The page an invite opens: into the app, or how to get it. */
+export const getInviteUrl = (joinCode: string): string =>
+  `${API_BASE_URL.replace(/\/$/, '')}/join/${joinCode}`;
+
 class ApiClient {
   private client: AxiosInstance;
   private tokenCache: string | null = null;

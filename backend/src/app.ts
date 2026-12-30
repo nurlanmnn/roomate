@@ -22,6 +22,7 @@ import { schedulerService } from './services/schedulerService';
 import { globalApiLimiter } from './middleware/security';
 import { Household } from './models/Household';
 import { User, DEFAULT_NOTIFICATION_PREFERENCES } from './models/User';
+import { renderJoinPage } from './utils/joinPage';
 
 /**
  * Idempotent backfill — older households predate the `currency` field, so the
@@ -158,7 +159,7 @@ app.use(
 app.disable('x-powered-by');
 app.use(mediaJson);
 
-// Health check and legal pages don't touch the database, so they sit before
+// Health check, legal pages and invite pages don't touch the database, so they sit before
 // the DB gate and stay up even if Atlas is unreachable.
 // Health check — includes notification flag so release QA can verify server config.
 app.get('/health', (req, res) => {
@@ -182,6 +183,18 @@ app.get('/legal/support', (req, res) => {
 
 app.get('/privacy', (_req, res) => {
   res.redirect(301, '/legal/privacy');
+});
+
+/** Public invite landing page — household details require authentication. */
+app.get('/join/:code', (req, res) => {
+  const language = req.acceptsLanguages(['en', 'de', 'es', 'fr', 'tr']) || 'en';
+  const code = /^[A-Za-z0-9]{6,12}$/.test(req.params.code)
+    ? req.params.code.toUpperCase()
+    : null;
+  res.set('Cache-Control', 'no-store');
+  res.vary('Accept-Language');
+  res.set('Referrer-Policy', 'no-referrer');
+  res.status(code ? 200 : 404).type('html').send(renderJoinPage(code, language));
 });
 
 app.use(async (_req, res, next) => {

@@ -210,7 +210,7 @@ export default {
     owner: 'Propriétaire',
     member: 'Membre',
     inviteCode: 'Code d\'invitation',
-    inviteHint: 'Partagez ce code pour que vos colocataires rejoignent ce foyer.',
+    inviteHint: "Envoyez-le à vos colocataires. Le lien ouvre ce foyer dans Roomate.",
     copyCode: 'Copier le code',
     shareInvite: 'Partager',
     regenerateCode: 'Nouveau code',
@@ -233,10 +233,10 @@ export default {
     removeMember: 'Retirer le membre',
     leaveConfirm: 'Êtes-vous sûr de vouloir quitter ce foyer ?',
     deleteConfirm: 'Êtes-vous sûr de vouloir supprimer ce foyer ? Toutes les données seront perdues.',
-    removeConfirm: 'Retirer %{name} de ce foyer ?',
+    removeConfirm: "Retirer %{name} de ce foyer ? Le code d’invitation change aussi, l’ancien ne marchera plus.",
     ownerOnlyEdit: 'Seul le propriétaire peut modifier le nom et le lieu.',
     failedToRegenerate: 'Impossible de générer un nouveau code',
-    shareMessage: 'Rejoins notre foyer ! Code : %{code}',
+    shareMessage: "Rejoignez « %{household} » sur Roomate : %{link}\n\nOu entrez ce code dans l’app : %{code}",
     ownershipTransfer: 'La propriété sera transférée au prochain membre.',
     codeCopied: 'Code d\'invitation copié dans le presse-papiers',
   },
@@ -295,7 +295,7 @@ export default {
     inviteRoommates: 'Invitez vos colocataires avec le code :',
     setupInviteTitle: 'Inviter vos colocataires',
     setupCopyCode: 'Copier',
-    setupShareInvite: "Partager le code d’invitation",
+    setupShareInvite: "Partager l’invitation",
     setupStep2Title: 'Ajouter votre première dépense',
     setupStep2Subtitle: 'Suivez les dépenses partagées au même endroit',
     setupStep3Title: 'Créer une liste de courses',
@@ -564,6 +564,7 @@ export default {
 
   // Shopping
   shopping: {
+    addNamed: "Ajouter « %{name} »",
     addBoughtAsExpense: 'Ajouter les achats comme dépense',
     switchList: 'Changer de liste',
     quickAdd: 'Ajout rapide',
@@ -722,6 +723,9 @@ export default {
     creating: 'Création...',
     joining: 'Rejoindre...',
     invalidCode: "Aucun foyer n’a ce code. Vérifiez-le avec votre colocataire.",
+    alreadyMember: "Vous en faites déjà partie",
+    openHousehold: "Ouvrir le foyer",
+    invitedSignIn: "Une invitation à un foyer vous attend. Créez un compte ou connectez-vous pour le rejoindre.",
     joinedHousehold: 'Vous avez rejoint le foyer',
   },
 

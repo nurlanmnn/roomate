@@ -210,7 +210,7 @@ export default {
     owner: 'Sahip',
     member: 'Üye',
     inviteCode: 'Davet kodu',
-    inviteHint: 'Ev arkadaşlarınızın bu eve katılması için bu kodu paylaşın.',
+    inviteHint: "Bunu ev arkadaşlarına gönder. Bağlantı bu evi Roomate'te açar.",
     copyCode: 'Kodu kopyala',
     shareInvite: 'Paylaş',
     regenerateCode: 'Yeni kod',
@@ -229,10 +229,10 @@ export default {
     removeMember: 'Üyeyi çıkar',
     leaveConfirm: 'Bu evden ayrılmak istediğinizden emin misiniz?',
     deleteConfirm: 'Bu evi silmek istediğinizden emin misiniz? Tüm veriler kaybolacak.',
-    removeConfirm: '%{name} bu evden çıkarılsın mı?',
+    removeConfirm: "%{name} bu evden çıkarılsın mı? Davet kodu da değişir, eskisi artık çalışmaz.",
     ownerOnlyEdit: 'Yalnızca ev sahibi ad ve konumu düzenleyebilir.',
     failedToRegenerate: 'Yeni kod oluşturulamadı',
-    shareMessage: 'Evimize katıl! Kod: %{code}',
+    shareMessage: "Roomate'te “%{household}” evine katıl: %{link}\n\nYa da uygulamada bu kodu gir: %{code}",
     ownershipTransfer: 'Sahiplik bir sonraki üyeye aktarılacak.',
     codeCopied: 'Davet kodu panoya kopyalandı',
     failedToLeave: 'Evden ayrılınamadı',
@@ -295,7 +295,7 @@ export default {
     inviteRoommates: 'Ev arkadaşlarınızı bu kodla davet edin:',
     setupInviteTitle: 'Ev arkadaşlarını davet et',
     setupCopyCode: 'Kopyala',
-    setupShareInvite: "Davet kodunu paylaş",
+    setupShareInvite: "Daveti paylaş",
     setupStep2Title: 'İlk masrafı ekle',
     setupStep2Subtitle: 'Ortak masrafları tek yerde tut',
     setupStep3Title: 'Alışveriş listesi oluştur',
@@ -564,6 +564,7 @@ export default {
 
   // Shopping
   shopping: {
+    addNamed: "“%{name}” ekle",
     addBoughtAsExpense: 'Alınanları harcama olarak ekle',
     switchList: 'Listeyi değiştir',
     quickAdd: 'Hızlı ekle',
@@ -722,6 +723,9 @@ export default {
     creating: 'Oluşturuluyor...',
     joining: 'Katılınıyor...',
     invalidCode: "Bu kodla bir ev yok. Ev arkadaşınla kodu kontrol et.",
+    alreadyMember: "Zaten bu evdesin",
+    openHousehold: "Evi aç",
+    invitedSignIn: "Bir eve davet edildin. Katılmak için kaydol ya da giriş yap.",
     joinedHousehold: 'Eve katıldınız',
   },
 

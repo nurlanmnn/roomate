@@ -14,6 +14,7 @@ import { SanctuaryScreenShell } from '../../components/sanctuary/SanctuaryScreen
 import { householdsApi, Household } from '../../api/householdsApi';
 import { useAuth } from '../../context/AuthContext';
 import { useHousehold } from '../../context/HouseholdContext';
+import { useInvitation } from '../../context/InviteContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { AddressField } from '../../components/AddressField';
 import type { AddressLocation } from '../../api/geoApi';
@@ -42,14 +43,13 @@ export const HouseholdSelectScreen: React.FC<{ navigation: any }> = ({ navigatio
   const [loading, setLoading] = useState(!initialHouseholds);
   const [loadFailed, setLoadFailed] = useState(false);
   const [createModalVisible, setCreateModalVisible] = useState(false);
-  const [joinModalVisible, setJoinModalVisible] = useState(false);
+  const { startJoining } = useInvitation();
   const [householdName, setHouseholdName] = useState('');
   const [householdAddress, setHouseholdAddress] = useState('');
   const [householdAddressLocation, setHouseholdAddressLocation] = useState<AddressLocation | null>(null);
   const [householdCurrency, setHouseholdCurrency] = useState<string>(() =>
     guessDefaultCurrencyFromLocale(Localization.getLocales()[0]?.languageTag)
   );
-  const [joinCode, setJoinCode] = useState('');
   const [saving, setSaving] = useState(false);
   const shortScreen = useWindowDimensions().height < 700;
   const [addressFocused, setAddressFocused] = useState(false);
@@ -117,28 +117,6 @@ export const HouseholdSelectScreen: React.FC<{ navigation: any }> = ({ navigatio
     }
   };
 
-  const handleJoinHousehold = async () => {
-    if (!joinCode.trim()) {
-      Alert.alert(t('common.error'), t('household.enterCode'));
-      return;
-    }
-
-    setSaving(true);
-    try {
-      const household = await householdsApi.joinHousehold({ joinCode: joinCode.trim().toUpperCase() });
-      invalidateCache('households:list');
-      setHouseholds([...households, household]);
-      setJoinModalVisible(false);
-      setJoinCode('');
-      handleSelectHousehold(household);
-    } catch (error: unknown) {
-      const status = (error as { response?: { status?: number } }).response?.status;
-      Alert.alert(t('common.error'), status === 404 ? t('household.invalidCode') : authErrorMessage(error, t));
-    } finally {
-      setSaving(false);
-    }
-  };
-
   const handleSelectHousehold = (household: Household) => {
     setSelectedHousehold(household);
     // Reset rather than replace: Home pushes this screen on top of the old Main,
@@ -178,7 +156,7 @@ export const HouseholdSelectScreen: React.FC<{ navigation: any }> = ({ navigatio
           </ScrollView>
           <View style={styles.setupActions}>
             <PrimaryButton title={t('household.createHousehold')} onPress={() => setCreateModalVisible(true)} />
-            <PrimaryButton title={t('household.joinWithCode')} variant="outline" style={{ backgroundColor: colors.canvas }} onPress={() => setJoinModalVisible(true)} />
+            <PrimaryButton title={t('household.joinWithCode')} variant="outline" style={{ backgroundColor: colors.canvas }} onPress={startJoining} />
           </View>
         </View>
       ) : (
@@ -212,7 +190,7 @@ export const HouseholdSelectScreen: React.FC<{ navigation: any }> = ({ navigatio
 
           <View style={styles.actionsSection}>
             <ListRow leading={<RowIcon name="plus" />} title={t('household.createHousehold')} onPress={() => setCreateModalVisible(true)} />
-            <ListRow leading={<RowIcon name="enter" />} title={t('household.joinWithCode')} separator={false} onPress={() => setJoinModalVisible(true)} />
+            <ListRow leading={<RowIcon name="enter" />} title={t('household.joinWithCode')} separator={false} onPress={startJoining} />
           </View>
         </ScrollView>
       </View>
@@ -246,13 +224,6 @@ export const HouseholdSelectScreen: React.FC<{ navigation: any }> = ({ navigatio
         {addressFocused && shortScreen ? null : (
           <FormFooter title={t('common.create')} onPress={handleCreateHousehold} loading={saving} disabled={!householdName.trim()} />
         )}
-      </BottomSheetModal>
-
-      <BottomSheetModal visible={joinModalVisible} closeLabel={t('common.close')} onClose={() => setJoinModalVisible(false)}>
-        <FormHeader title={t('household.joinHousehold')} onCancel={() => { Keyboard.dismiss(); setJoinModalVisible(false); }} />
-        <NameField label={t('householdSettingsScreen.inviteCode')} value={joinCode} onChangeText={(v) => setJoinCode(v.toUpperCase())}
-          placeholder={t('household.enterCode')} autoCapitalize="characters" autoCorrect={false} autoFocus />
-        <FormFooter title={t('household.joinHousehold')} onPress={handleJoinHousehold} loading={saving} disabled={!joinCode.trim()} />
       </BottomSheetModal>
     </SanctuaryScreenShell>
   );

@@ -6,6 +6,7 @@ import { AppText } from '../../components/AppText';
 import { Level } from '../../components/Home/Level';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { RoomateMark } from '../../components/ui/RoomateMark';
+import { useInvitation } from '../../context/InviteContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { fontWeights, spacing, useThemeColors } from '../../theme';
 import type { LevelPerson } from '../../utils/levelLayout';
@@ -19,6 +20,7 @@ const SAMPLE: LevelPerson[] = [
 /** The first screen: Home's own level with a sample household, instead of pages explaining it. */
 export const LandingScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const { t } = useLanguage();
+  const { pendingCode } = useInvitation();
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
   const currency = Localization.getLocales()[0]?.currencyCode ?? 'USD';
@@ -41,6 +43,9 @@ export const LandingScreen: React.FC<{ navigation: any }> = ({ navigation }) => 
       </ScrollView>
       {/* Outside the scroll, so large text can never push the way in off the screen. */}
       <View style={[styles.actions, { backgroundColor: colors.tint, paddingBottom: insets.bottom + spacing.lg }]}>
+        {pendingCode ? (
+          <AppText style={[styles.invited, { color: colors.text }]} maxFontSizeMultiplier={1.6}>{t('household.invitedSignIn')}</AppText>
+        ) : null}
         <PrimaryButton title={t('auth.createAccount')} onPress={() => navigation.navigate('Signup')} />
         <PrimaryButton title={t('auth.login')} onPress={() => navigation.navigate('Login')} variant="outline" style={{ backgroundColor: colors.canvas }} />
       </View>
@@ -54,5 +59,6 @@ const styles = StyleSheet.create({
   brandBlock: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: spacing.xl, paddingTop: spacing.xxl, paddingBottom: spacing.xl },
   brand: { fontSize: 48, lineHeight: 56, fontWeight: fontWeights.bold, letterSpacing: -1.6, marginTop: spacing.lg },
   tagline: { fontSize: 20, lineHeight: 27, marginTop: spacing.xs },
+  invited: { fontSize: 17, lineHeight: 23, textAlign: 'center' },
   actions: { paddingHorizontal: spacing.xl, paddingTop: spacing.md, gap: spacing.md },
 });

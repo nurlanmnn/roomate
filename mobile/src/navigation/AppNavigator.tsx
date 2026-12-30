@@ -1,12 +1,17 @@
 import { AppText } from '../components/AppText';
 import { PrimaryButton } from '../components/PrimaryButton';
-import React, { useEffect } from 'react';
-import { NavigationContainer, useNavigation } from '@react-navigation/native';
+import React, { useEffect, useRef, useState } from 'react';
+import { createNavigationContainerRef, NavigationContainer, useNavigation } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Platform, View, ActivityIndicator } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 import { useHousehold } from '../context/HouseholdContext';
+import { useAnyPopupOpen } from '../hooks/useOpenPopups';
+import { useInvitation } from '../context/InviteContext';
+import { JoinHouseholdSheet } from '../components/Household/JoinHouseholdSheet';
+import { Household } from '../api/householdsApi';
+import { invalidateCache } from '../utils/queryCache';
 import { useLanguage } from '../context/LanguageContext';
 import { useThemeColors } from '../theme';
 
@@ -226,12 +231,56 @@ const MainNavigator = () => {
   );
 };
 
+const navigationRef = createNavigationContainerRef<any>();
+
+/** Pages that slide over the app hold unsaved typing, and a sheet can't be shown on top of them. */
+const FORM_ROUTES = ['CreateExpense', 'CreateEvent', 'CreateChore'];
+/** How long iOS takes to slide such a page away. A sheet shown before that is dropped and blocks every touch. */
+const FORM_EXIT_MS = 800;
+
+/** Above every page, so an invite link works wherever the app happens to be. */
+const JoinInvitation: React.FC<{ routeName?: string }> = ({ routeName }) => {
+  const { joining } = useInvitation();
+  const { setSelectedHousehold } = useHousehold();
+  const onJoined = (household: Household) => {
+    invalidateCache('households:list');
+    setSelectedHousehold(household);
+    navigationRef.reset({ index: 0, routes: [{ name: 'Main' }] });
+  };
+  // An invite that arrives during a form or another popup waits until that is gone.
+  const popupOpen = useAnyPopupOpen();
+  const blocked = !routeName || FORM_ROUTES.includes(routeName) || popupOpen;
+  const waited = useRef(false);
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!joining) {
+      waited.current = false;
+      setOpen(false);
+      return;
+    }
+    // Once open, the popup being counted is this sheet itself.
+    if (open) return;
+    if (blocked) {
+      waited.current = true;
+      return;
+    }
+    const timer = setTimeout(() => setOpen(true), waited.current ? FORM_EXIT_MS : 0);
+    return () => clearTimeout(timer);
+  }, [joining, blocked, open]);
+  return <JoinHouseholdSheet visible={open && joining} onJoined={onJoined} />;
+};
+
 export const AppNavigator: React.FC = () => {
   const { user, isLoading, authRetryNeeded, retryAuth } = useAuth();
   const { t } = useLanguage();
   const colors = useThemeColors();
 
   const { isHydrating } = useHousehold();
+  const [routeName, setRouteName] = useState<string>();
+  const trackRoute = () => {
+    const state = navigationRef.getRootState();
+    setRouteName(state?.routes[state.index ?? 0]?.name);
+  };
   if (isLoading || isHydrating) {
     return <View style={{ flex: 1, justifyContent: 'center', backgroundColor: colors.background }}><ActivityIndicator color={colors.primary} /></View>;
   }
@@ -243,8 +292,9 @@ export const AppNavigator: React.FC = () => {
     </View>;
   }
   return (
-    <NavigationContainer>
+    <NavigationContainer ref={navigationRef} onReady={trackRoute} onStateChange={trackRoute}>
       {user ? <MainNavigator key={user._id} /> : <AuthNavigator />}
+      {user ? <JoinInvitation routeName={routeName} /> : null}
     </NavigationContainer>
   );
 };

@@ -210,7 +210,7 @@ export default {
     owner: 'Propietario',
     member: 'Miembro',
     inviteCode: 'Código de invitación',
-    inviteHint: 'Comparte este código para que tus compañeros se unan a este hogar.',
+    inviteHint: "Envíalo a tus compañeros. El enlace abre este hogar en Roomate.",
     copyCode: 'Copiar código',
     shareInvite: 'Compartir',
     regenerateCode: 'Nuevo código',
@@ -233,10 +233,10 @@ export default {
     removeMember: 'Eliminar miembro',
     leaveConfirm: '¿Estás seguro de que quieres abandonar este hogar?',
     deleteConfirm: '¿Estás seguro de que quieres eliminar este hogar? Se perderán todos los datos.',
-    removeConfirm: '¿Quitar a %{name} de este hogar?',
+    removeConfirm: "¿Quitar a %{name} de este hogar? El código de invitación también cambia, así que el anterior dejará de servir.",
     ownerOnlyEdit: 'Solo el propietario puede editar el nombre y la ubicación.',
     failedToRegenerate: 'No se pudo generar un nuevo código',
-    shareMessage: '¡Únete a nuestro hogar! Código: %{code}',
+    shareMessage: "Únete a «%{household}» en Roomate: %{link}\n\nO escribe este código en la app: %{code}",
     ownershipTransfer: 'La propiedad será transferida al siguiente miembro.',
     codeCopied: 'Código de invitación copiado al portapapeles',
   },
@@ -295,7 +295,7 @@ export default {
     inviteRoommates: 'Invita a tus compañeros usando el código:',
     setupInviteTitle: 'Invita a tus compañeros',
     setupCopyCode: 'Copiar',
-    setupShareInvite: "Compartir código de invitación",
+    setupShareInvite: "Compartir invitación",
     setupStep2Title: 'Añade tu primer gasto',
     setupStep2Subtitle: 'Lleva los gastos compartidos en un solo lugar',
     setupStep3Title: 'Crea una lista de compras',
@@ -564,6 +564,7 @@ export default {
 
   // Shopping
   shopping: {
+    addNamed: "Añadir «%{name}»",
     addBoughtAsExpense: 'Añadir lo comprado como gasto',
     switchList: 'Cambiar de lista',
     quickAdd: 'Añadir rápido',
@@ -722,6 +723,9 @@ export default {
     creating: 'Creando...',
     joining: 'Uniéndose...',
     invalidCode: "Ningún hogar tiene ese código. Confírmalo con tu compañero.",
+    alreadyMember: "Ya estás dentro",
+    openHousehold: "Abrir hogar",
+    invitedSignIn: "Te han invitado a un hogar. Regístrate o inicia sesión para unirte.",
     joinedHousehold: 'Te uniste al hogar',
   },
 

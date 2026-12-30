@@ -208,7 +208,7 @@ export default {
     owner: 'Owner',
     member: 'Member',
     inviteCode: 'Invite code',
-    inviteHint: 'Share this code so roommates can join this household.',
+    inviteHint: "Send this to your roommates. The link opens this household in Roomate.",
     copyCode: 'Copy',
     shareInvite: 'Share',
     regenerateCode: 'New code',
@@ -225,7 +225,7 @@ export default {
     removeMember: 'Remove member',
     leaveConfirm: 'Are you sure you want to leave this household?',
     deleteConfirm: 'Are you sure you want to delete this household? All data will be lost.',
-    removeConfirm: 'Remove %{name} from this household?',
+    removeConfirm: "Remove %{name} from this household? The invite code changes too, so they can't rejoin with the old one.",
     ownerOnlyEdit: 'Only the household owner can edit the name and location.',
     ownershipTransfer: 'Ownership will be transferred to the next member.',
     codeCopied: 'Invite code copied to clipboard',
@@ -234,7 +234,7 @@ export default {
     failedToDelete: 'Failed to delete household',
     failedToRemoveMember: 'Failed to remove member',
     failedToRegenerate: 'Could not generate a new code',
-    shareMessage: 'Join our household on Roomate! Invite code: %{code}',
+    shareMessage: "Join “%{household}” on Roomate: %{link}\n\nOr enter this code in the app: %{code}",
   },
 
   // Home Screen
@@ -291,7 +291,7 @@ export default {
     inviteRoommates: 'Invite your roommates using the code:',
     setupInviteTitle: 'Invite your roommates',
     setupCopyCode: 'Copy',
-    setupShareInvite: "Share invite code",
+    setupShareInvite: "Share invite",
     setupStep2Title: 'Add your first expense',
     setupStep2Subtitle: 'Track shared costs in one place',
     setupStep3Title: 'Create a shopping list',
@@ -565,6 +565,7 @@ export default {
 
   // Shopping
   shopping: {
+    addNamed: "Add “%{name}”",
     addBoughtAsExpense: 'Add bought items as an expense',
     switchList: 'Switch list',
     quickAdd: 'Quick add',
@@ -723,6 +724,9 @@ export default {
     creating: 'Creating...',
     joining: 'Joining...',
     invalidCode: "No household has that code. Check it with your roommate.",
+    alreadyMember: "You're already in",
+    openHousehold: "Open household",
+    invitedSignIn: "You're invited to a household. Sign up or log in to join it.",
     joinedHousehold: 'Joined household',
   },
 

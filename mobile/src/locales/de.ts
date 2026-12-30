@@ -210,7 +210,7 @@ export default {
     owner: 'Eigentümer',
     member: 'Mitglied',
     inviteCode: 'Einladungscode',
-    inviteHint: 'Teilen Sie diesen Code, damit Mitbewohner diesem Haushalt beitreten können.',
+    inviteHint: "Senden Sie dies Ihren Mitbewohnern. Der Link öffnet diesen Haushalt in Roomate.",
     copyCode: 'Code kopieren',
     shareInvite: 'Teilen',
     regenerateCode: 'Neuer Code',
@@ -233,12 +233,12 @@ export default {
     removeMember: 'Mitglied entfernen',
     leaveConfirm: 'Sind Sie sicher, dass Sie diesen Haushalt verlassen möchten?',
     deleteConfirm: 'Sind Sie sicher, dass Sie diesen Haushalt löschen möchten? Alle Daten gehen verloren.',
-    removeConfirm: '%{name} aus diesem Haushalt entfernen?',
+    removeConfirm: "%{name} aus diesem Haushalt entfernen? Auch der Einladungscode ändert sich, der alte gilt dann nicht mehr.",
     ownerOnlyEdit: 'Nur der Haushaltsinhaber kann Name und Standort bearbeiten.',
     ownershipTransfer: 'Die Eigentümerschaft wird auf das nächste Mitglied übertragen.',
     codeCopied: 'Einladungscode in Zwischenablage kopiert',
     failedToRegenerate: 'Neuer Code konnte nicht erzeugt werden',
-    shareMessage: 'Tritt unserem Haushalt bei! Code: %{code}',
+    shareMessage: "Einladung zu „%{household}“ auf Roomate: %{link}\n\nOder diesen Code in der App eingeben: %{code}",
   },
 
   // Home Screen
@@ -295,7 +295,7 @@ export default {
     inviteRoommates: 'Laden Sie Ihre Mitbewohner mit dem Code ein:',
     setupInviteTitle: 'Mitbewohner einladen',
     setupCopyCode: 'Kopieren',
-    setupShareInvite: "Einladungscode teilen",
+    setupShareInvite: "Einladung teilen",
     setupStep2Title: 'Erste Ausgabe erfassen',
     setupStep2Subtitle: 'Gemeinsame Kosten an einem Ort',
     setupStep3Title: 'Einkaufsliste anlegen',
@@ -564,6 +564,7 @@ export default {
 
   // Shopping
   shopping: {
+    addNamed: "„%{name}“ hinzufügen",
     addBoughtAsExpense: 'Gekauftes als Ausgabe eintragen',
     switchList: 'Liste wechseln',
     quickAdd: 'Schnell hinzufügen',
@@ -722,6 +723,9 @@ export default {
     creating: 'Erstellen...',
     joining: 'Beitreten...',
     invalidCode: "Zu diesem Code gibt es keinen Haushalt. Fragen Sie Ihre Mitbewohner noch einmal.",
+    alreadyMember: "Sie sind schon dabei",
+    openHousehold: "Haushalt öffnen",
+    invitedSignIn: "Sie wurden in einen Haushalt eingeladen. Registrieren Sie sich oder melden Sie sich an, um beizutreten.",
     joinedHousehold: 'Haushalt beigetreten',
   },
 

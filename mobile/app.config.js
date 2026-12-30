@@ -21,6 +21,8 @@ module.exports = () => {
     expo: {
       name: 'Roomate',
       slug: 'roomate-app',
+      // Opens invites: roomate://join/CODE. Also in ios/RoommateApp/Info.plist.
+      scheme: 'roomate',
       version: '2.0.0',
       orientation: 'portrait',
       icon: './assets/icon.png',

@@ -1,19 +1,19 @@
 import { fetchHomeDashboard, homeDashboardKey, HomeDashboardSnapshot } from '../../api/homeDashboard';
 import React, { useEffect, useState, useRef } from 'react';
-import { Alert, View, StyleSheet, ScrollView, RefreshControl, Share, useWindowDimensions } from 'react-native';
+import { Alert, View, StyleSheet, ScrollView, RefreshControl, useWindowDimensions } from 'react-native';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { AppText } from '../../components/AppText';
 import { Icon } from '../../components/ui/Icon';
 import { PressableScale } from '../../components/ui/PressableScale';
 import { useHousehold } from '../../context/HouseholdContext';
 import { useAuth } from '../../context/AuthContext';
+import { useInvite } from '../../hooks/useInvite';
 import { useLanguage } from '../../context/LanguageContext';
 import { Event } from '../../api/eventsApi';
 import { PairwiseBalance, HomeExpenseSummary } from '../../api/expensesApi';
 import { choresApi, ChoreRotation } from '../../api/choresApi';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { HeaderIconButton } from '../../components/ui/ScreenHeader';
-import * as Clipboard from 'expo-clipboard';
 import { Level } from '../../components/Home/Level';
 import { CheckCircle, ListRow, RowIcon } from '../../components/ui/ListRow';
 import { placePeople } from '../../utils/levelLayout';
@@ -174,6 +174,8 @@ export const HomeScreen: React.FC = () => {
   };
 
   // Calculate stats
+  const { share: shareInvite, copy: copyInvite } = useInvite();
+
   const calculateStats = () => {
     const monthlyExpenses = homeSummary?.calendarMonthTotal ?? 0;
 
@@ -213,28 +215,6 @@ export const HomeScreen: React.FC = () => {
   const setupExpenseDone = (homeSummary?.expenseCount ?? 0) > 0;
   const setupShoppingDone = shoppingStats.total > 0;
 
-  const handleCopyInvite = async () => {
-    if (!selectedHousehold?.joinCode) return;
-    await Clipboard.setStringAsync(selectedHousehold.joinCode);
-    Alert.alert(t('common.copied'), t('householdSettingsScreen.codeCopied'));
-  };
-
-  const handleShareInvite = async () => {
-    if (!selectedHousehold?.joinCode) {
-      navigation.getParent()?.navigate('HouseholdSettings');
-      return;
-    }
-    try {
-      await Share.share({
-        message: String(
-          t('householdSettingsScreen.shareMessage', { code: selectedHousehold.joinCode })
-        ),
-        title: selectedHousehold.name,
-      });
-    } catch {
-      /* dismissed */
-    }
-  };
   const openBalances = () => {
     navigation.navigate('Expenses');
   };
@@ -370,7 +350,7 @@ export const HomeScreen: React.FC = () => {
                     >
                       {selectedHousehold.joinCode}
                     </AppText>
-                    <HeaderIconButton icon="copy" accessibilityLabel={t('home.setupCopyCode')} onPress={handleCopyInvite} />
+                    <HeaderIconButton icon="copy" accessibilityLabel={t('home.setupCopyCode')} onPress={copyInvite} />
                   </View>
                 ) : null}
               </View>
@@ -428,7 +408,7 @@ export const HomeScreen: React.FC = () => {
 
           {showSetup ? (
             <>
-              <PrimaryButton title={t('home.setupShareInvite')} onPress={handleShareInvite} style={styles.settleButton} />
+              <PrimaryButton title={t('home.setupShareInvite')} onPress={shareInvite} style={styles.settleButton} />
               <View style={styles.list}>
                 <ListRow
                   leading={<RowIcon name={setupExpenseDone ? 'check-circle' : 'money'} />}
