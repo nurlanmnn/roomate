@@ -10,6 +10,16 @@ export const inviteLimiter = rateLimit({
   message: { error: 'Too many requests, please try again later.' },
 });
 
+export const reportLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 10,
+  skipSuccessfulRequests: false,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => req.user?.userId ?? ipKeyGenerator(req.ip ?? ''),
+  message: { error: 'Too many reports, please try again later.' },
+});
+
 export const globalApiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 300,

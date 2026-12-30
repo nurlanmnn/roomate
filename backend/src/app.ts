@@ -175,6 +175,11 @@ app.get('/legal/privacy', (req, res) => {
   res.sendFile(path.join(__dirname, '..', 'public', 'legal', 'privacy.html'));
 });
 
+app.get('/legal/terms', (req, res) => {
+  res.type('html');
+  res.sendFile(path.join(__dirname, '..', 'public', 'legal', 'terms.html'));
+});
+
 /** Public support page (App Store Connect Support URL). */
 app.get('/legal/support', (req, res) => {
   res.type('html');
@@ -183,6 +188,10 @@ app.get('/legal/support', (req, res) => {
 
 app.get('/privacy', (_req, res) => {
   res.redirect(301, '/legal/privacy');
+});
+
+app.get('/terms', (_req, res) => {
+  res.redirect(301, '/legal/terms');
 });
 
 app.get('/.well-known/apple-app-site-association', (_req, res) => {

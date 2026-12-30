@@ -100,7 +100,9 @@ export default {
     sectionLegal: 'Yasal',
     privacyPolicy: 'Gizlilik politikası',
     privacyPolicyDescription: 'Bilgilerinizi nasıl topladığımız ve kullandığımız',
-    privacyPolicyOpenError: 'Gizlilik politikası açılamadı. Lütfen daha sonra tekrar deneyin.',
+    pageOpenError: "Sayfa açılamadı. Daha sonra tekrar dene.",
+    contactUs: "Bize ulaşın",
+    termsOfUse: "Kullanım koşulları",
     logOut: 'Çıkış yap',
     logOutConfirm: 'Çıkış yapmak istediğinizden emin misiniz?',
   },
@@ -158,7 +160,10 @@ export default {
       'Hesabı silmek kalıcıdır. Sahibi olduğunuz evler önce halledilmelidir.',
     deleteModalTitle: 'Hesabı sil',
     deleteModalBody:
-      'Bu işlem hesabınızı kalıcı olarak siler. Onaylamak için şifrenizi girin ve DELETE (İngilizce) yazın.',
+      "Bu işlem hesabınızı kalıcı olarak siler. Onaylamak için şifrenizi girin ve DELETE (İngilizce) yazın. Paylaştığınız harcamalar, ödemeler ve fiş fotoğrafları adınız olmadan evde kalır.",
+    ownsHouseholdTitle: "%{household} evinin sahibi sizsiniz",
+    ownsHouseholdShared: "Evi başka bir üyeye devretmek için evden ayrılın ya da herkes için silin. Ardından hesabınızı silebilirsiniz.",
+    ownsHouseholdAlone: "Evin tek üyesi sizsiniz. Önce evi silin, ardından hesabınızı silebilirsiniz.",
     typeDelete: 'DELETE yazın',
     typeDeleteHint: 'DELETE kelimesini büyük harflerle yazın (İngilizce).',
     updateProfile: 'Profili güncelle',
@@ -191,6 +196,11 @@ export default {
 
   // Household Settings
   householdSettingsScreen: {
+    removeAndBlock: "Çıkar ve engelle",
+    blocked: "Engellenenler",
+    blockedHint: "Engellenen kişiler yeni bir davetle bile bu eve tekrar katılamaz.",
+    unblock: "Engeli kaldır",
+    unblockConfirm: "%{name} bu eve davetle tekrar katılabilsin mi?",
     sectionNotifications: 'Bildirimler',
     muteHouseholdTitle: 'Bu evi sessize al',
     muteHouseholdSubtitle: 'Diğer evlerinden bildirim almaya devam edersin.',
@@ -657,6 +667,7 @@ export default {
   // Auth
 
   auth: {
+    agreeToTerms: "Hesap oluşturarak kullanım koşullarını kabul etmiş olursun.",
     namePlaceholder: 'Adın',
     emailPlaceholder: 'ad@example.com',
     passwordPlaceholder: 'Şifren',
@@ -709,7 +720,22 @@ export default {
   },
 
   // Household Selection
+  report: {
+    action: "Bildir",
+    title: "Bildir: %{name}",
+    body: "Sorunun ne olduğunu yaz. Her bildirimi okuyoruz ve kişiye haber verilmez.",
+    reason_offensive: "Rahatsız edici fotoğraf, ad veya not",
+    reason_harassment: "Taciz veya tehdit",
+    reason_spam: "Spam veya sahte hesap",
+    reason_other: "Başka bir şey",
+    note: "Ayrıntılar",
+    send: "Bildirimi gönder",
+    sentTitle: "Bildirim gönderildi",
+    sentBody: "Teşekkürler. İnceleyeceğiz. Kendini güvende hissetmiyorsan ev ayarlarından evden ayrılabilirsin.",
+  },
+
   household: {
+    blockedFromJoining: "Bu eve katılamazsın.",
     selectHousehold: 'Ev seç',
     selectSubtitle: 'Yönetmek istediğiniz evi seçin',
     createHousehold: 'Ev oluştur',

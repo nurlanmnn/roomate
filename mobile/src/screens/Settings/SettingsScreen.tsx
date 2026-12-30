@@ -13,7 +13,7 @@ import { useLanguage, LANGUAGES } from '../../context/LanguageContext';
 import type { LanguageCode } from '../../context/LanguageContext';
 import { useFocusEffect } from '@react-navigation/native';
 import { fontWeights, spacing, useTheme, useThemeColors } from '../../theme';
-import { openPrivacyPolicy } from '../../utils/privacyPolicy';
+import { contactSupport, openPrivacyPolicy, openTerms } from '../../utils/legalPages';
 
 const APPEARANCE_LABEL: Record<ThemePreference, string> = {
   system: 'settings.appearanceSystem',
@@ -167,8 +167,25 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation, rout
             onPress={() => setShowLanguageModal(true)}
             chevron
           />
+        </Group>
+
+        <Group style={styles.group}>
+          <GroupRow
+            icon="info"
+            title={t('settings.contactUs')}
+            titleLines={0}
+            onPress={() => { void contactSupport(); }}
+            chevron
+          />
           <GroupRow
             icon="document"
+            title={t('settings.termsOfUse')}
+            titleLines={0}
+            onPress={openTerms}
+            chevron
+          />
+          <GroupRow
+            icon="lock"
             title={t('settings.privacyPolicy')}
             titleLines={0}
             onPress={openPrivacyPolicy}

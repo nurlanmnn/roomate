@@ -57,6 +57,7 @@ export interface IHousehold extends Document {
   addressLocation?: { lat: number; lng: number };
   ownerId: mongoose.Types.ObjectId;
   members: mongoose.Types.ObjectId[];
+  blockedUserIds: mongoose.Types.ObjectId[];
   /**
    * Member user ids who have muted *this* household specifically. Combined
    * with each user's global `notificationPreferences` — a notification is
@@ -97,6 +98,11 @@ const HouseholdSchema = new Schema<IHousehold>({
     type: Schema.Types.ObjectId,
     ref: 'User',
   }],
+  blockedUserIds: {
+    type: [{ type: Schema.Types.ObjectId, ref: 'User' }],
+    default: [],
+    select: false,
+  },
   notificationMutedBy: {
     type: [{ type: Schema.Types.ObjectId, ref: 'User' }],
     default: [],
@@ -122,6 +128,20 @@ const HouseholdSchema = new Schema<IHousehold>({
 });
 
 HouseholdSchema.index({ members: 1 });
+
+// select: false does not cover new documents or explicit selections.
+HouseholdSchema.set('toJSON', {
+  transform: (_doc, ret) => {
+    const { blockedUserIds: _blockedUserIds, ...household } = ret;
+    return household;
+  },
+});
+HouseholdSchema.set('toObject', {
+  transform: (_doc, ret) => {
+    const { blockedUserIds: _blockedUserIds, ...household } = ret;
+    return household;
+  },
+});
 
 export const Household = mongoose.model<IHousehold>('Household', HouseholdSchema);
 

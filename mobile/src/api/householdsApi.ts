@@ -62,6 +62,14 @@ export interface HouseholdTransactionCount {
   settlementCount: number;
 }
 
+export const REPORT_REASONS = ['offensive', 'harassment', 'spam', 'other'] as const;
+export type ReportReason = (typeof REPORT_REASONS)[number];
+
+export interface BlockedPerson {
+  _id: string;
+  name: string;
+}
+
 export const householdsApi = {
   getHouseholds: async (): Promise<Household[]> => {
     const response = await apiClient.instance.get('/households');
@@ -99,9 +107,26 @@ export const householdsApi = {
     return response.data;
   },
 
-  removeMember: async (householdId: string, memberId: string): Promise<Household> => {
-    const response = await apiClient.instance.delete(`/households/${householdId}/members/${memberId}`);
+  /** Owner only. A blocked person can't come back, even with a new invite code. */
+  removeMember: async (householdId: string, memberId: string, block = false): Promise<Household> => {
+    const response = await apiClient.instance.delete(`/households/${householdId}/members/${memberId}`, {
+      params: block ? { block: true } : undefined,
+    });
     return response.data;
+  },
+
+  /** Owner only. */
+  getBlocked: async (householdId: string): Promise<BlockedPerson[]> => {
+    const response = await apiClient.instance.get(`/households/${householdId}/blocked`);
+    return response.data;
+  },
+
+  unblock: async (householdId: string, userId: string): Promise<void> => {
+    await apiClient.instance.delete(`/households/${householdId}/blocked/${userId}`);
+  },
+
+  reportMember: async (householdId: string, data: { userId: string; reason: ReportReason; note?: string }): Promise<void> => {
+    await apiClient.instance.post(`/households/${householdId}/reports`, data);
   },
 
   deleteHousehold: async (id: string): Promise<{ success: boolean }> => {

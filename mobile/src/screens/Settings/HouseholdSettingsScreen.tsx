@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useLayoutEffect } from 'react';
+import React, { useCallback, useEffect, useState, useLayoutEffect } from 'react';
 import {
   View,
   StyleSheet,
@@ -15,7 +15,7 @@ import { useHousehold } from '../../context/HouseholdContext';
 import { useAuth } from '../../context/AuthContext';
 import { useInvite } from '../../hooks/useInvite';
 import { useLanguage } from '../../context/LanguageContext';
-import { householdsApi, getOwnerIdString, HouseholdMember } from '../../api/householdsApi';
+import { BlockedPerson, householdsApi, getOwnerIdString, HouseholdMember } from '../../api/householdsApi';
 import { dedupedFetch, getCached, invalidateCache } from '../../utils/queryCache';
 import { AddressField } from '../../components/AddressField';
 import type { AddressLocation } from '../../api/geoApi';
@@ -38,6 +38,7 @@ export const HouseholdSettingsScreen: React.FC<{ navigation: any }> = ({ navigat
   const [isSaving, setIsSaving] = useState(false);
   const [removingMemberId, setRemovingMemberId] = useState<string | null>(null);
   const [regenerating, setRegenerating] = useState(false);
+  const [blocked, setBlocked] = useState<BlockedPerson[]>([]);
   // Currency is locked as soon as this household has any expense or settlement.
   // `null` means "still loading"; we hide the action affordance until we know.
   const [txCount, setTxCount] = useState<{ expenseCount: number; settlementCount: number } | null>(
@@ -96,6 +97,18 @@ export const HouseholdSettingsScreen: React.FC<{ navigation: any }> = ({ navigat
       setSavingMute(false);
     }
   };
+
+  const ownedId = isOwner ? selectedHousehold?._id : undefined;
+  /** The list only appears once someone is blocked, so failing to load it needs no message. */
+  const loadBlocked = useCallback(async () => {
+    if (!ownedId) return setBlocked([]);
+    try {
+      setBlocked(await householdsApi.getBlocked(ownedId));
+    } catch {
+      setBlocked([]);
+    }
+  }, [ownedId]);
+  useEffect(() => { void loadBlocked(); }, [loadBlocked]);
 
   useEffect(() => {
     let cancelled = false;
@@ -316,35 +329,49 @@ export const HouseholdSettingsScreen: React.FC<{ navigation: any }> = ({ navigat
     );
   };
 
-  const handleRemoveMember = (memberId: string, memberName: string) => {
+  const removeMember = async (memberId: string, block: boolean) => {
     if (!selectedHousehold) return;
+    try {
+      setRemovingMemberId(memberId);
+      setSelectedHousehold(await householdsApi.removeMember(selectedHousehold._id, memberId, block));
+      if (block) await loadBlocked();
+    } catch (error: unknown) {
+      const err = error as { response?: { data?: { error?: string } } };
+      Alert.alert(t('common.error'), err.response?.data?.error || t('householdSettingsScreen.failedToRemoveMember'));
+    } finally {
+      setRemovingMemberId(null);
+    }
+  };
+
+  const handleRemoveMember = (memberId: string, memberName: string) => {
     Alert.alert(
       t('householdSettingsScreen.removeMember'),
       t('householdSettingsScreen.removeConfirm', { name: memberName }),
       [
+        { text: t('householdSettingsScreen.removeMember'), style: 'destructive', onPress: () => { void removeMember(memberId, false); } },
+        { text: t('householdSettingsScreen.removeAndBlock'), style: 'destructive', onPress: () => { void removeMember(memberId, true); } },
         { text: t('common.cancel'), style: 'cancel' },
-        {
-          text: t('householdSettingsScreen.removeMember'),
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              setRemovingMemberId(memberId);
-              const updated = await householdsApi.removeMember(selectedHousehold._id, memberId);
-              setSelectedHousehold(updated);
-              if (user && user._id === memberId) {
-                setSelectedHousehold(null);
-                navigation.reset({ index: 0, routes: [{ name: 'HouseholdSelect' }] });
-              }
-            } catch (error: unknown) {
-              const err = error as { response?: { data?: { error?: string } } };
-              Alert.alert(t('common.error'), err.response?.data?.error || t('householdSettingsScreen.failedToRemoveMember'));
-            } finally {
-              setRemovingMemberId(null);
-            }
-          },
-        },
       ]
     );
+  };
+
+  const handleUnblock = (person: BlockedPerson) => {
+    if (!selectedHousehold) return;
+    const householdId = selectedHousehold._id;
+    Alert.alert(t('householdSettingsScreen.unblock'), t('householdSettingsScreen.unblockConfirm', { name: person.name }), [
+      { text: t('common.cancel'), style: 'cancel' },
+      {
+        text: t('householdSettingsScreen.unblock'),
+        onPress: async () => {
+          try {
+            await householdsApi.unblock(householdId, person._id);
+            setBlocked((list) => list.filter((p) => p._id !== person._id));
+          } catch {
+            Alert.alert(t('common.error'), t('alerts.somethingWentWrong'));
+          }
+        },
+      },
+    ]);
   };
 
   const roleForMember = (m: HouseholdMember): 'owner' | 'member' => {
@@ -504,6 +531,24 @@ export const HouseholdSettingsScreen: React.FC<{ navigation: any }> = ({ navigat
             );
           })}
         </Group>
+
+        {blocked.length > 0 ? (
+          <>
+            <SectionHeading title={t('householdSettingsScreen.blocked')} />
+            <Group>
+              {blocked.map((person) => (
+                <GroupRow
+                  key={person._id}
+                  title={person.name}
+                  titleLines={0}
+                  trailing={<AppText style={{ fontSize: 17, color: colors.primary }}>{t('householdSettingsScreen.unblock')}</AppText>}
+                  onPress={() => handleUnblock(person)}
+                />
+              ))}
+            </Group>
+            <GroupFooter>{t('householdSettingsScreen.blockedHint')}</GroupFooter>
+          </>
+        ) : null}
 
         <Group style={styles.spacedGroup}>
           <ToggleRow

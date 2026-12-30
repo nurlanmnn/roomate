@@ -49,6 +49,7 @@ roommate,flatmate,split,bills,expenses,chores,shopping list,household,rent,share
 
 - Support URL: https://roomate-api.vercel.app/legal/support (served by the backend)
 - Privacy Policy URL: https://roomate-api.vercel.app/legal/privacy
+- Terms of use (linked in the app; not a store field): https://roomate-api.vercel.app/legal/terms
 - Marketing URL: none
 
 ## Copyright
@@ -70,6 +71,7 @@ Matches `mobile/ios/RoommateApp/PrivacyInfo.xcprivacy` and the privacy policy; c
 | Photos or videos | Optional profile photo and payment photo |
 | Other financial info | Expenses, balances and recorded payments (no card or bank details) |
 | Other user content | Shopping lists, events, chores, notes |
+| Customer support | Reports about another person, sent from the app |
 | User ID, Device ID | Account and push notification token |
 
 ## Export compliance
@@ -90,4 +92,6 @@ Notes for the reviewer:
 >
 > Notifications are optional and requested after joining a household. They cover new expenses, payments, events and chore turns, and can be turned off by category in Settings > Notifications.
 >
-> Account deletion: Settings > tap the name at the top > Delete account.
+> Content is private to a household that people join by invitation; nothing is public. To report someone: tap a person on Home, then Report. Reports reach us by email and we review them within 24 hours. To block someone (household owner): Settings > Household settings > remove a member > Remove and block. Terms of use, privacy policy and Contact us are in Settings.
+>
+> Account deletion: Settings > tap the name at the top > Delete account. A household the person owns has to be handed over (by leaving it) or deleted first; the app says which one and opens its settings.

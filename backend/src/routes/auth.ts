@@ -542,10 +542,10 @@ router.post('/delete-account', authMiddleware, async (req: Request, res: Respons
       });
     }
 
-    // Remove user from any household memberships
+    // Remove user from household memberships, block lists and mute lists.
     await Household.updateMany(
-      { members: userIdObj },
-      { $pull: { members: userIdObj } }
+      { $or: [{ members: userIdObj }, { blockedUserIds: userIdObj }, { notificationMutedBy: userIdObj }] },
+      { $pull: { members: userIdObj, blockedUserIds: userIdObj, notificationMutedBy: userIdObj } }
     );
 
     // Cleanup verification tokens

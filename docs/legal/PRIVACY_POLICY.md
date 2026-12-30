@@ -13,6 +13,7 @@ Roomate ("we", "us") operates the Roomate mobile application (the "App"). This p
 - **Account information**: name, email address, and password (stored securely; password is hashed).
 - **Household data**: household names, locations you choose to enter, shared expenses, shopping lists, events, chores, and related content you create in the App.
 - **Photos**: a profile photo and photos of payments, if you add them.
+- **Reports**: If you report someone, we receive your name and email address, the name of the person and household, and what you wrote. The person is not told.
 - **Device / technical data**: a push notification token, your language and your time zone if you enable notifications; basic device info as needed to run the App.
 - **Location**: the App does not read your device's location. If you add an address to a household, what you type is sent to Apple Maps (or, where that is unavailable, to the Photon address search) to suggest matching addresses. The address you save is visible to the members of that household.
 
@@ -25,6 +26,7 @@ We use the information to:
 - Provide and maintain accounts and household features.
 - Send transactional emails (e.g. verification) and, if enabled, push notifications about activity you care about.
 - Improve reliability and security of the service.
+- Look into reports about content or behaviour, and keep the service safe.
 
 ## Legal bases (EEA/UK users)
 
@@ -37,6 +39,8 @@ What you add to a household is visible to its members. Anyone with a household's
 ## Data retention
 
 We retain your information while your account is active and as needed to comply with legal obligations. You may request deletion of your account in the App under **Settings → your name → Delete account** (you will be asked to confirm with your password). You can also email us at the address below to ask about deletion or export.
+
+Deleting your account removes your name, email address, password, profile photo and notification token right away. Shared records stay with the household so that the other members' balances still add up: expenses, payments, payment photos, events, chores and shopping items you added are kept without your name. Reports about safety may also be kept. To have something you shared removed as well, email us.
 
 ## Security
 

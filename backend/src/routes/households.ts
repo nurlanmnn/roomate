@@ -4,8 +4,9 @@ import { Household, SUPPORTED_CURRENCIES } from '../models/Household';
 import { Expense } from '../models/Expense';
 import { Settlement } from '../models/Settlement';
 import { User } from '../models/User';
+import { Report } from '../models/Report';
 import { authMiddleware } from '../middleware/auth';
-import { inviteLimiter } from '../middleware/security';
+import { inviteLimiter, reportLimiter } from '../middleware/security';
 import { notificationService } from '../services/notificationService';
 import { runInBackground } from '../utils/background';
 import mongoose from 'mongoose';
@@ -13,6 +14,8 @@ import { createUniqueJoinCode } from '../utils/joinCode';
 import { objectIdSchema, optionalTrimmedString, trimmedString } from '../utils/validation';
 import { USER_SUMMARY_SELECT } from '../utils/mediaLinks';
 import { config } from '../config/env';
+import { sendReportEmail } from '../config/mail';
+import { safeError } from '../utils/safeError';
 import { mediaOrigin } from '../middleware/mediaJson';
 import { checkHouseholdMember } from '../utils/householdAccess';
 import { computeHomeExpenseSummary } from '../utils/expenseHomeSummary';
@@ -53,6 +56,17 @@ const householdIdParamsSchema = z.object({
 const householdMemberParamsSchema = z.object({
   id: objectIdSchema,
   memberId: objectIdSchema,
+});
+
+const householdBlockedParamsSchema = z.object({
+  id: objectIdSchema,
+  userId: objectIdSchema,
+});
+
+const reportSchema = z.object({
+  userId: objectIdSchema,
+  reason: z.enum(['offensive', 'harassment', 'spam', 'other']),
+  note: optionalTrimmedString(1000),
 });
 
 // GET /households
@@ -128,10 +142,14 @@ router.get('/invite/:code', authMiddleware, inviteLimiter, async (req: Request, 
 
     const { joinCode } = joinHouseholdSchema.parse({ joinCode: req.params.code });
     const household = await Household.findOne({ joinCode: joinCode.toUpperCase() })
-      .select('name members')
+      .select('name members +blockedUserIds')
       .lean();
     if (!household) {
       return res.status(404).json({ error: 'Invalid join code' });
+    }
+
+    if (household.blockedUserIds?.some(id => id.equals(userId))) {
+      return res.status(403).json({ error: "You can't join this household.", code: 'BLOCKED' });
     }
 
     res.json({
@@ -143,7 +161,7 @@ router.get('/invite/:code', authMiddleware, inviteLimiter, async (req: Request, 
     if (error instanceof z.ZodError) {
       return res.status(400).json({ error: 'Invalid input', details: error.errors });
     }
-    console.error('Preview invite error:', error);
+    console.error('Preview invite error:', safeError(error));
     res.status(500).json({ error: 'Internal server error' });
   }
 });
@@ -160,14 +178,22 @@ router.post('/join', authMiddleware, inviteLimiter, async (req: Request, res: Re
 
     const userIdObj = new mongoose.Types.ObjectId(userId);
     const household = await Household.findOneAndUpdate(
-      { joinCode: joinCode.toUpperCase(), members: { $ne: userIdObj } },
+      {
+        joinCode: joinCode.toUpperCase(),
+        members: { $ne: userIdObj },
+        blockedUserIds: { $ne: userIdObj },
+      },
       { $addToSet: { members: userIdObj } },
       { new: true }
     );
     if (!household) {
-      const existingHousehold = await Household.findOne({ joinCode: joinCode.toUpperCase() });
+      const existingHousehold = await Household.findOne({ joinCode: joinCode.toUpperCase() })
+        .select('+blockedUserIds');
       if (!existingHousehold) {
         return res.status(404).json({ error: 'Invalid join code' });
+      }
+      if (existingHousehold.blockedUserIds?.some(id => id.equals(userIdObj))) {
+        return res.status(403).json({ error: "You can't join this household.", code: 'BLOCKED' });
       }
       await existingHousehold.populate([
         { path: 'ownerId', select: USER_SUMMARY_SELECT },
@@ -203,7 +229,111 @@ router.post('/join', authMiddleware, inviteLimiter, async (req: Request, res: Re
     if (error instanceof z.ZodError) {
       return res.status(400).json({ error: 'Invalid input', details: error.errors });
     }
-    console.error('Join household error:', error);
+    console.error('Join household error:', safeError(error));
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// GET /households/:id/blocked - List blocked users (owner only)
+router.get('/:id/blocked', authMiddleware, async (req: Request, res: Response) => {
+  try {
+    const userId = req.user!.userId;
+    const { id } = householdIdParamsSchema.parse(req.params);
+    const household = await Household.findById(id).select('ownerId +blockedUserIds');
+    if (!household) {
+      return res.status(404).json({ error: 'Household not found' });
+    }
+    if (household.ownerId.toString() !== userId) {
+      return res.status(403).json({ error: 'Only the owner can view blocked users' });
+    }
+
+    const users = await User.find({ _id: { $in: household.blockedUserIds || [] } })
+      .select('_id name').lean();
+    res.json(users);
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+    }
+    console.error('Get blocked users error:', safeError(error));
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// DELETE /households/:id/blocked/:userId - Unblock a user (owner only)
+router.delete('/:id/blocked/:userId', authMiddleware, async (req: Request, res: Response) => {
+  try {
+    const userId = req.user!.userId;
+    const { id, userId: blockedUserId } = householdBlockedParamsSchema.parse(req.params);
+    const household = await Household.findById(id).select('ownerId');
+    if (!household) {
+      return res.status(404).json({ error: 'Household not found' });
+    }
+    if (household.ownerId.toString() !== userId) {
+      return res.status(403).json({ error: 'Only the owner can unblock users' });
+    }
+
+    const result = await Household.updateOne(
+      { _id: id, ownerId: userId },
+      { $pull: { blockedUserIds: new mongoose.Types.ObjectId(blockedUserId) } }
+    );
+    if (!result.matchedCount) {
+      return res.status(403).json({ error: 'Only the owner can unblock users' });
+    }
+    res.json({ success: true });
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+    }
+    console.error('Unblock user error:', safeError(error));
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// POST /households/:id/reports
+router.post('/:id/reports', authMiddleware, reportLimiter, async (req: Request, res: Response) => {
+  try {
+    const reporterId = req.user!.userId;
+    const { id } = householdIdParamsSchema.parse(req.params);
+    const { userId, reason, note } = reportSchema.parse(req.body);
+    const access = await checkHouseholdMember(id, reporterId);
+    if (!access.ok) return res.status(access.status).json({ error: access.error });
+
+    const reportedUserId = new mongoose.Types.ObjectId(userId);
+    if (reportedUserId.equals(reporterId)) {
+      return res.status(400).json({ error: 'You cannot report yourself' });
+    }
+    const isMember = access.household.members.some(member => member.equals(reportedUserId));
+    if (!isMember && !await Expense.exists({
+      householdId: id,
+      $or: [{ participants: reportedUserId }, { paidBy: reportedUserId }],
+    })) {
+      return res.status(404).json({ error: 'User not found in this household' });
+    }
+
+    const report = new Report({ householdId: id, reporterId, reportedUserId, reason, note });
+    await report.save();
+
+    runInBackground((async () => {
+      const [reporter, reported] = await Promise.all([
+        User.findById(reporterId).select('name email').lean(),
+        User.findById(reportedUserId).select('name').lean(),
+      ]);
+      await sendReportEmail({
+        reportId: report._id.toString(),
+        reason,
+        note,
+        reporter: { id: reporterId, name: reporter?.name || 'Deleted user', email: reporter?.email || '' },
+        reported: { id: reportedUserId.toString(), name: reported?.name || 'Deleted user' },
+        household: { id, name: access.household.name },
+      });
+    })().catch(error => console.error('Report email error:', safeError(error))), 'Report email');
+
+    res.status(201).json({ success: true });
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+    }
+    console.error('Report user error:', safeError(error));
     res.status(500).json({ error: 'Internal server error' });
   }
 });
@@ -543,6 +673,7 @@ router.delete('/:id/members/:memberId', authMiddleware, async (req: Request, res
     }
 
     const { id, memberId } = householdMemberParamsSchema.parse(req.params);
+    const block = req.query.block === 'true';
     const household = await Household.findById(id);
     if (!household) {
       return res.status(404).json({ error: 'Household not found' });
@@ -554,15 +685,12 @@ router.delete('/:id/members/:memberId', authMiddleware, async (req: Request, res
     }
 
     // Prevent removing the owner from the members list
-    if (household.ownerId.toString() === memberId) {
+    if (household.ownerId.equals(memberId)) {
       return res.status(400).json({ error: 'Owner cannot be removed from the household' });
     }
 
-    const beforeCount = household.members.length;
-    household.members = household.members.filter((m) => m.toString() !== memberId);
-
-    // If no change, member was not found
-    if (household.members.length === beforeCount) {
+    const memberIdObj = new mongoose.Types.ObjectId(memberId);
+    if (!household.members.some(m => m.equals(memberIdObj))) {
       return res.status(404).json({ error: 'Member not found in this household' });
     }
 
@@ -570,9 +698,19 @@ router.delete('/:id/members/:memberId', authMiddleware, async (req: Request, res
     if (!joinCode) {
       return res.status(500).json({ error: 'Failed to generate unique join code' });
     }
-    household.joinCode = joinCode;
-    await household.save();
-    await household.populate([
+    const updatedHousehold = await Household.findOneAndUpdate(
+      { _id: id, ownerId: userId, members: memberIdObj },
+      {
+        $pull: { members: memberIdObj },
+        $set: { joinCode },
+        ...(block ? { $addToSet: { blockedUserIds: memberIdObj } } : {}),
+      },
+      { new: true }
+    );
+    if (!updatedHousehold) {
+      return res.status(404).json({ error: 'Member not found in this household' });
+    }
+    await updatedHousehold.populate([
       { path: 'ownerId', select: USER_SUMMARY_SELECT },
       { path: 'members', select: USER_SUMMARY_SELECT },
     ]);
@@ -581,17 +719,17 @@ router.delete('/:id/members/:memberId', authMiddleware, async (req: Request, res
     runInBackground(
       notificationService.notifyMemberRemoved(
       memberId,
-      household.name
+      updatedHousehold.name
     ),
       'Notification'
     );
 
-    res.json(household);
+    res.json(updatedHousehold);
   } catch (error) {
     if (error instanceof z.ZodError) {
       return res.status(400).json({ error: 'Invalid input', details: error.errors });
     }
-    console.error('Remove member error:', error);
+    console.error('Remove member error:', safeError(error));
     res.status(500).json({ error: 'Internal server error' });
   }
 });

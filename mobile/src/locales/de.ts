@@ -100,7 +100,9 @@ export default {
     sectionLegal: 'Rechtliches',
     privacyPolicy: 'Datenschutzerklärung',
     privacyPolicyDescription: 'Wie wir Ihre Informationen erfassen und verwenden',
-    privacyPolicyOpenError: 'Die Datenschutzerklärung konnte nicht geöffnet werden. Versuchen Sie es später erneut.',
+    pageOpenError: "Die Seite konnte nicht geöffnet werden. Versuchen Sie es später erneut.",
+    contactUs: "Kontakt",
+    termsOfUse: "Nutzungsbedingungen",
     logOut: 'Abmelden',
     logOutConfirm: 'Sind Sie sicher, dass Sie sich abmelden möchten?',
   },
@@ -158,7 +160,10 @@ export default {
       'Das Löschen des Kontos ist dauerhaft. Haushalte, in denen Sie Inhaber sind, müssen zuerst geklärt werden.',
     deleteModalTitle: 'Konto löschen',
     deleteModalBody:
-      'Dies löscht Ihr Konto dauerhaft. Geben Sie Ihr Passwort ein und tippen Sie DELETE (Englisch) zur Bestätigung.',
+      "Dies löscht Ihr Konto dauerhaft. Geben Sie Ihr Passwort ein und tippen Sie DELETE (Englisch) zur Bestätigung. Von Ihnen geteilte Ausgaben, Zahlungen und Belegfotos bleiben im Haushalt, ohne Ihren Namen.",
+    ownsHouseholdTitle: "%{household} gehört Ihnen",
+    ownsHouseholdShared: "Verlassen Sie den Haushalt, um ihn an ein anderes Mitglied zu übergeben, oder löschen Sie ihn für alle. Danach können Sie Ihr Konto löschen.",
+    ownsHouseholdAlone: "Sie sind das einzige Mitglied. Löschen Sie zuerst den Haushalt, danach können Sie Ihr Konto löschen.",
     typeDelete: 'DELETE eingeben',
     typeDeleteHint: 'Geben Sie das Wort DELETE in Großbuchstaben ein (Englisch).',
     updateProfile: 'Profil aktualisieren',
@@ -191,6 +196,11 @@ export default {
 
   // Household Settings
   householdSettingsScreen: {
+    removeAndBlock: "Entfernen und blockieren",
+    blocked: "Blockiert",
+    blockedHint: "Blockierte Personen können diesem Haushalt nicht mehr beitreten, auch nicht mit einer neuen Einladung.",
+    unblock: "Freigeben",
+    unblockConfirm: "Darf %{name} diesem Haushalt mit einer Einladung wieder beitreten?",
     sectionNotifications: 'Benachrichtigungen',
     muteHouseholdTitle: 'Diesen Haushalt stummschalten',
     muteHouseholdSubtitle: 'Du erhältst weiterhin Benachrichtigungen von deinen anderen Haushalten.',
@@ -657,6 +667,7 @@ export default {
   // Auth
 
   auth: {
+    agreeToTerms: "Mit dem Erstellen eines Kontos stimmen Sie den Nutzungsbedingungen zu.",
     namePlaceholder: 'Ihr Name',
     emailPlaceholder: 'name@example.com',
     passwordPlaceholder: 'Ihr Passwort',
@@ -709,7 +720,22 @@ export default {
   },
 
   // Household Selection
+  report: {
+    action: "Melden",
+    title: "%{name} melden",
+    body: "Beschreiben Sie, was nicht stimmt. Wir lesen jede Meldung, und die Person erfährt nichts davon.",
+    reason_offensive: "Anstößiges Foto, anstößiger Name oder Text",
+    reason_harassment: "Belästigung oder Drohungen",
+    reason_spam: "Spam oder falsches Konto",
+    reason_other: "Etwas anderes",
+    note: "Details",
+    send: "Meldung senden",
+    sentTitle: "Meldung gesendet",
+    sentBody: "Danke. Wir sehen uns das an. Wenn Sie sich nicht sicher fühlen, können Sie den Haushalt in den Haushaltseinstellungen verlassen.",
+  },
+
   household: {
+    blockedFromJoining: "Sie können diesem Haushalt nicht beitreten.",
     selectHousehold: 'Haushalt auswählen',
     selectSubtitle: 'Wählen Sie den Haushalt, den Sie verwalten möchten',
     createHousehold: 'Haushalt erstellen',

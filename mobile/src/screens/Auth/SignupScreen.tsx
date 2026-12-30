@@ -1,4 +1,4 @@
-import { openPrivacyPolicy } from '../../utils/privacyPolicy';
+import { openPrivacyPolicy, openTerms } from '../../utils/legalPages';
 import { authErrorMessage } from '../../utils/authErrorMessage';
 import React, { useRef, useState } from 'react';
 import { View, StyleSheet, Alert, TextInput, TouchableOpacity } from 'react-native';
@@ -111,6 +111,7 @@ export const SignupScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
         onSubmitEditing={handleSignup}
       />
 
+      <AppText style={[styles.footerText, styles.agree, { color: colors.textSecondary }]}>{t('auth.agreeToTerms')}</AppText>
       <PrimaryButton title={t('auth.createAccount')} onPress={handleSignup} loading={loading} />
 
       <View style={styles.footer}>
@@ -118,9 +119,14 @@ export const SignupScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
         <TouchableOpacity accessibilityRole="button" style={styles.footerAction} onPress={() => navigation.navigate('Login')}>
           <AppText style={[styles.linkText, { color: colors.primary }]}>{t('auth.login')}</AppText>
         </TouchableOpacity>
-        <TouchableOpacity accessibilityRole="link" style={styles.footerAction} onPress={openPrivacyPolicy}>
-          <AppText style={[styles.footerText, { color: colors.textSecondary }]}>{t('settings.privacyPolicy')}</AppText>
-        </TouchableOpacity>
+        <View style={styles.legal}>
+          <TouchableOpacity accessibilityRole="link" style={styles.footerAction} onPress={openTerms}>
+            <AppText style={[styles.footerText, { color: colors.textSecondary }]}>{t('settings.termsOfUse')}</AppText>
+          </TouchableOpacity>
+          <TouchableOpacity accessibilityRole="link" style={styles.footerAction} onPress={openPrivacyPolicy}>
+            <AppText style={[styles.footerText, { color: colors.textSecondary }]}>{t('settings.privacyPolicy')}</AppText>
+          </TouchableOpacity>
+        </View>
       </View>
     </AuthScreenLayout>
   );
@@ -129,6 +135,8 @@ export const SignupScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
 const styles = StyleSheet.create({
   footer: { alignItems: 'center', marginTop: spacing.xl, gap: spacing.xxs },
   footerText: { fontSize: fontSizes.sm, textAlign: 'center' },
+  agree: { marginBottom: spacing.md },
+  legal: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: spacing.lg },
   footerAction: { minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.xs },
   linkText: { fontSize: fontSizes.sm, fontWeight: fontWeights.semibold, textAlign: 'center' },
 });

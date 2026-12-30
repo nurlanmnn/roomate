@@ -100,7 +100,9 @@ export default {
     sectionLegal: 'Legal',
     privacyPolicy: 'Privacy policy',
     privacyPolicyDescription: 'How we collect and use your information',
-    privacyPolicyOpenError: 'Could not open the privacy policy. Try again later.',
+    pageOpenError: "Could not open the page. Try again later.",
+    contactUs: "Contact us",
+    termsOfUse: "Terms of use",
     logOut: 'Log out',
     logOutConfirm: 'Are you sure you want to log out?',
   },
@@ -167,7 +169,10 @@ export default {
     deleteAccountConfirm: 'Are you sure you want to delete your account? This action cannot be undone.',
     deleteAccountHint: 'Deleting your account is permanent. Households you own must be handled first.',
     deleteModalTitle: 'Delete account',
-    deleteModalBody: 'This permanently deletes your account. You must enter your password and type DELETE to confirm.',
+    deleteModalBody: "This permanently deletes your account. You must enter your password and type DELETE to confirm. Expenses, payments and receipt photos you shared stay with your household, without your name.",
+    ownsHouseholdTitle: "You own %{household}",
+    ownsHouseholdShared: "Leave it to hand it over to a roommate, or delete it for everyone. Then you can delete your account.",
+    ownsHouseholdAlone: "You are its only member. Delete it first, then you can delete your account.",
     typeDelete: 'Type DELETE',
     typeDeleteHint: 'Enter the word DELETE in capital letters.',
     updateProfile: 'Update profile',
@@ -188,6 +193,11 @@ export default {
 
   // Household Settings
   householdSettingsScreen: {
+    removeAndBlock: "Remove and block",
+    blocked: "Blocked",
+    blockedHint: "Blocked people can't join this household again, even with a new invite.",
+    unblock: "Unblock",
+    unblockConfirm: "Let %{name} join this household again with an invite?",
     title: 'Household settings',
     sectionHousehold: 'Household',
     sectionInvite: 'Invite',
@@ -658,6 +668,7 @@ export default {
   // Auth
 
   auth: {
+    agreeToTerms: "By creating an account, you agree to the terms of use.",
     namePlaceholder: 'Your name',
     emailPlaceholder: 'name@example.com',
     passwordPlaceholder: 'Your password',
@@ -710,7 +721,22 @@ export default {
   },
 
   // Household Selection
+  report: {
+    action: "Report",
+    title: "Report %{name}",
+    body: "Tell us what's wrong. We read every report, and the person won't be told.",
+    reason_offensive: "Offensive photo, name or note",
+    reason_harassment: "Harassment or threats",
+    reason_spam: "Spam or a fake account",
+    reason_other: "Something else",
+    note: "Details",
+    send: "Send report",
+    sentTitle: "Report sent",
+    sentBody: "Thank you. We will look into it. If you feel unsafe, you can leave the household in Household settings.",
+  },
+
   household: {
+    blockedFromJoining: "You can't join this household.",
     selectHousehold: 'Select household',
     selectSubtitle: 'Choose the household you want to manage',
     createHousehold: 'Create household',

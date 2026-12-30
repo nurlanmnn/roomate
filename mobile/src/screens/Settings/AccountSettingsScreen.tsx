@@ -19,6 +19,8 @@ import { AppText } from '../../components/AppText';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { authApi } from '../../api/authApi';
+import { getOwnerIdString, householdsApi } from '../../api/householdsApi';
+import { useHousehold } from '../../context/HouseholdContext';
 import { Avatar } from '../../components/ui/Avatar';
 import { Group, GroupRow, FieldRow, GroupFooter, SectionHeading } from '../../components/ui/Group';
 import { DeleteAccountModal } from '../../components/Settings/DeleteAccountModal';
@@ -51,6 +53,7 @@ function mapEmailChangeApiError(err: unknown, t: (key: string) => string): strin
 
 export const AccountSettingsScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const { user, updateUser, logout } = useAuth();
+  const { setSelectedHousehold } = useHousehold();
   const { t } = useLanguage();
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
@@ -79,6 +82,7 @@ export const AccountSettingsScreen: React.FC<{ navigation: any }> = ({ navigatio
   const [changingPassword, setChangingPassword] = useState(false);
 
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
+  const [checkingHouseholds, setCheckingHouseholds] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
   const scrollRef = useRef<ScrollView>(null);
@@ -248,6 +252,37 @@ export const AccountSettingsScreen: React.FC<{ navigation: any }> = ({ navigatio
       Alert.alert(t('common.error'), err.response?.data?.error || t('accountSettingsScreen.failedToChangePassword'));
     } finally {
       setChangingPassword(false);
+    }
+  };
+
+  /** A household needs an owner, so any you own come first: say which one, and go there. */
+  const startDeleting = async () => {
+    setCheckingHouseholds(true);
+    try {
+      const owned = (await householdsApi.getHouseholds()).find((h) => getOwnerIdString(h) === user?._id);
+      if (!owned) {
+        setDeleteModalVisible(true);
+        return;
+      }
+      Alert.alert(
+        t('accountSettingsScreen.ownsHouseholdTitle', { household: owned.name }),
+        t(owned.members.length > 1 ? 'accountSettingsScreen.ownsHouseholdShared' : 'accountSettingsScreen.ownsHouseholdAlone'),
+        [
+          { text: t('common.cancel'), style: 'cancel' },
+          {
+            text: t('settings.householdSettings'),
+            onPress: () => {
+              setSelectedHousehold(owned);
+              navigation.navigate('HouseholdSettings');
+            },
+          },
+        ]
+      );
+    } catch {
+      // The server checks again and explains.
+      setDeleteModalVisible(true);
+    } finally {
+      setCheckingHouseholds(false);
     }
   };
 
@@ -472,7 +507,8 @@ export const AccountSettingsScreen: React.FC<{ navigation: any }> = ({ navigatio
             title={t('accountSettingsScreen.deleteAccount')}
             titleLines={0}
             destructive
-            onPress={() => setDeleteModalVisible(true)}
+            loading={checkingHouseholds}
+            onPress={startDeleting}
           />
         </Group>
         <GroupFooter>{t('accountSettingsScreen.deleteAccountHint')}</GroupFooter>

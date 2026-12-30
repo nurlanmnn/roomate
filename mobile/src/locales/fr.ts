@@ -100,7 +100,9 @@ export default {
     sectionLegal: 'Légal',
     privacyPolicy: 'Politique de confidentialité',
     privacyPolicyDescription: 'Comment nous collectons et utilisons vos informations',
-    privacyPolicyOpenError: 'Impossible d’ouvrir la politique de confidentialité. Réessayez plus tard.',
+    pageOpenError: "Impossible d’ouvrir la page. Réessayez plus tard.",
+    contactUs: "Nous contacter",
+    termsOfUse: "Conditions d’utilisation",
     logOut: 'Déconnexion',
     logOutConfirm: 'Êtes-vous sûr de vouloir vous déconnecter ?',
   },
@@ -158,7 +160,10 @@ export default {
       'La suppression du compte est définitive. Les foyers dont vous êtes propriétaire doivent d’abord être traités.',
     deleteModalTitle: 'Supprimer le compte',
     deleteModalBody:
-      'Cela supprime définitivement votre compte. Saisissez votre mot de passe et tapez DELETE (en anglais) pour confirmer.',
+      "Cela supprime définitivement votre compte. Saisissez votre mot de passe et tapez DELETE (en anglais) pour confirmer. Les dépenses, paiements et photos de reçus que vous avez partagés restent dans le foyer, sans votre nom.",
+    ownsHouseholdTitle: "%{household} vous appartient",
+    ownsHouseholdShared: "Quittez le foyer pour le confier à un autre membre, ou supprimez-le pour tout le monde. Vous pourrez ensuite supprimer votre compte.",
+    ownsHouseholdAlone: "Vous en êtes le seul membre. Supprimez d’abord le foyer, puis vous pourrez supprimer votre compte.",
     typeDelete: 'Tapez DELETE',
     typeDeleteHint: 'Saisissez le mot DELETE en majuscules (anglais).',
     updateProfile: 'Mettre à jour le profil',
@@ -191,6 +196,11 @@ export default {
 
   // Household Settings
   householdSettingsScreen: {
+    removeAndBlock: "Retirer et bloquer",
+    blocked: "Bloqués",
+    blockedHint: "Les personnes bloquées ne peuvent plus rejoindre ce foyer, même avec une nouvelle invitation.",
+    unblock: "Débloquer",
+    unblockConfirm: "Autoriser %{name} à rejoindre de nouveau ce foyer avec une invitation ?",
     sectionNotifications: 'Notifications',
     muteHouseholdTitle: 'Mettre ce foyer en sourdine',
     muteHouseholdSubtitle: 'Vous recevrez toujours les notifications de vos autres foyers.',
@@ -657,6 +667,7 @@ export default {
   // Auth
 
   auth: {
+    agreeToTerms: "En créant un compte, vous acceptez les conditions d’utilisation.",
     namePlaceholder: 'Votre nom',
     emailPlaceholder: 'nom@example.com',
     passwordPlaceholder: 'Votre mot de passe',
@@ -709,7 +720,22 @@ export default {
   },
 
   // Household Selection
+  report: {
+    action: "Signaler",
+    title: "Signaler %{name}",
+    body: "Dites-nous ce qui ne va pas. Nous lisons chaque signalement, et la personne n’en saura rien.",
+    reason_offensive: "Photo, nom ou note choquants",
+    reason_harassment: "Harcèlement ou menaces",
+    reason_spam: "Spam ou faux compte",
+    reason_other: "Autre chose",
+    note: "Détails",
+    send: "Envoyer le signalement",
+    sentTitle: "Signalement envoyé",
+    sentBody: "Merci. Nous allons examiner la situation. Si vous ne vous sentez pas en sécurité, vous pouvez quitter le foyer dans ses paramètres.",
+  },
+
   household: {
+    blockedFromJoining: "Vous ne pouvez pas rejoindre ce foyer.",
     selectHousehold: 'Sélectionner un foyer',
     selectSubtitle: 'Choisissez le foyer que vous souhaitez gérer',
     createHousehold: 'Créer un foyer',
