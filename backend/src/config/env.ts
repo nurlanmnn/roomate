@@ -16,6 +16,7 @@ export const config = {
   emailLogoUrl: (process.env.EMAIL_LOGO_URL || '').trim(),
   backendPublicUrl: process.env.BACKEND_PUBLIC_URL || 'http://localhost:3000',
   frontendUrl: process.env.FRONTEND_URL || 'http://localhost:19006',
+  appStoreId: /^\d+$/.test((process.env.APP_STORE_ID || '').trim()) ? process.env.APP_STORE_ID!.trim() : undefined,
   /** Comma-separated extra CORS origins for production (e.g. marketing site). Native apps often send no Origin. */
   allowedOrigins: (process.env.ALLOWED_ORIGINS || '')
     .split(',')

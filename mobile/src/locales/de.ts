@@ -109,15 +109,15 @@ export default {
     title: 'Benachrichtigungen',
     headerSubtitle: 'Wählen Sie, welche Hinweise Sie für dieses Konto erhalten möchten.',
     masterTitle: 'Benachrichtigungen erlauben',
-    masterSubtitle: 'Hauptschalter - wenn aus, werden alle unten stummgeschaltet.',
+    masterSubtitle: 'Wenn Sie dies ausschalten, erhalten Sie keine der folgenden Mitteilungen.',
     categoriesSection: 'Kategorien',
     categoriesHint: 'Jede Kategorie steuert eine Gruppe verwandter Hinweise.',
     expensesTitle: 'Ausgaben',
     expensesSubtitle: 'Neue Ausgaben in Ihren Haushalten.',
     calendarTitle: 'Kalender',
-    calendarSubtitle: 'Neue Ereignisse und Erinnerungen 1 Stunde vor Beginn.',
-    debtsTitle: 'Schulden-Erinnerungen',
-    debtsSubtitle: 'Wöchentliche Erinnerung, wenn Sie einem Mitbewohner noch etwas schulden.',
+    calendarSubtitle: 'Neue Ereignisse, Ihre Aufgaben im Haushalt und eine Erinnerung in der Stunde vor einem Ereignis.',
+    debtsTitle: 'Zahlungen und Schulden',
+    debtsSubtitle: 'Zahlungen, die Sie betreffen, und eine wöchentliche Erinnerung, wenn Sie einem Mitbewohner noch etwas schulden.',
     householdTitle: 'Haushalt',
     householdSubtitle: 'Beitritte/Austritte von Mitgliedern und Haushalts-Updates.',
     iosDeniedTitle: 'Benachrichtigungen in iOS-Einstellungen deaktiviert',
@@ -128,8 +128,6 @@ export default {
     iosUndeterminedBody: 'Tippen Sie, um Benachrichtigungen für Roomate zu aktivieren.',
     iosUndeterminedAction: 'Erlauben',
     saveError: 'Einstellungen konnten nicht aktualisiert werden. Versuchen Sie es erneut.',
-    saveErrorDeployHint:
-      'Der Server hat möglicherweise noch nicht die neueste Version. Aktualisieren Sie das Backend auf Ihrem Host und versuchen Sie es erneut.',
     saveErrorRateLimit: 'Zu viele Anfragen. Warten Sie ein paar Minuten und versuchen Sie es erneut.',
   },
 
@@ -659,6 +657,12 @@ export default {
   // Auth
 
   auth: {
+    namePlaceholder: 'Ihr Name',
+    emailPlaceholder: 'name@example.com',
+    passwordPlaceholder: 'Ihr Passwort',
+    newPasswordPlaceholder: 'Mindestens 8 Zeichen',
+    confirmPasswordPlaceholder: 'Passwort wiederholen',
+    codePlaceholder: '6 Ziffern',
     connectionProblem: "Der Server ist nicht erreichbar. Prüfe deine Verbindung; das bedeutet nicht, dass dein Passwort falsch ist.",
     tooManyAttempts: "Zu viele Versuche. Bitte versuche es später erneut.",
     serverProblem: "Der Server hat gerade Probleme. Bitte versuche es gleich erneut.",
@@ -700,7 +704,8 @@ export default {
     codeExpired: "Der Code ist abgelaufen. Fordern Sie einen neuen an.",
     codeTries: "Zu viele Versuche. Fordern Sie einen neuen Code an.",
     landingSample: "Beispiel: Sam und Mia schulden Ihnen Geld, und Sie schulden Leo etwas.",
-    termsAgree: 'Mit der Registrierung stimmen Sie unseren Nutzungsbedingungen zu',
+    landingGroceries: "Sie kaufen ein, %{amount}",
+    landingDinner: "Leo zahlt das Essen, %{amount}",
   },
 
   // Household Selection

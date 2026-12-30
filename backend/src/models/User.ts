@@ -1,5 +1,6 @@
 import mongoose, { Schema, Document } from 'mongoose';
 import { avatarVersion } from '../utils/mediaLinks';
+import { isPushTimeZone, PUSH_LANGUAGES, PushLanguage } from '../utils/pushText';
 
 /**
  * Per-user push notification preferences. Mirrors the four category toggles
@@ -27,6 +28,13 @@ export const DEFAULT_NOTIFICATION_PREFERENCES: INotificationPreferences = {
   household: true,
 };
 
+export interface IPushDevice {
+  token: string;
+  language: PushLanguage;
+  timeZone: string;
+  updatedAt: Date;
+}
+
 export interface IUser extends Document {
   name: string;
   email: string;
@@ -35,7 +43,7 @@ export interface IUser extends Document {
   avatarUrl?: string;
   avatarVersion?: string;
   sessionsValidAfter?: Date;
-  pushToken?: string;
+  pushDevices: IPushDevice[];
   notificationPreferences: INotificationPreferences;
   createdAt: Date;
 }
@@ -50,6 +58,13 @@ const NotificationPreferencesSchema = new Schema<INotificationPreferences>(
   },
   { _id: false }
 );
+
+const PushDeviceSchema = new Schema<IPushDevice>({
+  token: { type: String, required: true, trim: true },
+  language: { type: String, enum: PUSH_LANGUAGES, default: 'en' },
+  timeZone: { type: String, validate: isPushTimeZone, default: 'UTC' },
+  updatedAt: { type: Date, default: Date.now },
+}, { _id: false });
 
 const UserSchema = new Schema<IUser>({
   name: {
@@ -79,11 +94,7 @@ const UserSchema = new Schema<IUser>({
   },
   avatarVersion: { type: String },
   sessionsValidAfter: { type: Date },
-  pushToken: {
-    type: String,
-    required: false,
-    trim: true,
-  },
+  pushDevices: { type: [PushDeviceSchema], default: [], select: false },
   notificationPreferences: {
     type: NotificationPreferencesSchema,
     default: () => ({ ...DEFAULT_NOTIFICATION_PREFERENCES }),
@@ -93,6 +104,8 @@ const UserSchema = new Schema<IUser>({
     default: Date.now,
   },
 });
+
+UserSchema.index({ 'pushDevices.token': 1 });
 
 UserSchema.pre('save', function () {
   if (this.isModified('avatarUrl')) {

@@ -33,3 +33,32 @@ export function periodStartFor(chore: { startDate: Date; frequency: string }, da
     rotationAnchor(new Date(chore.startDate)).getTime() + periodIndexFor(chore, day) * periodDays * MS_PER_DAY
   );
 }
+
+type RotationId = { toString(): string };
+
+export function isPeriodCompleted(completions: { periodStart: Date }[] | undefined, periodStart: Date): boolean {
+  return completions?.some((c) => new Date(c.periodStart).getTime() === periodStart.getTime()) ?? false;
+}
+
+export function findOverrideForPeriod<T extends { periodStart: Date; assigneeId: RotationId }>(
+  overrides: T[] | undefined, periodStart: Date
+): T | null {
+  return overrides?.find((o) => new Date(o.periodStart).getTime() === periodStart.getTime()) ?? null;
+}
+
+export function resolveAssigneeForPeriod<T extends { _id: RotationId }>(
+  chore: {
+    startDate: Date;
+    frequency: string;
+    rotationOrder: RotationId[];
+    periodOverrides?: { periodStart: Date; assigneeId: RotationId }[];
+  },
+  day: Date,
+  order: T[]
+): T | null {
+  const override = findOverrideForPeriod(chore.periodOverrides, periodStartFor(chore, day));
+  const member = override && order.find((u) => u._id.toString() === override.assigneeId.toString());
+  if (member) return member;
+  const index = chore.rotationOrder.length ? periodIndexFor(chore, day) % chore.rotationOrder.length : -1;
+  return order[index] ?? null;
+}

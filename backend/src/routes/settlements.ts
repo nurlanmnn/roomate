@@ -1,5 +1,7 @@
 import express, { Request, Response } from 'express';
 import { z } from 'zod';
+import { notificationService } from '../services/notificationService';
+import { runInBackground } from '../utils/background';
 import { Settlement } from '../models/Settlement';
 import { Expense } from '../models/Expense';
 import { authMiddleware } from '../middleware/auth';
@@ -191,6 +193,13 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
       }
       settlement = existing;
       status = 200;
+    }
+
+    if (status === 201) {
+      runInBackground(notificationService.notifySettlementAdded(
+        userId, data.fromUserId, data.toUserId, data.amount,
+        data.householdId, household.name, household.currency
+      ), 'Notification');
     }
 
     const [populated, proofLinks] = await Promise.all([

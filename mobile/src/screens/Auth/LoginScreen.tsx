@@ -42,7 +42,7 @@ export const LoginScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
         label={t('auth.email')}
         value={email}
         onChangeText={setEmail}
-        placeholder={t('auth.email')}
+        placeholder={t('auth.emailPlaceholder')}
         keyboardType="email-address"
         textContentType="username"
         autoComplete="username"
@@ -57,6 +57,7 @@ export const LoginScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
         label={t('auth.password')}
         value={password}
         onChangeText={setPassword}
+        placeholder={t('auth.passwordPlaceholder')}
         secureTextEntry
         textContentType="password"
         autoComplete="current-password"

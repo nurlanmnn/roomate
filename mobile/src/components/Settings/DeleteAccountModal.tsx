@@ -7,6 +7,7 @@ import { BottomSheetModal } from '../ui/BottomSheetModal';
 import { FormHeader, FormFooter } from '../ui/Form';
 import { AppText } from '../AppText';
 import { FormTextInput } from '../FormTextInput';
+import { useLanguage } from '../../context/LanguageContext';
 import { useThemeColors, spacing } from '../../theme';
 
 const DELETE_PHRASE = 'DELETE';
@@ -39,6 +40,7 @@ export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
   confirmLabel,
 }) => {
   const colors = useThemeColors();
+  const { t } = useLanguage();
   const [password, setPassword] = useState('');
   const [phrase, setPhrase] = useState('');
   const requestClose = () => {
@@ -68,6 +70,7 @@ export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
           label={passwordLabel}
           value={password}
           onChangeText={setPassword}
+          placeholder={t('auth.passwordPlaceholder')}
           secureTextEntry
           textContentType="password"
           autoComplete="current-password"

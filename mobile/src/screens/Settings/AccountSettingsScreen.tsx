@@ -364,7 +364,7 @@ export const AccountSettingsScreen: React.FC<{ navigation: any }> = ({ navigatio
             label={t('accountSettingsScreen.email')}
             value={email}
             onChangeText={setEmail}
-            placeholder={t('accountSettingsScreen.email')}
+            placeholder={t('auth.emailPlaceholder')}
             keyboardType="email-address"
             autoCapitalize="none"
             autoCorrect={false}
@@ -386,6 +386,7 @@ export const AccountSettingsScreen: React.FC<{ navigation: any }> = ({ navigatio
                 label={t('accountSettingsScreen.verificationCode')}
                 value={emailCode}
                 onChangeText={(text) => setEmailCode(text.replace(/\D/g, '').slice(0, 6))}
+                placeholder={t('auth.codePlaceholder')}
                 keyboardType="number-pad"
                 autoCapitalize="none"
                 maxLength={6}

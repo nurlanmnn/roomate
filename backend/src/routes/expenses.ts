@@ -293,7 +293,8 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
         data.totalAmount,
         data.householdId,
         household.name,
-        household.currency
+        household.currency,
+        expense._id.toString()
       ),
       'Notification'
     );

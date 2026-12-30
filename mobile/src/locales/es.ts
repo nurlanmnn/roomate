@@ -109,15 +109,15 @@ export default {
     title: 'Notificaciones',
     headerSubtitle: 'Elige qué alertas quieres recibir en esta cuenta.',
     masterTitle: 'Permitir notificaciones',
-    masterSubtitle: 'Interruptor principal - al apagarlo se silencia todo lo de abajo.',
+    masterSubtitle: 'Si lo desactivas, no recibirás ninguna de las notificaciones de abajo.',
     categoriesSection: 'Categorías',
     categoriesHint: 'Cada categoría controla un grupo de alertas relacionadas.',
     expensesTitle: 'Gastos',
     expensesSubtitle: 'Nuevos gastos en tus hogares.',
     calendarTitle: 'Calendario',
-    calendarSubtitle: 'Nuevos eventos y recordatorios 1 hora antes de empezar.',
-    debtsTitle: 'Recordatorios de deuda',
-    debtsSubtitle: 'Recordatorio semanal cuando aún debes dinero a un compañero.',
+    calendarSubtitle: 'Eventos nuevos, tareas cuando es tu turno y un recordatorio en la hora previa a un evento.',
+    debtsTitle: 'Pagos y deudas',
+    debtsSubtitle: 'Pagos registrados contigo y un recordatorio semanal cuando aún debes dinero a un compañero.',
     householdTitle: 'Hogar',
     householdSubtitle: 'Miembros que se unen o salen y actualizaciones del hogar.',
     iosDeniedTitle: 'Notificaciones desactivadas en Ajustes de iOS',
@@ -128,8 +128,6 @@ export default {
     iosUndeterminedBody: 'Toca para habilitar notificaciones para Roomate.',
     iosUndeterminedAction: 'Permitir',
     saveError: 'No se pudieron actualizar tus preferencias. Inténtalo de nuevo.',
-    saveErrorDeployHint:
-      'Puede que el servidor aún no tenga la versión más reciente. Actualiza el backend en tu host y vuelve a intentarlo.',
     saveErrorRateLimit: 'Demasiadas solicitudes. Espera unos minutos y vuelve a intentarlo.',
   },
 
@@ -659,6 +657,12 @@ export default {
   // Auth
 
   auth: {
+    namePlaceholder: 'Tu nombre',
+    emailPlaceholder: 'nombre@example.com',
+    passwordPlaceholder: 'Tu contraseña',
+    newPasswordPlaceholder: 'Al menos 8 caracteres',
+    confirmPasswordPlaceholder: 'Repite la contraseña',
+    codePlaceholder: '6 dígitos',
     connectionProblem: "No podemos conectar con el servidor. Revisa tu conexión; esto no significa que tu contraseña sea incorrecta.",
     tooManyAttempts: "Demasiados intentos. Inténtalo de nuevo más tarde.",
     serverProblem: "El servidor tiene problemas. Inténtalo de nuevo en unos momentos.",
@@ -700,7 +704,8 @@ export default {
     codeExpired: "Ese código ha caducado. Solicita uno nuevo.",
     codeTries: "Demasiados intentos. Solicita un código nuevo.",
     landingSample: "Ejemplo: Sam y Mia te deben dinero, y tú le debes a Leo.",
-    termsAgree: 'Al registrarte, aceptas nuestros términos de servicio',
+    landingGroceries: "Haces la compra, %{amount}",
+    landingDinner: "Leo paga la cena, %{amount}",
   },
 
   // Household Selection

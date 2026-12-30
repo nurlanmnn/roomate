@@ -1,8 +1,8 @@
 import * as Notifications from 'expo-notifications';
-import * as Device from 'expo-device';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
-import { Platform } from 'react-native';
 import { authApi } from '../api/authApi';
+import { i18n } from '../locales';
 import { logger } from './logger';
 
 /**
@@ -28,7 +28,7 @@ if (NOTIFICATIONS_ENABLED) {
       shouldShowBanner: true,
       shouldShowList: true,
       shouldPlaySound: true,
-      shouldSetBadge: true,
+      shouldSetBadge: false,
     }),
   });
 } else {
@@ -42,59 +42,27 @@ if (NOTIFICATIONS_ENABLED) {
   });
 }
 
-/**
- * Request permission and return an Expo push token, or null if the device
- * can't or shouldn't receive pushes (Expo Go, simulator, denied perms).
- */
-export async function registerForPushNotificationsAsync(): Promise<string | null> {
-  if (!NOTIFICATIONS_ENABLED) return null;
-  if (Platform.OS === 'android') return null;
-  if (!Device.isDevice) return null;
+const TOKEN_KEY = 'push_token_v1';
 
-  const { status: existingStatus } = await Notifications.getPermissionsAsync();
-  let finalStatus = existingStatus;
-
-  if (existingStatus !== 'granted') {
-    const { status } = await Notifications.requestPermissionsAsync();
-    finalStatus = status;
-  }
-
-  if (finalStatus !== 'granted') return null;
-
-  try {
-    // Required for EAS/standalone — token must be scoped to your Expo project.
-    const projectId =
-      Constants.expoConfig?.extra?.eas?.projectId ??
-      (Constants as unknown as { easConfig?: { projectId?: string } }).easConfig?.projectId;
-
-    const tokenData = projectId
-      ? await Notifications.getExpoPushTokenAsync({ projectId })
-      : await Notifications.getExpoPushTokenAsync();
-
-    return tokenData.data;
-  } catch {
-    return null;
-  }
+/** This phone's address for pushes. Never asks for permission; null when there is none. */
+async function getPushToken(): Promise<string | null> {
+  if ((await getPermissionStatus()) !== 'granted') return null;
+  // Required outside Expo Go: the token is scoped to our Expo project.
+  const projectId = Constants.expoConfig?.extra?.eas?.projectId;
+  const { data } = await Notifications.getExpoPushTokenAsync(projectId ? { projectId } : undefined);
+  return data;
 }
 
 /**
- * Sync the current Expo push token to the backend (or remove any stale
- * token on Expo Go where notifications are off).
+ * Tell the server where to reach this phone, and in which language and time zone to write.
+ * Safe to repeat. Does nothing until notifications have been allowed.
  */
 export async function registerPushTokenWithBackend(): Promise<boolean> {
-  if (!NOTIFICATIONS_ENABLED) {
-    try {
-      await authApi.removePushToken();
-    } catch {
-      /* best-effort cleanup */
-    }
-    return false;
-  }
-
   try {
-    const token = await registerForPushNotificationsAsync();
+    const token = await getPushToken();
     if (!token) return false;
-    await authApi.registerPushToken(token);
+    await authApi.registerPushToken(token, i18n.locale, Intl.DateTimeFormat().resolvedOptions().timeZone);
+    await AsyncStorage.setItem(TOKEN_KEY, token);
     return true;
   } catch (error) {
     logger.error('Failed to register push token', error);
@@ -102,9 +70,13 @@ export async function registerPushTokenWithBackend(): Promise<boolean> {
   }
 }
 
+/** On sign-out, while the session is still valid. */
 export async function removePushTokenFromBackend(): Promise<void> {
   try {
-    await authApi.removePushToken();
+    const token = await AsyncStorage.getItem(TOKEN_KEY);
+    if (!token) return;
+    await authApi.removePushToken(token);
+    await AsyncStorage.removeItem(TOKEN_KEY);
   } catch (error) {
     logger.error('Failed to remove push token', error);
   }
@@ -119,7 +91,6 @@ export async function getPermissionStatus(): Promise<
   'granted' | 'denied' | 'undetermined' | 'unavailable'
 > {
   if (!NOTIFICATIONS_ENABLED) return 'unavailable';
-  if (!Device.isDevice) return 'unavailable';
   try {
     const { status } = await Notifications.getPermissionsAsync();
     if (status === 'granted') return 'granted';
@@ -139,7 +110,6 @@ export async function requestPermission(): Promise<
   'granted' | 'denied' | 'undetermined' | 'unavailable'
 > {
   if (!NOTIFICATIONS_ENABLED) return 'unavailable';
-  if (!Device.isDevice) return 'unavailable';
   try {
     const { status } = await Notifications.requestPermissionsAsync();
     if (status === 'granted') return 'granted';
@@ -148,26 +118,4 @@ export async function requestPermission(): Promise<
   } catch {
     return 'unavailable';
   }
-}
-
-export function addNotificationListeners(
-  onNotificationReceived?: (notification: Notifications.Notification) => void,
-  onNotificationResponse?: (response: Notifications.NotificationResponse) => void
-) {
-  if (!NOTIFICATIONS_ENABLED) {
-    return () => {};
-  }
-
-  const receivedSubscription = Notifications.addNotificationReceivedListener((notification) => {
-    onNotificationReceived?.(notification);
-  });
-
-  const responseSubscription = Notifications.addNotificationResponseReceivedListener((response) => {
-    onNotificationResponse?.(response);
-  });
-
-  return () => {
-    receivedSubscription.remove();
-    responseSubscription.remove();
-  };
 }

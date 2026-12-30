@@ -87,9 +87,6 @@ export const NotificationSettingsScreen: React.FC<{ navigation: any }> = () => {
       const status = ax.response?.status;
       const serverMsg = ax.response?.data?.error;
       let body = serverMsg || ax.message || t('notificationsScreen.saveError');
-      if (status === 404) {
-        body = `${body} ${t('notificationsScreen.saveErrorDeployHint')}`;
-      }
       if (status === 429) {
         body = serverMsg || t('notificationsScreen.saveErrorRateLimit');
       }

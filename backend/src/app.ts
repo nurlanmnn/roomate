@@ -185,6 +185,15 @@ app.get('/privacy', (_req, res) => {
   res.redirect(301, '/legal/privacy');
 });
 
+app.get('/.well-known/apple-app-site-association', (_req, res) => {
+  res.set('Cache-Control', 'public, max-age=3600');
+  res.status(200).json({
+    applinks: {
+      details: [{ appIDs: ['AS53KCG63V.com.roomate.app'], components: [{ '/': '/join/*' }] }],
+    },
+  });
+});
+
 /** Public invite landing page — household details require authentication. */
 app.get('/join/:code', (req, res) => {
   const language = req.acceptsLanguages(['en', 'de', 'es', 'fr', 'tr']) || 'en';
@@ -194,7 +203,7 @@ app.get('/join/:code', (req, res) => {
   res.set('Cache-Control', 'no-store');
   res.vary('Accept-Language');
   res.set('Referrer-Policy', 'no-referrer');
-  res.status(code ? 200 : 404).type('html').send(renderJoinPage(code, language));
+  res.status(code ? 200 : 404).type('html').send(renderJoinPage(code, language, config.appStoreId));
 });
 
 app.use(async (_req, res, next) => {
@@ -210,7 +219,7 @@ app.use(async (_req, res, next) => {
 
 /**
  * Runs the reminder scheduler once. On Vercel there is no long-running process
- * for `setInterval`, so a Vercel Schedule calls this hourly with
+ * for `setInterval`, so a Vercel Schedule calls this every 15 minutes with
  * `Authorization: Bearer $CRON_SECRET` (see vercel.json). Registered before the
  * rate limiter so scheduled calls never count against a client's quota.
  */
