@@ -4,7 +4,7 @@ import NetInfo from '@react-native-community/netinfo';
 import { User, authApi, NotificationPreferences } from '../api/authApi';
 import { apiClient } from '../api/apiClient';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { registerPushTokenWithBackend, removePushTokenFromBackend, addNotificationListeners } from '../utils/notifications';
+import { removePushTokenFromBackend } from '../utils/notifications';
 import { logger } from '../utils/logger';
 import { prefetch, clearAllCache, hydrateCache } from '../utils/queryCache';
 import { householdsApi } from '../api/householdsApi';
@@ -116,8 +116,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       if (gen !== sessionGen.current) return;
       checkedAt.current = Date.now();
       await prepareUser(currentUser, gen);
-      if (gen !== sessionGen.current) return;
-      registerPushTokenWithBackend().catch((e) => logger.error('Push token registration', e));
     } catch (error) {
       if (gen !== sessionGen.current) return;
       // Only the API's current-token invalidation listener may end a session.
@@ -142,7 +140,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     });
     return () => { sub.remove(); unsubscribe(); };
   }, [retryAuth]);
-  useEffect(() => addNotificationListeners(() => {}, () => {}), []);
 
   const login = useCallback(async (email: string, password: string) => {
     const { user: currentUser } = await authApi.login({ email, password });
@@ -155,7 +152,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     await prepareUser(currentUser, gen);
     if (gen !== sessionGen.current) return;
     prefetch('households:list', () => householdsApi.getHouseholds());
-    registerPushTokenWithBackend().catch((e) => logger.error('Push token registration', e));
   }, [prepareUser]);
 
   const signup = useCallback(async (name: string, email: string, password: string) => {

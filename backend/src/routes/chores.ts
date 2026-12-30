@@ -5,7 +5,7 @@ import { ChoreRotation } from '../models/ChoreRotation';
 import { authMiddleware } from '../middleware/auth';
 import { checkHouseholdMember } from '../utils/householdAccess';
 import { isoDateSchema, objectIdSchema, trimmedString } from '../utils/validation';
-import { calendarDay, periodIndexFor, periodStartFor, rotationAnchor, serverToday } from '../utils/choreDates';
+import { calendarDay, periodStartFor, rotationAnchor, serverToday, findOverrideForPeriod, isPeriodCompleted, resolveAssigneeForPeriod } from '../utils/choreDates';
 import { USER_SUMMARY_SELECT } from '../utils/mediaLinks';
 
 const router = express.Router();
@@ -41,18 +41,6 @@ const choresScheduleQuerySchema = z.object({
   from: isoDateSchema.optional(),
   to: isoDateSchema.optional(),
 });
-
-function getAssigneeIndexForDate(chore: { startDate: Date; frequency: string; rotationOrder: mongoose.Types.ObjectId[] }, date: Date): number {
-  const order = chore.rotationOrder || [];
-  return order.length === 0 ? -1 : periodIndexFor(chore, date) % order.length;
-}
-
-/** True when `completions` contains a record for the exact `periodStart` date. */
-function isPeriodCompleted(completions: { periodStart: Date }[] | undefined, periodStart: Date): boolean {
-  if (!completions || completions.length === 0) return false;
-  const target = periodStart.getTime();
-  return completions.some((c) => new Date(c.periodStart).getTime() === target);
-}
 
 function filterRotationToMembers(
   rotationOrder: mongoose.Types.ObjectId[],
@@ -275,50 +263,6 @@ type PopulatedRotationMember = {
   email?: string;
   avatarVersion?: string;
 };
-
-function findOverrideForPeriod(
-  periodOverrides: { periodStart: Date; assigneeId: mongoose.Types.ObjectId }[] | undefined,
-  periodStart: Date
-): { periodStart: Date; assigneeId: mongoose.Types.ObjectId } | null {
-  if (!periodOverrides || periodOverrides.length === 0) return null;
-  const target = periodStart.getTime();
-  return (
-    periodOverrides.find((o) => new Date(o.periodStart).getTime() === target) ?? null
-  );
-}
-
-/** Resolve assignee for a date, applying period overrides when present. */
-function resolveAssigneeForPeriod(
-  chore: {
-    startDate: Date;
-    frequency: string;
-    rotationOrder: mongoose.Types.ObjectId[];
-    periodOverrides?: { periodStart: Date; assigneeId: mongoose.Types.ObjectId }[];
-  },
-  refDate: Date,
-  populatedOrder: PopulatedRotationMember[]
-): PopulatedRotationMember | null {
-  const periodStart = periodStartFor(
-    { startDate: chore.startDate, frequency: chore.frequency },
-    refDate
-  );
-  const override = findOverrideForPeriod(chore.periodOverrides, periodStart);
-  if (override) {
-    const member = populatedOrder.find(
-      (u) => u._id.toString() === override.assigneeId.toString()
-    );
-    // Falls back to the normal turn if that person has since left.
-    if (member) return member;
-  }
-  const index =
-    chore.rotationOrder.length > 0
-      ? getAssigneeIndexForDate(
-          { startDate: chore.startDate, frequency: chore.frequency, rotationOrder: chore.rotationOrder },
-          refDate
-        )
-      : -1;
-  return index >= 0 && index < populatedOrder.length ? populatedOrder[index] : null;
-}
 
 function mapChoreToListItem(
   chore: {

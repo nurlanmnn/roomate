@@ -83,7 +83,8 @@ Screens read colours through `useThemeColors()`; never hard-code hex.
 - **`canvas`**: the ground of every screen. **`tint`**: the field under the level, inputs, secondary buttons, chips, round icon buttons.
 - **`primary`**: links, active tab, filled button, selected day. Text on it is always `onPrimary`, never literal white (it is dark in dark mode).
 - **`owed` / `owe`**: green and red mark the direction of money only, always beside words that say the same ("Mina owes you", "To Jonas").
-- **`marigold`**: the second dot of the logo and one chart colour. Not interface decoration.
+- **`logoRoof` / `logoYou`**: the logo only: cobalt (white on dark) with a periwinkle second dot.
+- **`marigold`**: one chart colour. Not interface decoration.
 - Dark mode follows the phone. A manual choice in Settings > Appearance is kept.
 
 ## Typography

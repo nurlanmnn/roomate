@@ -21,6 +21,8 @@ module.exports = () => {
     expo: {
       name: 'Roomate',
       slug: 'roomate-app',
+      // Opens invites: roomate://join/CODE. Also in ios/RoommateApp/Info.plist.
+      scheme: 'roomate',
       version: '2.0.0',
       orientation: 'portrait',
       icon: './assets/icon.png',
@@ -32,8 +34,10 @@ module.exports = () => {
       },
       assetBundlePatterns: ['**/*'],
       ios: {
-        supportsTablet: true,
+        supportsTablet: false,
         bundleIdentifier: BUNDLE_ID,
+        // Invite links (…/join/CODE) open the app. Also in ios/RoommateApp/RoommateApp.entitlements.
+        associatedDomains: ['applinks:roomate-api.vercel.app'],
         infoPlist: {
           // Keep in sync with `orientation: 'portrait'` so release builds
           // (TestFlight) don’t rotate while the UI is portrait-first.
@@ -41,15 +45,12 @@ module.exports = () => {
           'UISupportedInterfaceOrientations~ipad': ['UIInterfaceOrientationPortrait'],
           CFBundleDisplayName: 'Roomate',
           NSCameraUsageDescription:
-            'Roomate uses the camera so you can take a profile or household photo.',
+            'Roomate uses the camera if you take a profile photo or a photo of a payment.',
           NSPhotoLibraryUsageDescription:
-            'Roomate needs access to your photo library so you can choose profile or household images.',
+            'Roomate lets you pick a profile photo or attach a photo of a payment.',
           NSPhotoLibraryAddUsageDescription:
             'Roomate may save images to your library when you export or share content.',
-          NSLocationWhenInUseUsageDescription:
-            'Roomate uses your location to set or suggest household addresses when you choose.',
-          NSUserNotificationsUsageDescription:
-            'Roomate sends reminders for chores, events, and household activity.',
+          ITSAppUsesNonExemptEncryption: false,
         },
       },
       web: {

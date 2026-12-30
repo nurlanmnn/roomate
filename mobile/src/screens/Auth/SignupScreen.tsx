@@ -1,3 +1,4 @@
+import { openPrivacyPolicy } from '../../utils/privacyPolicy';
 import { authErrorMessage } from '../../utils/authErrorMessage';
 import React, { useRef, useState } from 'react';
 import { View, StyleSheet, Alert, TextInput, TouchableOpacity } from 'react-native';
@@ -59,6 +60,7 @@ export const SignupScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
         label={t('auth.name')}
         value={name}
         onChangeText={setName}
+        placeholder={t('auth.namePlaceholder')}
         autoCapitalize="words"
         textContentType="name"
         autoComplete="name"
@@ -72,7 +74,7 @@ export const SignupScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
         label={t('auth.email')}
         value={email}
         onChangeText={setEmail}
-        placeholder={t('auth.email')}
+        placeholder={t('auth.emailPlaceholder')}
         keyboardType="email-address"
         textContentType="username"
         autoComplete="username"
@@ -87,6 +89,7 @@ export const SignupScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
         label={t('auth.password')}
         value={password}
         onChangeText={setPassword}
+        placeholder={t('auth.newPasswordPlaceholder')}
         secureTextEntry
         textContentType="newPassword"
         autoComplete="new-password"
@@ -100,6 +103,7 @@ export const SignupScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
         label={t('auth.confirmPassword')}
         value={confirmPassword}
         onChangeText={setConfirmPassword}
+        placeholder={t('auth.confirmPasswordPlaceholder')}
         secureTextEntry
         textContentType="newPassword"
         autoComplete="new-password"
@@ -113,6 +117,9 @@ export const SignupScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
         <AppText style={[styles.footerText, { color: colors.textSecondary }]}>{t('auth.haveAccount')} </AppText>
         <TouchableOpacity accessibilityRole="button" style={styles.footerAction} onPress={() => navigation.navigate('Login')}>
           <AppText style={[styles.linkText, { color: colors.primary }]}>{t('auth.login')}</AppText>
+        </TouchableOpacity>
+        <TouchableOpacity accessibilityRole="link" style={styles.footerAction} onPress={openPrivacyPolicy}>
+          <AppText style={[styles.footerText, { color: colors.textSecondary }]}>{t('settings.privacyPolicy')}</AppText>
         </TouchableOpacity>
       </View>
     </AuthScreenLayout>

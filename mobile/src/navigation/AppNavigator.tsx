@@ -1,12 +1,20 @@
 import { AppText } from '../components/AppText';
 import { PrimaryButton } from '../components/PrimaryButton';
-import React, { useEffect } from 'react';
-import { NavigationContainer, useNavigation } from '@react-navigation/native';
+import React, { useEffect, useRef, useState } from 'react';
+import { createNavigationContainerRef, NavigationContainer, useNavigation } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { Platform, View, ActivityIndicator } from 'react-native';
+import * as Notifications from 'expo-notifications';
+import { AppState, Platform, View, ActivityIndicator } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 import { useHousehold } from '../context/HouseholdContext';
+import { useAnyPopupOpen } from '../hooks/useOpenPopups';
+import { useInvitation } from '../context/InviteContext';
+import { JoinHouseholdSheet } from '../components/Household/JoinHouseholdSheet';
+import { Household, householdsApi } from '../api/householdsApi';
+import { invalidateCache } from '../utils/queryCache';
+import { getPermissionStatus, registerPushTokenWithBackend, requestPermission } from '../utils/notifications';
+import { notificationTarget } from '../utils/notificationTarget';
 import { useLanguage } from '../context/LanguageContext';
 import { useThemeColors } from '../theme';
 
@@ -226,12 +234,130 @@ const MainNavigator = () => {
   );
 };
 
+const navigationRef = createNavigationContainerRef<any>();
+
+/** Pages that slide over the app hold unsaved typing, and a sheet can't be shown on top of them. */
+const FORM_ROUTES = ['CreateExpense', 'CreateEvent', 'CreateChore'];
+/** How long iOS takes to slide such a page away. A sheet shown before that is dropped and blocks every touch. */
+const FORM_EXIT_MS = 800;
+
+/** True once nothing is in the way of `wanted`, and from then on until it is no longer wanted. */
+const useClearStage = (wanted: boolean, routeName?: string): boolean => {
+  const popupOpen = useAnyPopupOpen();
+  const blocked = !routeName || FORM_ROUTES.includes(routeName) || popupOpen;
+  const waited = useRef(false);
+  const [clear, setClear] = useState(false);
+  useEffect(() => {
+    if (!wanted) {
+      waited.current = false;
+      setClear(false);
+      return;
+    }
+    // Once clear, a popup being counted may be the wanted one itself.
+    if (clear) return;
+    if (blocked) {
+      waited.current = true;
+      return;
+    }
+    const timer = setTimeout(() => setClear(true), waited.current ? FORM_EXIT_MS : 0);
+    return () => clearTimeout(timer);
+  }, [wanted, blocked, clear]);
+  return clear;
+};
+
+/** Above every page, so an invite link works wherever the app happens to be. */
+const JoinInvitation: React.FC<{ routeName?: string }> = ({ routeName }) => {
+  const { joining } = useInvitation();
+  const { setSelectedHousehold } = useHousehold();
+  const onJoined = (household: Household) => {
+    invalidateCache('households:list');
+    setSelectedHousehold(household);
+    navigationRef.reset({ index: 0, routes: [{ name: 'Main' }] });
+  };
+  const open = useClearStage(joining, routeName);
+  return <JoinHouseholdSheet visible={open && joining} onJoined={onJoined} />;
+};
+
+/** Long enough to see your household before iOS asks about notifications. */
+const ASK_DELAY_MS = 2500;
+
+/** Registers this phone, asks permission once there is a household, and opens what a tapped notification is about. */
+const PushNotifications: React.FC<{ routeName?: string }> = ({ routeName }) => {
+  const { language } = useLanguage();
+  const { selectedHousehold, setSelectedHousehold } = useHousehold();
+  const { joining } = useInvitation();
+  const popupOpen = useAnyPopupOpen();
+  const [allowed, setAllowed] = useState(false);
+
+  // Coming back from iOS Settings can change the answer, and travelling changes the time zone.
+  useEffect(() => {
+    const check = () => { void getPermissionStatus().then((status) => {
+      setAllowed(status === 'granted');
+      if (status === 'granted') void registerPushTokenWithBackend();
+    }); };
+    check();
+    const sub = AppState.addEventListener('change', (state) => { if (state === 'active') check(); });
+    return () => sub.remove();
+  }, [language]);
+
+  const quiet = routeName === 'Main' && !!selectedHousehold && !joining && !popupOpen;
+  useEffect(() => {
+    if (!quiet || allowed) return;
+    const timer = setTimeout(async () => {
+      if ((await getPermissionStatus()) !== 'undetermined') return;
+      if ((await requestPermission()) === 'granted') setAllowed(await registerPushTokenWithBackend());
+    }, ASK_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [quiet, allowed]);
+
+  const response = Notifications.useLastNotificationResponse();
+  const handled = useRef<string | null>(null);
+  const tapped = response && response.notification.request.identifier !== handled.current ? response : null;
+  const ready = useClearStage(!!tapped, routeName);
+  useEffect(() => {
+    if (!tapped || !ready) return;
+    handled.current = tapped.notification.request.identifier;
+    // Otherwise the next launch would open it again.
+    Notifications.clearLastNotificationResponse();
+    const target = notificationTarget(tapped.notification.request.content.data);
+    void (async () => {
+      // What it is about is newer than anything saved on the phone.
+      invalidateCache('');
+      const id = target.householdId ?? selectedHousehold?._id;
+      let household: Household | null = null;
+      try {
+        if (id) household = await householdsApi.getHousehold(id);
+      } catch (error: any) {
+        // Offline: open the app as it is. Gone or left: pick another household.
+        if (![403, 404].includes(error?.response?.status)) return;
+      }
+      if (!navigationRef.isReady()) return;
+      setSelectedHousehold(household);
+      if (!household) {
+        navigationRef.reset({ index: 0, routes: [{ name: 'HouseholdSelect' }] });
+        return;
+      }
+      const main = { name: 'Main', state: { routes: [{ name: target.tab }] } };
+      const routes = target.page ? [main, target.page] : [main];
+      navigationRef.reset({ index: routes.length - 1, routes });
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tapped, ready]);
+
+  return null;
+};
+
 export const AppNavigator: React.FC = () => {
   const { user, isLoading, authRetryNeeded, retryAuth } = useAuth();
   const { t } = useLanguage();
   const colors = useThemeColors();
 
   const { isHydrating } = useHousehold();
+  const [routeName, setRouteName] = useState<string>();
+  const trackRoute = () => {
+    const state = navigationRef.getRootState();
+    setRouteName(state?.routes[state.index ?? 0]?.name);
+  };
   if (isLoading || isHydrating) {
     return <View style={{ flex: 1, justifyContent: 'center', backgroundColor: colors.background }}><ActivityIndicator color={colors.primary} /></View>;
   }
@@ -243,8 +369,10 @@ export const AppNavigator: React.FC = () => {
     </View>;
   }
   return (
-    <NavigationContainer>
+    <NavigationContainer ref={navigationRef} onReady={trackRoute} onStateChange={trackRoute}>
       {user ? <MainNavigator key={user._id} /> : <AuthNavigator />}
+      {user ? <JoinInvitation routeName={routeName} /> : null}
+      {user ? <PushNotifications routeName={routeName} /> : null}
     </NavigationContainer>
   );
 };

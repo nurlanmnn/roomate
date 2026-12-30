@@ -1,6 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { AccessibilityInfo, Alert, AlertButton, Platform, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
-import * as WebBrowser from 'expo-web-browser';
 import { SanctuaryScreenShell } from '../../components/sanctuary/SanctuaryScreenShell';
 import { Icon } from '../../components/ui/Icon';
 import { AppText } from '../../components/AppText';
@@ -14,10 +13,7 @@ import { useLanguage, LANGUAGES } from '../../context/LanguageContext';
 import type { LanguageCode } from '../../context/LanguageContext';
 import { useFocusEffect } from '@react-navigation/native';
 import { fontWeights, spacing, useTheme, useThemeColors } from '../../theme';
-import { getPrivacyPolicyUrl } from '../../api/apiClient';
-
-/** Canonical hosted policy (works when dev API URL is unreachable from the device, e.g. Expo Go + localhost). */
-const PRIVACY_POLICY_PRODUCTION_URL = 'https://roomate-api.vercel.app/legal/privacy';
+import { openPrivacyPolicy } from '../../utils/privacyPolicy';
 
 const APPEARANCE_LABEL: Record<ThemePreference, string> = {
   system: 'settings.appearanceSystem',
@@ -71,28 +67,6 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation, rout
   const handleLanguageSelect = async (code: LanguageCode) => {
     await changeLanguage(code);
     setShowLanguageModal(false);
-  };
-
-  const openPrivacyPolicy = async () => {
-    const primary = getPrivacyPolicyUrl();
-    const open = async (url: string) => {
-      await WebBrowser.openBrowserAsync(url, {
-        presentationStyle: WebBrowser.WebBrowserPresentationStyle.PAGE_SHEET,
-      });
-    };
-    try {
-      await open(primary);
-    } catch {
-      if (primary !== PRIVACY_POLICY_PRODUCTION_URL) {
-        try {
-          await open(PRIVACY_POLICY_PRODUCTION_URL);
-          return;
-        } catch {
-          /* fall through */
-        }
-      }
-      Alert.alert(t('common.error'), t('settings.privacyPolicyOpenError'));
-    }
   };
 
   const handleLogout = () => {

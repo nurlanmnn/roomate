@@ -5,10 +5,11 @@ import { Expense } from '../models/Expense';
 import { Settlement } from '../models/Settlement';
 import { User } from '../models/User';
 import { authMiddleware } from '../middleware/auth';
+import { inviteLimiter } from '../middleware/security';
 import { notificationService } from '../services/notificationService';
 import { runInBackground } from '../utils/background';
 import mongoose from 'mongoose';
-import crypto from 'crypto';
+import { createUniqueJoinCode } from '../utils/joinCode';
 import { objectIdSchema, optionalTrimmedString, trimmedString } from '../utils/validation';
 import { USER_SUMMARY_SELECT } from '../utils/mediaLinks';
 import { config } from '../config/env';
@@ -54,11 +55,6 @@ const householdMemberParamsSchema = z.object({
   memberId: objectIdSchema,
 });
 
-// Generate unique join code
-const generateJoinCode = (): string => {
-  return crypto.randomBytes(3).toString('hex').toUpperCase().substring(0, 6);
-};
-
 // GET /households
 router.get('/', authMiddleware, async (req: Request, res: Response) => {
   try {
@@ -91,15 +87,8 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
 
     const { name, address, addressLocation, currency } = createHouseholdSchema.parse(req.body);
 
-    // Generate unique join code
-    let joinCode = generateJoinCode();
-    let attempts = 0;
-    while (await Household.findOne({ joinCode }) && attempts < 10) {
-      joinCode = generateJoinCode();
-      attempts++;
-    }
-
-    if (attempts >= 10) {
+    const joinCode = await createUniqueJoinCode();
+    if (!joinCode) {
       return res.status(500).json({ error: 'Failed to generate unique join code' });
     }
 
@@ -129,8 +118,38 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
   }
 });
 
+// GET /households/invite/:code
+router.get('/invite/:code', authMiddleware, inviteLimiter, async (req: Request, res: Response) => {
+  try {
+    const userId = req.user?.userId;
+    if (!userId) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const { joinCode } = joinHouseholdSchema.parse({ joinCode: req.params.code });
+    const household = await Household.findOne({ joinCode: joinCode.toUpperCase() })
+      .select('name members')
+      .lean();
+    if (!household) {
+      return res.status(404).json({ error: 'Invalid join code' });
+    }
+
+    res.json({
+      name: household.name,
+      memberCount: household.members.length,
+      alreadyMember: household.members.some(m => m.toString() === userId),
+    });
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+    }
+    console.error('Preview invite error:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
 // POST /households/join
-router.post('/join', authMiddleware, async (req: Request, res: Response) => {
+router.post('/join', authMiddleware, inviteLimiter, async (req: Request, res: Response) => {
   try {
     const userId = req.user?.userId;
     if (!userId) {
@@ -139,25 +158,23 @@ router.post('/join', authMiddleware, async (req: Request, res: Response) => {
 
     const { joinCode } = joinHouseholdSchema.parse(req.body);
 
-    const household = await Household.findOne({ joinCode: joinCode.toUpperCase() });
-    if (!household) {
-      return res.status(404).json({ error: 'Invalid join code' });
-    }
-
     const userIdObj = new mongoose.Types.ObjectId(userId);
-    
-    // Check if already a member
-    if (household.members.some(m => m.toString() === userId)) {
-      await household.populate([
-        { path: 'ownerId', select: 'name email' },
-        { path: 'members', select: 'name email' },
+    const household = await Household.findOneAndUpdate(
+      { joinCode: joinCode.toUpperCase(), members: { $ne: userIdObj } },
+      { $addToSet: { members: userIdObj } },
+      { new: true }
+    );
+    if (!household) {
+      const existingHousehold = await Household.findOne({ joinCode: joinCode.toUpperCase() });
+      if (!existingHousehold) {
+        return res.status(404).json({ error: 'Invalid join code' });
+      }
+      await existingHousehold.populate([
+        { path: 'ownerId', select: USER_SUMMARY_SELECT },
+        { path: 'members', select: USER_SUMMARY_SELECT },
       ]);
-      return res.json(household);
+      return res.json(existingHousehold);
     }
-
-    // Add user to members
-    household.members.push(userIdObj);
-    await household.save();
 
     const [, newMember] = await Promise.all([
       household.populate([
@@ -440,20 +457,8 @@ router.post('/:id/regenerate-invite', authMiddleware, async (req: Request, res: 
       return res.status(403).json({ error: 'Only the owner can regenerate the invite code' });
     }
 
-    let joinCode = generateJoinCode();
-    let attempts = 0;
-    while (
-      (await Household.findOne({
-        joinCode,
-        _id: { $ne: household._id },
-      })) &&
-      attempts < 10
-    ) {
-      joinCode = generateJoinCode();
-      attempts++;
-    }
-
-    if (attempts >= 10) {
+    const joinCode = await createUniqueJoinCode();
+    if (!joinCode) {
       return res.status(500).json({ error: 'Failed to generate unique join code' });
     }
 
@@ -561,6 +566,11 @@ router.delete('/:id/members/:memberId', authMiddleware, async (req: Request, res
       return res.status(404).json({ error: 'Member not found in this household' });
     }
 
+    const joinCode = await createUniqueJoinCode();
+    if (!joinCode) {
+      return res.status(500).json({ error: 'Failed to generate unique join code' });
+    }
+    household.joinCode = joinCode;
     await household.save();
     await household.populate([
       { path: 'ownerId', select: USER_SUMMARY_SELECT },

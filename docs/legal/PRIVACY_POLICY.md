@@ -2,7 +2,7 @@
 
 Canonical public URL (after deploy): **https://roomate-api.vercel.app/legal/privacy** — add this URL in App Store Connect. Source HTML: `backend/public/legal/privacy.html` (edit there or this file, then sync wording). Old `/privacy` redirects to `/legal/privacy`.
 
-_Last updated: April 13, 2026_
+_Last updated: December 30, 2026_
 
 ## Introduction
 
@@ -12,9 +12,9 @@ Roomate ("we", "us") operates the Roomate mobile application (the "App"). This p
 
 - **Account information**: name, email address, and password (stored securely; password is hashed).
 - **Household data**: household names, locations you choose to enter, shared expenses, shopping lists, events, chores, and related content you create in the App.
-- **Profile data**: profile photo if you upload one.
-- **Device / technical data**: push notification tokens if you enable notifications; basic device info as needed to run the App.
-- **Location**: only if you use features that request location (e.g. suggesting an address), as described in the system permission prompt.
+- **Photos**: a profile photo and photos of payments, if you add them.
+- **Device / technical data**: a push notification token, your language and your time zone if you enable notifications; basic device info as needed to run the App.
+- **Location**: the App does not read your device's location. If you add an address to a household, what you type is sent to Apple Maps (or, where that is unavailable, to the Photon address search) to suggest matching addresses. The address you save is visible to the members of that household.
 
 We do not sell your personal information.
 
@@ -28,15 +28,15 @@ We use the information to:
 
 ## Legal bases (EEA/UK users)
 
-If applicable, we rely on **contract** (providing the service), **legitimate interests** (security, improvement), and **consent** where required (e.g. optional notifications or location).
+If applicable, we rely on **contract** (providing the service), **legitimate interests** (security, improvement), and **consent** where required (e.g. optional notifications).
 
 ## Sharing
 
-We may use service providers who process data on our behalf (e.g. hosting, database, email delivery). We require them to protect your information. We may disclose information if required by law.
+What you add to a household is visible to its members. Anyone with a household's invite code can see its name and number of members and can join it. Service providers process data on our behalf: Vercel (hosting), MongoDB Atlas (database), Brevo (email delivery), and Expo and Apple (push notifications). We require them to protect your information. We may disclose information if required by law.
 
 ## Data retention
 
-We retain your information while your account is active and as needed to comply with legal obligations. You may request deletion of your account in the App under **Settings → Account → Delete account** (you will be asked to confirm with your password). You can also email us at the address below to ask about deletion or export.
+We retain your information while your account is active and as needed to comply with legal obligations. You may request deletion of your account in the App under **Settings → your name → Delete account** (you will be asked to confirm with your password). You can also email us at the address below to ask about deletion or export.
 
 ## Security
 

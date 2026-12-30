@@ -13,6 +13,7 @@ import { createSessionToken, isSessionRevoked, sessionRevocationTime } from '../
 import { parseImageDataUrl } from '../utils/mediaLinks';
 import { backfillAvatarVersion } from '../utils/avatarBackfill';
 import { runInBackground } from '../utils/background';
+import { pushLanguage, pushTimeZone } from '../utils/pushText';
 import { safeError } from '../utils/safeError';
 import { loginRateLimiter, otpRateLimiter, signupRateLimiter } from '../middleware/security';
 
@@ -137,7 +138,7 @@ router.post('/signup', signupRateLimiter, async (req: Request, res: Response) =>
     if (passwordTooLong(password)) return res.status(400).json(PASSWORD_TOO_LONG);
 
     // Check if email already exists
-    const existingUser = await User.findOne({ email }).select('-avatarUrl -pushToken');
+    const existingUser = await User.findOne({ email }).select('-avatarUrl -pushDevices');
     if (existingUser) {
       return res.status(400).json({ error: 'An account with this email already exists' });
     }
@@ -195,7 +196,7 @@ router.post('/login', loginRateLimiter, async (req: Request, res: Response) => {
     const { email, password } = loginSchema.parse(req.body);
 
     // Find user
-    const user = await User.findOne({ email }).select('-avatarUrl -pushToken');
+    const user = await User.findOne({ email }).select('-avatarUrl -pushDevices');
     if (!user) {
       console.warn('[auth/login] invalid credentials');
       return res.status(401).json({ error: 'Invalid email or password' });
@@ -236,7 +237,7 @@ router.post('/login', loginRateLimiter, async (req: Request, res: Response) => {
 router.get('/me', authMiddleware, async (req: Request, res: Response) => {
   try {
     const user = await User.findById(req.user!.userId)
-      .select('-avatarUrl -passwordHash -pushToken').lean();
+      .select('-avatarUrl -passwordHash -pushDevices').lean();
     // Re-check against the fresh document: the middleware's answer can be a minute
     // old, and a session that was just revoked must never be able to renew itself.
     if (!user || isSessionRevoked(req.user!.tokenIssuedAt, user.sessionsValidAfter)) {
@@ -283,7 +284,7 @@ router.patch(
       }
 
       const updates = notificationPreferencesSchema.parse(req.body);
-      const user = await User.findById(userId).select('-avatarUrl -pushToken');
+      const user = await User.findById(userId).select('-avatarUrl -pushDevices');
       if (!user) {
         return res.status(404).json({ error: 'User not found' });
       }
@@ -312,7 +313,7 @@ router.patch('/me', authMiddleware, async (req: Request, res: Response) => {
     }
 
     const data = updateProfileSchema.parse(req.body);
-    const user = await User.findById(userId).select('-avatarUrl -pushToken');
+    const user = await User.findById(userId).select('-avatarUrl -pushDevices');
     if (!user) {
       return res.status(404).json({ error: 'User not found' });
     }
@@ -359,7 +360,7 @@ router.post('/request-email-change', authMiddleware, async (req: Request, res: R
     const { newEmail } = requestEmailChangeSchema.parse(req.body);
     const userIdObj = new mongoose.Types.ObjectId(userId);
 
-    const user = await User.findById(userIdObj).select('-avatarUrl -pushToken');
+    const user = await User.findById(userIdObj).select('-avatarUrl -pushDevices');
     if (!user) {
       return res.status(404).json({ error: 'User not found' });
     }
@@ -415,7 +416,7 @@ router.post('/confirm-email-change', authMiddleware, async (req: Request, res: R
     const { newEmail, otp } = confirmEmailChangeSchema.parse(req.body);
     const userIdObj = new mongoose.Types.ObjectId(userId);
 
-    const user = await User.findById(userIdObj).select('-avatarUrl -pushToken');
+    const user = await User.findById(userIdObj).select('-avatarUrl -pushDevices');
     if (!user) {
       return res.status(404).json({ error: 'User not found' });
     }
@@ -485,7 +486,7 @@ router.post('/change-password', authMiddleware, async (req: Request, res: Respon
     const data = changePasswordSchema.parse(req.body);
     if (passwordTooLong(data.newPassword)) return res.status(400).json(PASSWORD_TOO_LONG);
 
-    const user = await User.findById(userId).select('-avatarUrl -pushToken');
+    const user = await User.findById(userId).select('-avatarUrl -pushDevices');
     if (!user) {
       return res.status(404).json({ error: 'User not found' });
     }
@@ -523,7 +524,7 @@ router.post('/delete-account', authMiddleware, async (req: Request, res: Respons
     const data = deleteAccountSchema.parse(req.body);
     const userIdObj = new mongoose.Types.ObjectId(userId);
 
-    const user = await User.findById(userIdObj).select('-avatarUrl -pushToken');
+    const user = await User.findById(userIdObj).select('-avatarUrl -pushDevices');
     if (!user) {
       return res.status(404).json({ error: 'User not found' });
     }
@@ -570,7 +571,7 @@ router.post('/verify-email', otpRateLimiter, async (req: Request, res: Response)
     const { email, otp } = verifyOtpSchema.parse(req.body);
     
     // Find user
-    const user = await User.findOne({ email }).select('-avatarUrl -pushToken');
+    const user = await User.findOne({ email }).select('-avatarUrl -pushDevices');
     if (!user) {
       return res.status(404).json({ error: 'User not found' });
     }
@@ -619,7 +620,7 @@ router.post('/resend-verification', otpRateLimiter, async (req: Request, res: Re
   try {
     const { email } = resendVerificationSchema.parse(req.body);
 
-    const user = await User.findOne({ email }).select('-avatarUrl -pushToken');
+    const user = await User.findOne({ email }).select('-avatarUrl -pushDevices');
     if (!user) {
       // Don't reveal if email exists
       return res.json({ message: 'If the email exists and is not verified, a verification email has been sent' });
@@ -667,7 +668,7 @@ router.post('/forgot-password', otpRateLimiter, async (req: Request, res: Respon
   try {
     const { email } = forgotPasswordSchema.parse(req.body);
 
-    const user = await User.findOne({ email }).select('-avatarUrl -pushToken');
+    const user = await User.findOne({ email }).select('-avatarUrl -pushDevices');
     if (!user) {
       return res.json({
         message: 'If an account exists for this email, a reset code has been sent',
@@ -710,7 +711,7 @@ router.post('/reset-password', otpRateLimiter, async (req: Request, res: Respons
     const { email, otp, newPassword } = resetPasswordSchema.parse(req.body);
     if (passwordTooLong(newPassword)) return res.status(400).json(PASSWORD_TOO_LONG);
 
-    const user = await User.findOne({ email }).select('-avatarUrl -pushToken');
+    const user = await User.findOne({ email }).select('-avatarUrl -pushDevices');
     if (!user) {
       return res.status(400).json({ error: 'Invalid or expired reset code' });
     }
@@ -757,6 +758,8 @@ const pushTokenSchema = z.object({
   pushToken: optionalTrimmedString(400).refine((value) => !!value, {
     message: 'Push token is required',
   }),
+  language: z.unknown().optional(),
+  timeZone: z.unknown().optional(),
 });
 
 router.post('/push-token', authMiddleware, async (req: Request, res: Response) => {
@@ -766,11 +769,40 @@ router.post('/push-token', authMiddleware, async (req: Request, res: Response) =
       return res.status(401).json({ error: 'Unauthorized' });
     }
 
-    const { pushToken } = pushTokenSchema.parse(req.body);
+    const { pushToken, language, timeZone } = pushTokenSchema.parse(req.body);
 
     // A phone belongs to whoever signed in last; otherwise it keeps getting the previous person's alerts.
-    await User.updateMany({ pushToken, _id: { $ne: userId } }, { $unset: { pushToken: 1 } });
-    await User.findByIdAndUpdate(userId, { pushToken });
+    await User.updateMany(
+      { 'pushDevices.token': pushToken, _id: { $ne: userId } },
+      { $pull: { pushDevices: { token: pushToken } } }
+    );
+    // One document update serializes concurrent registrations and replaces any entry for this token.
+    await User.updateOne({ _id: userId }, [{
+      $set: {
+        pushDevices: {
+          $slice: [{
+            $sortArray: {
+              input: {
+                $concatArrays: [
+                  [{
+                    token: { $literal: pushToken },
+                    language: { $literal: pushLanguage(language) },
+                    timeZone: { $literal: pushTimeZone(timeZone) },
+                    updatedAt: '$$NOW',
+                  }],
+                  { $filter: {
+                    input: { $ifNull: ['$pushDevices', []] },
+                    as: 'device',
+                    cond: { $ne: ['$$device.token', { $literal: pushToken }] },
+                  } },
+                ],
+              },
+              sortBy: { updatedAt: -1 },
+            },
+          }, 5],
+        },
+      },
+    }]);
 
     res.json({ success: true });
   } catch (error) {
@@ -790,10 +822,16 @@ router.delete('/push-token', authMiddleware, async (req: Request, res: Response)
       return res.status(401).json({ error: 'Unauthorized' });
     }
 
-    await User.findByIdAndUpdate(userId, { $unset: { pushToken: 1 } });
+    const pushToken = optionalTrimmedString(400).parse(req.body?.pushToken ?? req.query.pushToken);
+    await User.updateOne({ _id: userId }, pushToken
+      ? { $pull: { pushDevices: { token: pushToken } } }
+      : { $set: { pushDevices: [] } });
 
     res.json({ success: true });
   } catch (error) {
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+    }
     console.error('Remove push token error:', safeError(error));
     res.status(500).json({ error: 'Internal server error' });
   }

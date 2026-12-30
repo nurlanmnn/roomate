@@ -109,15 +109,15 @@ export default {
     title: 'Bildirimler',
     headerSubtitle: 'Bu hesapta hangi bildirimleri almak istediğini seç.',
     masterTitle: 'Bildirimlere izin ver',
-    masterSubtitle: 'Ana anahtar - bunu kapatırsan aşağıdaki tüm bildirimler kapanır.',
+    masterSubtitle: 'Bunu kapatırsan aşağıdaki bildirimlerin hiçbirini almazsın.',
     categoriesSection: 'Kategoriler',
     categoriesHint: 'Her kategori, ilgili bildirim grubunu kontrol eder.',
     expensesTitle: 'Harcamalar',
     expensesSubtitle: 'Evlerindeki yeni harcamalar.',
     calendarTitle: 'Takvim',
-    calendarSubtitle: 'Yeni etkinlikler ve başlamadan 1 saat önce hatırlatmalar.',
-    debtsTitle: 'Borç hatırlatmaları',
-    debtsSubtitle: 'Bir ev arkadaşına hâlâ borcun olduğunda haftalık hatırlatma.',
+    calendarSubtitle: 'Yeni etkinlikler, sıra sende olan işler ve etkinlikten önceki bir saat içinde hatırlatma.',
+    debtsTitle: 'Ödemeler ve borçlar',
+    debtsSubtitle: 'Seninle ilgili kaydedilen ödemeler ve bir ev arkadaşına borcun olduğunda haftalık hatırlatma.',
     householdTitle: 'Ev',
     householdSubtitle: 'Katılan/ayrılan üyeler ve ev güncellemeleri.',
     iosDeniedTitle: 'Bildirimler iOS Ayarlarında kapalı',
@@ -128,8 +128,6 @@ export default {
     iosUndeterminedBody: 'Roomate için bildirimleri etkinleştirmek üzere dokun.',
     iosUndeterminedAction: 'İzin ver',
     saveError: 'Tercihlerin güncellenemedi. Lütfen tekrar dene.',
-    saveErrorDeployHint:
-      'Sunucu en güncel sürümde olmayabilir. Host üzerindeki backend’i güncelleyip tekrar dene.',
     saveErrorRateLimit: 'Çok fazla istek gönderildi. Birkaç dakika bekleyip tekrar dene.',
   },
 
@@ -210,7 +208,7 @@ export default {
     owner: 'Sahip',
     member: 'Üye',
     inviteCode: 'Davet kodu',
-    inviteHint: 'Ev arkadaşlarınızın bu eve katılması için bu kodu paylaşın.',
+    inviteHint: "Bunu ev arkadaşlarına gönder. Bağlantı bu evi Roomate'te açar.",
     copyCode: 'Kodu kopyala',
     shareInvite: 'Paylaş',
     regenerateCode: 'Yeni kod',
@@ -229,10 +227,10 @@ export default {
     removeMember: 'Üyeyi çıkar',
     leaveConfirm: 'Bu evden ayrılmak istediğinizden emin misiniz?',
     deleteConfirm: 'Bu evi silmek istediğinizden emin misiniz? Tüm veriler kaybolacak.',
-    removeConfirm: '%{name} bu evden çıkarılsın mı?',
+    removeConfirm: "%{name} bu evden çıkarılsın mı? Davet kodu da değişir, eskisi artık çalışmaz.",
     ownerOnlyEdit: 'Yalnızca ev sahibi ad ve konumu düzenleyebilir.',
     failedToRegenerate: 'Yeni kod oluşturulamadı',
-    shareMessage: 'Evimize katıl! Kod: %{code}',
+    shareMessage: "Roomate'te “%{household}” evine katıl: %{link}\n\nYa da uygulamada bu kodu gir: %{code}",
     ownershipTransfer: 'Sahiplik bir sonraki üyeye aktarılacak.',
     codeCopied: 'Davet kodu panoya kopyalandı',
     failedToLeave: 'Evden ayrılınamadı',
@@ -295,7 +293,7 @@ export default {
     inviteRoommates: 'Ev arkadaşlarınızı bu kodla davet edin:',
     setupInviteTitle: 'Ev arkadaşlarını davet et',
     setupCopyCode: 'Kopyala',
-    setupShareInvite: "Davet kodunu paylaş",
+    setupShareInvite: "Daveti paylaş",
     setupStep2Title: 'İlk masrafı ekle',
     setupStep2Subtitle: 'Ortak masrafları tek yerde tut',
     setupStep3Title: 'Alışveriş listesi oluştur',
@@ -564,6 +562,7 @@ export default {
 
   // Shopping
   shopping: {
+    addNamed: "“%{name}” ekle",
     addBoughtAsExpense: 'Alınanları harcama olarak ekle',
     switchList: 'Listeyi değiştir',
     quickAdd: 'Hızlı ekle',
@@ -658,6 +657,12 @@ export default {
   // Auth
 
   auth: {
+    namePlaceholder: 'Adın',
+    emailPlaceholder: 'ad@example.com',
+    passwordPlaceholder: 'Şifren',
+    newPasswordPlaceholder: 'En az 8 karakter',
+    confirmPasswordPlaceholder: 'Şifreyi tekrar yaz',
+    codePlaceholder: '6 haneli kod',
     connectionProblem: "Sunucuya ulaşamıyoruz. Bağlantını kontrol et; bu, şifrenin yanlış olduğu anlamına gelmez.",
     tooManyAttempts: "Çok fazla deneme yapıldı. Lütfen daha sonra tekrar dene.",
     serverProblem: "Sunucuda bir sorun var. Lütfen birazdan tekrar dene.",
@@ -699,7 +704,8 @@ export default {
     codeExpired: "Kodun süresi doldu. Yeni bir kod iste.",
     codeTries: "Çok fazla deneme. Yeni bir kod iste.",
     landingSample: "Örnek: Sam ve Mia sana borçlu, sen de Leo'ya borçlusun.",
-    termsAgree: 'Kayıt olarak hizmet şartlarını kabul edersiniz',
+    landingGroceries: "Market alışverişi senden, %{amount}",
+    landingDinner: "Akşam yemeği Leo'dan, %{amount}",
   },
 
   // Household Selection
@@ -722,6 +728,9 @@ export default {
     creating: 'Oluşturuluyor...',
     joining: 'Katılınıyor...',
     invalidCode: "Bu kodla bir ev yok. Ev arkadaşınla kodu kontrol et.",
+    alreadyMember: "Zaten bu evdesin",
+    openHousehold: "Evi aç",
+    invitedSignIn: "Bir eve davet edildin. Katılmak için kaydol ya da giriş yap.",
     joinedHousehold: 'Eve katıldınız',
   },
 

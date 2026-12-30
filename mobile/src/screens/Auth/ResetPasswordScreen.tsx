@@ -79,6 +79,7 @@ export const ResetPasswordScreen: React.FC<{ navigation: any; route: any }> = ({
         label={t('auth.newPassword')}
         value={newPassword}
         onChangeText={setNewPassword}
+        placeholder={t('auth.newPasswordPlaceholder')}
         secureTextEntry
         textContentType="newPassword"
         autoComplete="new-password"
@@ -92,6 +93,7 @@ export const ResetPasswordScreen: React.FC<{ navigation: any; route: any }> = ({
         label={t('auth.confirmPassword')}
         value={confirmPassword}
         onChangeText={setConfirmPassword}
+        placeholder={t('auth.confirmPasswordPlaceholder')}
         secureTextEntry
         textContentType="newPassword"
         autoComplete="new-password"

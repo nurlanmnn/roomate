@@ -6,7 +6,6 @@ import {
   Alert,
   Pressable,
   ActivityIndicator,
-  Share,
 } from 'react-native';
 import { Icon } from '../../components/ui/Icon';
 import { SanctuaryScreenShell } from '../../components/sanctuary/SanctuaryScreenShell';
@@ -14,6 +13,7 @@ import { AppText } from '../../components/AppText';
 import { CurrencyPicker } from '../../components/CurrencyPicker';
 import { useHousehold } from '../../context/HouseholdContext';
 import { useAuth } from '../../context/AuthContext';
+import { useInvite } from '../../hooks/useInvite';
 import { useLanguage } from '../../context/LanguageContext';
 import { householdsApi, getOwnerIdString, HouseholdMember } from '../../api/householdsApi';
 import { dedupedFetch, getCached, invalidateCache } from '../../utils/queryCache';
@@ -22,7 +22,6 @@ import type { AddressLocation } from '../../api/geoApi';
 import { Group, GroupRow, FieldRow, GroupFooter, SectionHeading } from '../../components/ui/Group';
 import { ToggleRow } from '../../components/Settings/ToggleRow';
 import { MemberRow } from '../../components/Settings/MemberRow';
-import * as Clipboard from 'expo-clipboard';
 import { useThemeColors, fontWeights, spacing } from '../../theme';
 
 export const HouseholdSettingsScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
@@ -204,25 +203,7 @@ export const HouseholdSettingsScreen: React.FC<{ navigation: any }> = ({ navigat
     }
   };
 
-  const handleCopyCode = async () => {
-    if (!selectedHousehold) return;
-    await Clipboard.setStringAsync(selectedHousehold.joinCode);
-    Alert.alert(t('common.copied'), t('householdSettingsScreen.codeCopied'));
-  };
-
-  const handleShare = async () => {
-    if (!selectedHousehold) return;
-    try {
-      await Share.share({
-        message: String(
-          t('householdSettingsScreen.shareMessage', { code: selectedHousehold.joinCode })
-        ),
-        title: selectedHousehold.name,
-      });
-    } catch {
-      /* dismissed */
-    }
-  };
+  const { share: handleShare, copy: handleCopyCode } = useInvite();
 
   const handleRegenerate = () => {
     if (!selectedHousehold || !isOwner) return;

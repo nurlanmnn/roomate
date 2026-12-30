@@ -47,6 +47,7 @@ export const transformMediaJson = (value: unknown, origin: string, secret: strin
       delete obj.avatarUrl;
     }
     delete obj.avatarVersion;
+    delete obj.pushDevices;
     // Proof links are added explicitly after querying only their presence.
     if (typeof obj.proofImageUrl === 'string' && !/^https?:\/\//i.test(obj.proofImageUrl)) {
       delete obj.proofImageUrl;

@@ -19,6 +19,7 @@ import { HeaderIconButton } from '../../components/ui/ScreenHeader';
 import { useAuth } from '../../context/AuthContext';
 import { useHousehold } from '../../context/HouseholdContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { useReportPopup } from '../../hooks/useOpenPopups';
 import { DISPLAY_MAX_FONT_SCALE, fontSizes, fontWeights, spacing, useThemeColors } from '../../theme';
 import { expensesFullCacheKey, ExpensesFullSnapshot, fetchExpensesFullSnapshot } from '../../utils/balanceHistoryDataCache';
 import { getDateFnsLocale, shortDatePattern } from '../../utils/dateLocales';
@@ -56,6 +57,7 @@ export const PersonScreen: React.FC<{ navigation: any; route: any }> = ({ naviga
   const [refreshing, setRefreshing] = useState(false);
   const [sheet, setSheet] = useState<PaymentKind | null>(null);
   const [receipt, setReceipt] = useState<string | null>(null);
+  useReportPopup(receipt !== null);
   const genRef = useRef(0);
 
   const load = useCallback(async () => {

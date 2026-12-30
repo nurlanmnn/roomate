@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Render every Roomate logo asset from one geometry ("two under one roof").
 
-The mark is a roof line over two dots: a roommate (white) and you (marigold).
+The mark is a roof line over two dots: a roommate (white) and you (periwinkle).
 Geometry lives in a 100x100 box; keep it in sync with
 src/components/ui/RoomateMark.tsx and assets/logo.svg.
 
@@ -15,7 +15,7 @@ XCASSETS = MOBILE / "ios/RoommateApp/Images.xcassets"
 
 COBALT = (29, 59, 168)    # enamel
 WHITE = (255, 255, 255)   # on-enamel
-MARIGOLD = (242, 183, 5)  # marigold ("yours")
+PERIWINKLE = (147, 168, 255)  # the accent in dark mode ("yours")
 
 # Geometry in a 100x100 icon box.
 ROOF = [(20, 53.5), (50, 27.5), (80, 53.5)]
@@ -43,7 +43,7 @@ def draw_mark(d, scale, ox, oy, roof, dot_a, dot_b):
 def app_icon(size):
     big = size * SS
     im = Image.new("RGB", (big, big), COBALT)
-    draw_mark(ImageDraw.Draw(im), big / 100, 0, 0, WHITE, WHITE, MARIGOLD)
+    draw_mark(ImageDraw.Draw(im), big / 100, 0, 0, WHITE, WHITE, PERIWINKLE)
     return im.resize((size, size), Image.LANCZOS)
 
 
@@ -64,15 +64,15 @@ def main():
     icon.save(MOBILE / "assets/icon.png")
     icon.save(XCASSETS / "AppIcon.appiconset/icon.png")
 
-    # Mark for light grounds (README, web, email): cobalt roof, cobalt + marigold dots.
-    bare_mark(1024, COBALT, COBALT, MARIGOLD, pad=0.08).save(MOBILE / "assets/logo-mark.png")
+    # Mark for light grounds (README, web, email): cobalt roof, cobalt + periwinkle dots.
+    bare_mark(1024, COBALT, COBALT, PERIWINKLE, pad=0.08).save(MOBILE / "assets/logo-mark.png")
 
     # Launch screen: white mark on the enamel field, 120pt wide.
     splash_dir = XCASSETS / "SplashScreenLogo.imageset"
     splash_dir.mkdir(exist_ok=True)
     for n in (1, 2, 3):
-        bare_mark(120 * n, WHITE, WHITE, MARIGOLD).save(splash_dir / f"SplashScreenLogo{'' if n == 1 else f'@{n}x'}.png")
-    bare_mark(360, WHITE, WHITE, MARIGOLD).save(MOBILE / "assets/splash-icon.png")
+        bare_mark(120 * n, WHITE, WHITE, PERIWINKLE).save(splash_dir / f"SplashScreenLogo{'' if n == 1 else f'@{n}x'}.png")
+    bare_mark(360, WHITE, WHITE, PERIWINKLE).save(MOBILE / "assets/splash-icon.png")
     print("Logo assets written.")
 
 

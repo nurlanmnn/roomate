@@ -22,6 +22,7 @@ import { schedulerService } from './services/schedulerService';
 import { globalApiLimiter } from './middleware/security';
 import { Household } from './models/Household';
 import { User, DEFAULT_NOTIFICATION_PREFERENCES } from './models/User';
+import { renderJoinPage } from './utils/joinPage';
 
 /**
  * Idempotent backfill — older households predate the `currency` field, so the
@@ -158,7 +159,7 @@ app.use(
 app.disable('x-powered-by');
 app.use(mediaJson);
 
-// Health check and legal pages don't touch the database, so they sit before
+// Health check, legal pages and invite pages don't touch the database, so they sit before
 // the DB gate and stay up even if Atlas is unreachable.
 // Health check — includes notification flag so release QA can verify server config.
 app.get('/health', (req, res) => {
@@ -184,6 +185,27 @@ app.get('/privacy', (_req, res) => {
   res.redirect(301, '/legal/privacy');
 });
 
+app.get('/.well-known/apple-app-site-association', (_req, res) => {
+  res.set('Cache-Control', 'public, max-age=3600');
+  res.status(200).json({
+    applinks: {
+      details: [{ appIDs: ['AS53KCG63V.com.roomate.app'], components: [{ '/': '/join/*' }] }],
+    },
+  });
+});
+
+/** Public invite landing page — household details require authentication. */
+app.get('/join/:code', (req, res) => {
+  const language = req.acceptsLanguages(['en', 'de', 'es', 'fr', 'tr']) || 'en';
+  const code = /^[A-Za-z0-9]{6,12}$/.test(req.params.code)
+    ? req.params.code.toUpperCase()
+    : null;
+  res.set('Cache-Control', 'no-store');
+  res.vary('Accept-Language');
+  res.set('Referrer-Policy', 'no-referrer');
+  res.status(code ? 200 : 404).type('html').send(renderJoinPage(code, language, config.appStoreId));
+});
+
 app.use(async (_req, res, next) => {
   try {
     await ensureReady();
@@ -197,7 +219,7 @@ app.use(async (_req, res, next) => {
 
 /**
  * Runs the reminder scheduler once. On Vercel there is no long-running process
- * for `setInterval`, so a Vercel Schedule calls this hourly with
+ * for `setInterval`, so a Vercel Schedule calls this every 15 minutes with
  * `Authorization: Bearer $CRON_SECRET` (see vercel.json). Registered before the
  * rate limiter so scheduled calls never count against a client's quota.
  */

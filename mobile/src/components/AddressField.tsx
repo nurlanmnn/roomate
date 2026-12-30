@@ -1,11 +1,11 @@
 import React from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Keyboard, Pressable, StyleSheet, View } from 'react-native';
 import { Icon, IconName } from './ui/Icon';
 import { AppText } from './AppText';
 import { FormTextInput } from './FormTextInput';
 import { useLanguage } from '../context/LanguageContext';
 import { useThemeColors, spacing } from '../theme';
-import { geoApi, AddressLocation, AddressSuggestion } from '../api/geoApi';
+import { geoApi, AddressLocation, AddressSearchResult, AddressSuggestion } from '../api/geoApi';
 
 type AddressFieldProps = {
   label: string;
@@ -18,16 +18,18 @@ type AddressFieldProps = {
   /** boxed: a standalone field (sheets). inset: a row inside a `Group`. */
   variant?: 'boxed' | 'inset';
   editable?: boolean;
+  /** The field gained or lost focus, e.g. to make room for the suggestions. */
+  onFocusChange?: (focused: boolean) => void;
 };
 
 const MIN_QUERY = 3;
-const DEBOUNCE_MS = 350;
+const DEBOUNCE_MS = 200;
 const MAX_SHOWN = 5;
 
-type Status = 'idle' | 'searching' | 'results' | 'empty' | 'failed';
+type Status = 'idle' | 'checking' | 'searching' | 'results' | 'empty' | 'failed';
 
 /**
- * Address input that checks what is typed against OpenStreetMap. Suggestions appear under the
+ * Address input that checks what is typed against Apple Maps (or OpenStreetMap when that is missing). Suggestions appear under the
  * field after three characters; picking one fills the field and marks it verified. A typed
  * address that matches nothing can still be saved, and says plainly that it is not verified.
  */
@@ -39,12 +41,14 @@ export const AddressField: React.FC<AddressFieldProps> = ({
   placeholder,
   variant = 'boxed',
   editable = true,
+  onFocusChange,
 }) => {
   const colors = useThemeColors();
   const { t, language } = useLanguage();
   const [focused, setFocused] = React.useState(false);
   const [status, setStatus] = React.useState<Status>('idle');
   const [results, setResults] = React.useState<AddressSuggestion[]>([]);
+  const [source, setSource] = React.useState<AddressSearchResult['source']>('osm');
   const requestRef = React.useRef<AbortController | null>(null);
   const timerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const inset = variant === 'inset';
@@ -75,8 +79,9 @@ export const AddressField: React.FC<AddressFieldProps> = ({
         try {
           const found = await geoApi.searchAddress(q, language, controller.signal);
           if (controller.signal.aborted) return;
-          setResults(found.slice(0, MAX_SHOWN));
-          setStatus(found.length > 0 ? 'results' : 'empty');
+          setResults(found.suggestions.slice(0, MAX_SHOWN));
+          setSource(found.source);
+          setStatus(found.suggestions.length > 0 ? 'results' : 'empty');
         } catch {
           if (controller.signal.aborted) return;
           setResults([]);
@@ -92,23 +97,40 @@ export const AddressField: React.FC<AddressFieldProps> = ({
     search(text);
   };
 
-  const handlePick = (s: AddressSuggestion) => {
+  const handlePick = async (s: AddressSuggestion) => {
     cancelPending();
-    onChange(s.label, { lat: s.lat, lng: s.lng });
+    const controller = new AbortController();
+    requestRef.current = controller;
+    Keyboard.dismiss();
     setResults([]);
-    setStatus('idle');
+    onChange(s.label, s.location);
+    if (s.location) {
+      setStatus('idle');
+      return;
+    }
+    setStatus('checking');
+    try {
+      const picked = await geoApi.resolveAddress(s);
+      // Typed over in the meantime: what is typed now wins.
+      if (controller.signal.aborted) return;
+      onChange(picked.label, picked.location);
+      setStatus('idle');
+    } catch {
+      if (!controller.signal.aborted) setStatus('failed');
+    }
   };
 
-  const showList = focused && status === 'results' && !verified;
+  // The last matches stay up while the next ones load, so the list doesn't blink on every letter.
+  const showList = focused && results.length > 0 && (status === 'results' || status === 'searching') && !verified;
   const hasText = value.trim().length > 0;
 
   let note: { icon: IconName | null; text: string; color: string } | null = null;
   if (verified) {
     note = { icon: 'check-circle', text: t('address.verified'), color: colors.primary };
-  } else if (focused && status === 'searching') {
-    note = { icon: null, text: t('address.searching'), color: colors.textSecondary };
-  } else if (focused && status === 'results') {
+  } else if (showList) {
     note = null;
+  } else if (status === 'checking' || (focused && status === 'searching')) {
+    note = { icon: null, text: t('address.searching'), color: colors.textSecondary };
   } else if (status === 'failed' && hasText) {
     note = { icon: 'offline', text: t('address.lookupFailed'), color: colors.textSecondary };
   } else if (status === 'empty' && hasText) {
@@ -134,9 +156,13 @@ export const AddressField: React.FC<AddressFieldProps> = ({
         containerStyle={{ ...(!inset ? styles.standaloneField : {}), ...(note || showList ? styles.tightBottom : {}) }}
         onFocus={() => {
           setFocused(true);
+          onFocusChange?.(true);
           if (!verified && value.trim().length >= MIN_QUERY && status === 'idle') search(value);
         }}
-        onBlur={() => setFocused(false)}
+        onBlur={() => {
+          setFocused(false);
+          onFocusChange?.(false);
+        }}
       />
 
       {showList ? (
@@ -150,7 +176,7 @@ export const AddressField: React.FC<AddressFieldProps> = ({
           {results.map((s, i) => (
             <Pressable
               key={s.id || s.label}
-              onPress={() => handlePick(s)}
+              onPress={() => void handlePick(s)}
               accessibilityRole="button"
               accessibilityLabel={s.label}
               accessibilityHint={t('address.pickHint')}
@@ -174,7 +200,9 @@ export const AddressField: React.FC<AddressFieldProps> = ({
               </View>
             </Pressable>
           ))}
-          <AppText style={[styles.attribution, { color: colors.textTertiary }]}>{t('address.attribution')}</AppText>
+          {source === 'osm' ? (
+            <AppText style={[styles.attribution, { color: colors.textTertiary }]}>{t('address.attribution')}</AppText>
+          ) : null}
         </View>
       ) : null}
 

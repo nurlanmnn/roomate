@@ -116,7 +116,8 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
         data.title,
         new Date(data.date),
         data.householdId,
-        household.name
+        household.name,
+        event._id.toString()
       ),
       'Notification'
     );
@@ -181,8 +182,10 @@ router.put('/:id', authMiddleware, async (req: Request, res: Response) => {
         userId,
         updater.name,
         data.title,
+        event.date,
         event.householdId.toString(),
-        household.name
+        household.name,
+        event._id.toString()
       ),
       'Notification'
     );

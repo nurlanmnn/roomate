@@ -113,13 +113,14 @@ export const authApi = {
     await apiClient.clearToken();
   },
 
-  registerPushToken: async (pushToken: string): Promise<{ success: boolean }> => {
-    const response = await apiClient.instance.post('/auth/push-token', { pushToken });
+  registerPushToken: async (pushToken: string, language: string, timeZone?: string): Promise<{ success: boolean }> => {
+    const response = await apiClient.instance.post('/auth/push-token', { pushToken, language, timeZone });
     return response.data;
   },
 
-  removePushToken: async (): Promise<{ success: boolean }> => {
-    const response = await apiClient.instance.delete('/auth/push-token');
+  /** This phone only; the person's other phones keep their notifications. */
+  removePushToken: async (pushToken: string): Promise<{ success: boolean }> => {
+    const response = await apiClient.instance.delete('/auth/push-token', { data: { pushToken } });
     return response.data;
   },
 

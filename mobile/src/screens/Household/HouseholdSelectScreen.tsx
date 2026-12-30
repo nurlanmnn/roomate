@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   StyleSheet,
@@ -6,6 +6,7 @@ import {
   Keyboard,
   Alert,
   ActivityIndicator,
+  useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Localization from 'expo-localization';
@@ -13,6 +14,7 @@ import { SanctuaryScreenShell } from '../../components/sanctuary/SanctuaryScreen
 import { householdsApi, Household } from '../../api/householdsApi';
 import { useAuth } from '../../context/AuthContext';
 import { useHousehold } from '../../context/HouseholdContext';
+import { useInvitation } from '../../context/InviteContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { AddressField } from '../../components/AddressField';
 import type { AddressLocation } from '../../api/geoApi';
@@ -41,15 +43,18 @@ export const HouseholdSelectScreen: React.FC<{ navigation: any }> = ({ navigatio
   const [loading, setLoading] = useState(!initialHouseholds);
   const [loadFailed, setLoadFailed] = useState(false);
   const [createModalVisible, setCreateModalVisible] = useState(false);
-  const [joinModalVisible, setJoinModalVisible] = useState(false);
+  const { startJoining } = useInvitation();
   const [householdName, setHouseholdName] = useState('');
   const [householdAddress, setHouseholdAddress] = useState('');
   const [householdAddressLocation, setHouseholdAddressLocation] = useState<AddressLocation | null>(null);
   const [householdCurrency, setHouseholdCurrency] = useState<string>(() =>
     guessDefaultCurrencyFromLocale(Localization.getLocales()[0]?.languageTag)
   );
-  const [joinCode, setJoinCode] = useState('');
   const [saving, setSaving] = useState(false);
+  const shortScreen = useWindowDimensions().height < 700;
+  const [addressFocused, setAddressFocused] = useState(false);
+  const createScrollRef = useRef<ScrollView>(null);
+  const addressYRef = useRef(0);
   const { user } = useAuth();
   const { selectedHousehold, setSelectedHousehold } = useHousehold();
 
@@ -112,34 +117,23 @@ export const HouseholdSelectScreen: React.FC<{ navigation: any }> = ({ navigatio
     }
   };
 
-  const handleJoinHousehold = async () => {
-    if (!joinCode.trim()) {
-      Alert.alert(t('common.error'), t('household.enterCode'));
-      return;
-    }
-
-    setSaving(true);
-    try {
-      const household = await householdsApi.joinHousehold({ joinCode: joinCode.trim().toUpperCase() });
-      invalidateCache('households:list');
-      setHouseholds([...households, household]);
-      setJoinModalVisible(false);
-      setJoinCode('');
-      handleSelectHousehold(household);
-    } catch (error: unknown) {
-      const status = (error as { response?: { status?: number } }).response?.status;
-      Alert.alert(t('common.error'), status === 404 ? t('household.invalidCode') : authErrorMessage(error, t));
-    } finally {
-      setSaving(false);
-    }
-  };
-
   const handleSelectHousehold = (household: Household) => {
     setSelectedHousehold(household);
     // Reset rather than replace: Home pushes this screen on top of the old Main,
     // and replacing would leave the previous household's tabs mounted underneath.
     navigation.reset({ index: 0, routes: [{ name: 'Main' }] });
   };
+
+  // Suggestions need room: hold the sheet at one height while an address is typed, field at the top.
+  const handleAddressFocus = (focused: boolean) => {
+    setAddressFocused(focused);
+    if (focused) setTimeout(() => createScrollRef.current?.scrollTo({ y: addressYRef.current, animated: true }), 50);
+  };
+
+  // A closing sheet takes its fields with it, and they may never report losing focus.
+  useEffect(() => {
+    if (!createModalVisible) setAddressFocused(false);
+  }, [createModalVisible]);
 
   /** Known to have none: the first thing a new account sees. */
   const firstTime = households.length === 0 && !loading && !loadFailed;
@@ -162,7 +156,7 @@ export const HouseholdSelectScreen: React.FC<{ navigation: any }> = ({ navigatio
           </ScrollView>
           <View style={styles.setupActions}>
             <PrimaryButton title={t('household.createHousehold')} onPress={() => setCreateModalVisible(true)} />
-            <PrimaryButton title={t('household.joinWithCode')} variant="outline" style={{ backgroundColor: colors.canvas }} onPress={() => setJoinModalVisible(true)} />
+            <PrimaryButton title={t('household.joinWithCode')} variant="outline" style={{ backgroundColor: colors.canvas }} onPress={startJoining} />
           </View>
         </View>
       ) : (
@@ -196,18 +190,18 @@ export const HouseholdSelectScreen: React.FC<{ navigation: any }> = ({ navigatio
 
           <View style={styles.actionsSection}>
             <ListRow leading={<RowIcon name="plus" />} title={t('household.createHousehold')} onPress={() => setCreateModalVisible(true)} />
-            <ListRow leading={<RowIcon name="enter" />} title={t('household.joinWithCode')} separator={false} onPress={() => setJoinModalVisible(true)} />
+            <ListRow leading={<RowIcon name="enter" />} title={t('household.joinWithCode')} separator={false} onPress={startJoining} />
           </View>
         </ScrollView>
       </View>
       )}
 
-      <BottomSheetModal visible={createModalVisible} closeLabel={t('common.close')} onClose={() => setCreateModalVisible(false)}>
+      <BottomSheetModal visible={createModalVisible} style={addressFocused ? styles.tallSheet : undefined} closeLabel={t('common.close')} onClose={() => setCreateModalVisible(false)}>
         <FormHeader title={t('household.createHousehold')} onCancel={() => { Keyboard.dismiss(); setCreateModalVisible(false); }} />
-        <ScrollView keyboardShouldPersistTaps="handled" style={styles.modalScroll}>
+        <ScrollView ref={createScrollRef} keyboardShouldPersistTaps="handled" style={[styles.modalScroll, addressFocused && styles.modalScrollFill]}>
           <NameField label={t('householdSettingsScreen.householdName')} value={householdName} onChangeText={setHouseholdName}
             placeholder={t('household.householdName')} returnKeyType="done" autoFocus />
-          <View style={styles.modalBody}>
+          <View style={styles.modalBody} onLayout={(e) => { addressYRef.current = e.nativeEvent.layout.y; }}>
             <AddressField
               label={t('household.householdLocation')}
               value={householdAddress}
@@ -217,6 +211,7 @@ export const HouseholdSelectScreen: React.FC<{ navigation: any }> = ({ navigatio
                 setHouseholdAddressLocation(location);
               }}
               placeholder={t('address.placeholder')}
+              onFocusChange={handleAddressFocus}
             />
             <View style={styles.currencyField}>
               <AppText style={styles.currencyLabel}>{t('currency.label')}</AppText>
@@ -225,14 +220,10 @@ export const HouseholdSelectScreen: React.FC<{ navigation: any }> = ({ navigatio
             </View>
           </View>
         </ScrollView>
-        <FormFooter title={t('common.create')} onPress={handleCreateHousehold} loading={saving} disabled={!householdName.trim()} />
-      </BottomSheetModal>
-
-      <BottomSheetModal visible={joinModalVisible} closeLabel={t('common.close')} onClose={() => setJoinModalVisible(false)}>
-        <FormHeader title={t('household.joinHousehold')} onCancel={() => { Keyboard.dismiss(); setJoinModalVisible(false); }} />
-        <NameField label={t('householdSettingsScreen.inviteCode')} value={joinCode} onChangeText={(v) => setJoinCode(v.toUpperCase())}
-          placeholder={t('household.enterCode')} autoCapitalize="characters" autoCorrect={false} autoFocus />
-        <FormFooter title={t('household.joinHousehold')} onPress={handleJoinHousehold} loading={saving} disabled={!joinCode.trim()} />
+        {/* On a short phone the keyboard leaves room for the suggestions or the button, not both. */}
+        {addressFocused && shortScreen ? null : (
+          <FormFooter title={t('common.create')} onPress={handleCreateHousehold} loading={saving} disabled={!householdName.trim()} />
+        )}
       </BottomSheetModal>
     </SanctuaryScreenShell>
   );
@@ -250,6 +241,8 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>, insetBottom: nu
   section: { marginBottom: spacing.lg },
   loadingBlock: { paddingVertical: spacing.xxxl, alignItems: 'center', justifyContent: 'center' },
   actionsSection: { marginTop: spacing.md },
+  tallSheet: { height: '100%' },
+  modalScrollFill: { flexGrow: 1 },
   modalScroll: { flexGrow: 0, flexShrink: 1 },
   modalBody: { paddingHorizontal: spacing.xl },
   currencyField: { marginTop: spacing.md },

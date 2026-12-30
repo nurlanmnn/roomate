@@ -1,6 +1,6 @@
 # App Store listing (English, U.S.)
 
-Source of truth for the App Store Connect product page. Screenshots (6.3" slot, 1206 × 2622; Apple scales them for other iPhones) are in `screenshots/`, in upload order. They were captured from the iPhone 17 Pro Max simulator against the local seed (`backend/scripts/seed-redesign-test.ts`), so all names and amounts are fictional.
+Source of truth for the App Store Connect product page. Screenshots (6.3" slot, 1206 × 2622; Apple scales them for other iPhones) are in `screenshots/`, in upload order. They were captured on December 30, 2026 from an iPhone 17 Pro simulator against the local seed (`backend/scripts/seed-redesign-test.ts`), so all names and amounts are fictional.
 
 ## Subtitle (30, set in App Information)
 
@@ -30,10 +30,11 @@ SHARE THE CHORES
 • Set up rotating chores so turns move on automatically
 • See whose turn it is today
 • Keep house events like dinners and meetings on a shared calendar
+• Get a reminder when it's your turn or an event is about to start
 
 MADE FOR ANY SHARED HOME
 • Flatmates, couples, families or students
-• Create a household and invite others with a code
+• Create a household and invite others with a link
 • Belong to more than one household and switch between them
 • Light and dark mode
 • Available in English, German, Spanish, French and Turkish
@@ -57,3 +58,36 @@ roommate,flatmate,split,bills,expenses,chores,shopping list,household,rent,share
 ## Category (App Information)
 
 Primary: Lifestyle. Secondary: Finance.
+
+## App Privacy answers (App Privacy section)
+
+Matches `mobile/ios/RoommateApp/PrivacyInfo.xcprivacy` and the privacy policy; change all three together. Everything is linked to the user, used only for App Functionality, and never used for tracking.
+
+| Data type | Why |
+|---|---|
+| Name, Email address | Account |
+| Physical address | Optional household address |
+| Photos or videos | Optional profile photo and payment photo |
+| Other financial info | Expenses, balances and recorded payments (no card or bank details) |
+| Other user content | Shopping lists, events, chores, notes |
+| User ID, Device ID | Account and push notification token |
+
+## Export compliance
+
+Only standard HTTPS encryption (`ITSAppUsesNonExemptEncryption` is `false`).
+
+## App Review information
+
+Sign-in required: yes. Use a dedicated demo account in a household with sample data; keep its password only in App Store Connect, never here.
+
+Notes for the reviewer:
+
+> Roomate helps people who share a home keep track of shared expenses, shopping, chores and events. The demo account is already in a household with sample data.
+>
+> Roomate does not move money. "I paid" only records that someone paid a roommate outside the app. There are no purchases or subscriptions.
+>
+> To try an invitation: Settings > Household settings > Invite. The link opens the app, or a web page with the code when the app is not installed.
+>
+> Notifications are optional and requested after joining a household. They cover new expenses, payments, events and chore turns, and can be turned off by category in Settings > Notifications.
+>
+> Account deletion: Settings > tap the name at the top > Delete account.

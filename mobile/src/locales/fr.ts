@@ -109,15 +109,15 @@ export default {
     title: 'Notifications',
     headerSubtitle: 'Choisissez les alertes que vous souhaitez recevoir sur ce compte.',
     masterTitle: 'Autoriser les notifications',
-    masterSubtitle: 'Interrupteur principal - si désactivé, tout ce qui suit est coupé.',
+    masterSubtitle: 'Si vous désactivez cette option, vous ne recevrez aucune des notifications ci-dessous.',
     categoriesSection: 'Catégories',
     categoriesHint: 'Chaque catégorie contrôle un groupe d’alertes liées.',
     expensesTitle: 'Dépenses',
     expensesSubtitle: 'Nouvelles dépenses dans vos foyers.',
     calendarTitle: 'Calendrier',
-    calendarSubtitle: 'Nouveaux événements et rappels 1 heure avant le début.',
-    debtsTitle: 'Rappels de dettes',
-    debtsSubtitle: 'Rappel hebdomadaire lorsque vous devez encore de l’argent à un colocataire.',
+    calendarSubtitle: 'Nouveaux événements, tâches quand c’est votre tour et rappel dans l’heure qui précède un événement.',
+    debtsTitle: 'Paiements et dettes',
+    debtsSubtitle: 'Paiements qui vous concernent et rappel hebdomadaire lorsque vous devez encore de l’argent à un colocataire.',
     householdTitle: 'Foyer',
     householdSubtitle: 'Arrivées/départs de membres et mises à jour du foyer.',
     iosDeniedTitle: 'Notifications désactivées dans les réglages iOS',
@@ -128,8 +128,6 @@ export default {
     iosUndeterminedBody: 'Appuyez pour activer les notifications pour Roomate.',
     iosUndeterminedAction: 'Autoriser',
     saveError: 'Impossible de mettre à jour vos préférences. Réessayez.',
-    saveErrorDeployHint:
-      'Le serveur n’a peut-être pas encore la dernière version. Mettez à jour le backend sur votre hôte puis réessayez.',
     saveErrorRateLimit: 'Trop de requêtes. Attendez quelques minutes puis réessayez.',
   },
 
@@ -210,7 +208,7 @@ export default {
     owner: 'Propriétaire',
     member: 'Membre',
     inviteCode: 'Code d\'invitation',
-    inviteHint: 'Partagez ce code pour que vos colocataires rejoignent ce foyer.',
+    inviteHint: "Envoyez-le à vos colocataires. Le lien ouvre ce foyer dans Roomate.",
     copyCode: 'Copier le code',
     shareInvite: 'Partager',
     regenerateCode: 'Nouveau code',
@@ -233,10 +231,10 @@ export default {
     removeMember: 'Retirer le membre',
     leaveConfirm: 'Êtes-vous sûr de vouloir quitter ce foyer ?',
     deleteConfirm: 'Êtes-vous sûr de vouloir supprimer ce foyer ? Toutes les données seront perdues.',
-    removeConfirm: 'Retirer %{name} de ce foyer ?',
+    removeConfirm: "Retirer %{name} de ce foyer ? Le code d’invitation change aussi, l’ancien ne marchera plus.",
     ownerOnlyEdit: 'Seul le propriétaire peut modifier le nom et le lieu.',
     failedToRegenerate: 'Impossible de générer un nouveau code',
-    shareMessage: 'Rejoins notre foyer ! Code : %{code}',
+    shareMessage: "Rejoignez « %{household} » sur Roomate : %{link}\n\nOu entrez ce code dans l’app : %{code}",
     ownershipTransfer: 'La propriété sera transférée au prochain membre.',
     codeCopied: 'Code d\'invitation copié dans le presse-papiers',
   },
@@ -295,7 +293,7 @@ export default {
     inviteRoommates: 'Invitez vos colocataires avec le code :',
     setupInviteTitle: 'Inviter vos colocataires',
     setupCopyCode: 'Copier',
-    setupShareInvite: "Partager le code d’invitation",
+    setupShareInvite: "Partager l’invitation",
     setupStep2Title: 'Ajouter votre première dépense',
     setupStep2Subtitle: 'Suivez les dépenses partagées au même endroit',
     setupStep3Title: 'Créer une liste de courses',
@@ -564,6 +562,7 @@ export default {
 
   // Shopping
   shopping: {
+    addNamed: "Ajouter « %{name} »",
     addBoughtAsExpense: 'Ajouter les achats comme dépense',
     switchList: 'Changer de liste',
     quickAdd: 'Ajout rapide',
@@ -658,6 +657,12 @@ export default {
   // Auth
 
   auth: {
+    namePlaceholder: 'Votre nom',
+    emailPlaceholder: 'nom@example.com',
+    passwordPlaceholder: 'Votre mot de passe',
+    newPasswordPlaceholder: 'Au moins 8 caractères',
+    confirmPasswordPlaceholder: 'Répétez le mot de passe',
+    codePlaceholder: '6 chiffres',
     connectionProblem: "Impossible de joindre le serveur. Vérifie ta connexion ; cela ne veut pas dire que ton mot de passe est incorrect.",
     tooManyAttempts: "Trop de tentatives. Réessaie plus tard.",
     serverProblem: "Le serveur rencontre un problème. Réessaie dans un instant.",
@@ -699,7 +704,8 @@ export default {
     codeExpired: "Ce code a expiré. Demandez-en un nouveau.",
     codeTries: "Trop d’essais. Demandez un nouveau code.",
     landingSample: "Exemple : Sam et Mia vous doivent de l’argent, et vous devez à Leo.",
-    termsAgree: 'En vous inscrivant, vous acceptez nos conditions d\'utilisation',
+    landingGroceries: "Vous faites les courses, %{amount}",
+    landingDinner: "Leo paie le dîner, %{amount}",
   },
 
   // Household Selection
@@ -722,6 +728,9 @@ export default {
     creating: 'Création...',
     joining: 'Rejoindre...',
     invalidCode: "Aucun foyer n’a ce code. Vérifiez-le avec votre colocataire.",
+    alreadyMember: "Vous en faites déjà partie",
+    openHousehold: "Ouvrir le foyer",
+    invitedSignIn: "Une invitation à un foyer vous attend. Créez un compte ou connectez-vous pour le rejoindre.",
     joinedHousehold: 'Vous avez rejoint le foyer',
   },
 

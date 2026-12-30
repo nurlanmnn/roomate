@@ -1,5 +1,15 @@
 import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
 
+export const inviteLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  skipSuccessfulRequests: true,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => req.user?.userId ?? ipKeyGenerator(req.ip ?? ''),
+  message: { error: 'Too many requests, please try again later.' },
+});
+
 export const globalApiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 300,

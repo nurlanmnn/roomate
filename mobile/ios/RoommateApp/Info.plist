@@ -24,10 +24,21 @@
 	<string>2.0.0</string>
 	<key>CFBundleSignature</key>
 	<string>????</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.roomate.app</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>roomate</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleVersion</key>
 	<string>1</string>
-	<key>LSMinimumSystemVersion</key>
-	<string>12.0</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSAppTransportSecurity</key>
@@ -38,15 +49,11 @@
 		<true/>
 	</dict>
 	<key>NSCameraUsageDescription</key>
-	<string>Roomate uses the camera so you can take a profile or household photo.</string>
-	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Roomate uses your location to set or suggest household addresses when you choose.</string>
+	<string>Roomate uses the camera if you take a profile photo or a photo of a payment.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Roomate may save images to your library when you export or share content.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Roomate needs access to your photo library so you can choose profile or household images.</string>
-	<key>NSUserNotificationsUsageDescription</key>
-	<string>Roomate sends reminders for chores, events, and household activity.</string>
+	<string>Roomate lets you pick a profile photo or attach a photo of a payment.</string>
 	<key>RCTNewArchEnabled</key>
 	<true/>
 	<key>UILaunchStoryboardName</key>

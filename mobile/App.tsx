@@ -2,6 +2,7 @@ import React from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { AuthProvider } from './src/context/AuthContext';
 import { HouseholdProvider } from './src/context/HouseholdContext';
+import { InviteProvider } from './src/context/InviteContext';
 import { ThemeProvider, useTheme } from './src/context/ThemeContext';
 import { LanguageProvider } from './src/context/LanguageContext';
 import { NetworkProvider } from './src/context/NetworkContext';
@@ -64,7 +65,9 @@ export default function App() {
           <NetworkProvider>
             <AuthProvider>
               <HouseholdProvider>
-                <AppContent />
+                <InviteProvider>
+                  <AppContent />
+                </InviteProvider>
               </HouseholdProvider>
             </AuthProvider>
           </NetworkProvider>

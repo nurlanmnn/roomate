@@ -109,15 +109,15 @@ export default {
     title: 'Benachrichtigungen',
     headerSubtitle: 'Wählen Sie, welche Hinweise Sie für dieses Konto erhalten möchten.',
     masterTitle: 'Benachrichtigungen erlauben',
-    masterSubtitle: 'Hauptschalter - wenn aus, werden alle unten stummgeschaltet.',
+    masterSubtitle: 'Wenn Sie dies ausschalten, erhalten Sie keine der folgenden Mitteilungen.',
     categoriesSection: 'Kategorien',
     categoriesHint: 'Jede Kategorie steuert eine Gruppe verwandter Hinweise.',
     expensesTitle: 'Ausgaben',
     expensesSubtitle: 'Neue Ausgaben in Ihren Haushalten.',
     calendarTitle: 'Kalender',
-    calendarSubtitle: 'Neue Ereignisse und Erinnerungen 1 Stunde vor Beginn.',
-    debtsTitle: 'Schulden-Erinnerungen',
-    debtsSubtitle: 'Wöchentliche Erinnerung, wenn Sie einem Mitbewohner noch etwas schulden.',
+    calendarSubtitle: 'Neue Ereignisse, Ihre Aufgaben im Haushalt und eine Erinnerung in der Stunde vor einem Ereignis.',
+    debtsTitle: 'Zahlungen und Schulden',
+    debtsSubtitle: 'Zahlungen, die Sie betreffen, und eine wöchentliche Erinnerung, wenn Sie einem Mitbewohner noch etwas schulden.',
     householdTitle: 'Haushalt',
     householdSubtitle: 'Beitritte/Austritte von Mitgliedern und Haushalts-Updates.',
     iosDeniedTitle: 'Benachrichtigungen in iOS-Einstellungen deaktiviert',
@@ -128,8 +128,6 @@ export default {
     iosUndeterminedBody: 'Tippen Sie, um Benachrichtigungen für Roomate zu aktivieren.',
     iosUndeterminedAction: 'Erlauben',
     saveError: 'Einstellungen konnten nicht aktualisiert werden. Versuchen Sie es erneut.',
-    saveErrorDeployHint:
-      'Der Server hat möglicherweise noch nicht die neueste Version. Aktualisieren Sie das Backend auf Ihrem Host und versuchen Sie es erneut.',
     saveErrorRateLimit: 'Zu viele Anfragen. Warten Sie ein paar Minuten und versuchen Sie es erneut.',
   },
 
@@ -210,7 +208,7 @@ export default {
     owner: 'Eigentümer',
     member: 'Mitglied',
     inviteCode: 'Einladungscode',
-    inviteHint: 'Teilen Sie diesen Code, damit Mitbewohner diesem Haushalt beitreten können.',
+    inviteHint: "Senden Sie dies Ihren Mitbewohnern. Der Link öffnet diesen Haushalt in Roomate.",
     copyCode: 'Code kopieren',
     shareInvite: 'Teilen',
     regenerateCode: 'Neuer Code',
@@ -233,12 +231,12 @@ export default {
     removeMember: 'Mitglied entfernen',
     leaveConfirm: 'Sind Sie sicher, dass Sie diesen Haushalt verlassen möchten?',
     deleteConfirm: 'Sind Sie sicher, dass Sie diesen Haushalt löschen möchten? Alle Daten gehen verloren.',
-    removeConfirm: '%{name} aus diesem Haushalt entfernen?',
+    removeConfirm: "%{name} aus diesem Haushalt entfernen? Auch der Einladungscode ändert sich, der alte gilt dann nicht mehr.",
     ownerOnlyEdit: 'Nur der Haushaltsinhaber kann Name und Standort bearbeiten.',
     ownershipTransfer: 'Die Eigentümerschaft wird auf das nächste Mitglied übertragen.',
     codeCopied: 'Einladungscode in Zwischenablage kopiert',
     failedToRegenerate: 'Neuer Code konnte nicht erzeugt werden',
-    shareMessage: 'Tritt unserem Haushalt bei! Code: %{code}',
+    shareMessage: "Einladung zu „%{household}“ auf Roomate: %{link}\n\nOder diesen Code in der App eingeben: %{code}",
   },
 
   // Home Screen
@@ -295,7 +293,7 @@ export default {
     inviteRoommates: 'Laden Sie Ihre Mitbewohner mit dem Code ein:',
     setupInviteTitle: 'Mitbewohner einladen',
     setupCopyCode: 'Kopieren',
-    setupShareInvite: "Einladungscode teilen",
+    setupShareInvite: "Einladung teilen",
     setupStep2Title: 'Erste Ausgabe erfassen',
     setupStep2Subtitle: 'Gemeinsame Kosten an einem Ort',
     setupStep3Title: 'Einkaufsliste anlegen',
@@ -564,6 +562,7 @@ export default {
 
   // Shopping
   shopping: {
+    addNamed: "„%{name}“ hinzufügen",
     addBoughtAsExpense: 'Gekauftes als Ausgabe eintragen',
     switchList: 'Liste wechseln',
     quickAdd: 'Schnell hinzufügen',
@@ -658,6 +657,12 @@ export default {
   // Auth
 
   auth: {
+    namePlaceholder: 'Ihr Name',
+    emailPlaceholder: 'name@example.com',
+    passwordPlaceholder: 'Ihr Passwort',
+    newPasswordPlaceholder: 'Mindestens 8 Zeichen',
+    confirmPasswordPlaceholder: 'Passwort wiederholen',
+    codePlaceholder: '6 Ziffern',
     connectionProblem: "Der Server ist nicht erreichbar. Prüfe deine Verbindung; das bedeutet nicht, dass dein Passwort falsch ist.",
     tooManyAttempts: "Zu viele Versuche. Bitte versuche es später erneut.",
     serverProblem: "Der Server hat gerade Probleme. Bitte versuche es gleich erneut.",
@@ -699,7 +704,8 @@ export default {
     codeExpired: "Der Code ist abgelaufen. Fordern Sie einen neuen an.",
     codeTries: "Zu viele Versuche. Fordern Sie einen neuen Code an.",
     landingSample: "Beispiel: Sam und Mia schulden Ihnen Geld, und Sie schulden Leo etwas.",
-    termsAgree: 'Mit der Registrierung stimmen Sie unseren Nutzungsbedingungen zu',
+    landingGroceries: "Sie kaufen ein, %{amount}",
+    landingDinner: "Leo zahlt das Essen, %{amount}",
   },
 
   // Household Selection
@@ -722,6 +728,9 @@ export default {
     creating: 'Erstellen...',
     joining: 'Beitreten...',
     invalidCode: "Zu diesem Code gibt es keinen Haushalt. Fragen Sie Ihre Mitbewohner noch einmal.",
+    alreadyMember: "Sie sind schon dabei",
+    openHousehold: "Haushalt öffnen",
+    invitedSignIn: "Sie wurden in einen Haushalt eingeladen. Registrieren Sie sich oder melden Sie sich an, um beizutreten.",
     joinedHousehold: 'Haushalt beigetreten',
   },
 

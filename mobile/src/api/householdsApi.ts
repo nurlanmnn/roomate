@@ -44,6 +44,12 @@ export interface JoinHouseholdData {
   joinCode: string;
 }
 
+export interface InvitePreview {
+  name: string;
+  memberCount: number;
+  alreadyMember: boolean;
+}
+
 export interface UpdateHouseholdData {
   name?: string;
   address?: string;
@@ -64,6 +70,12 @@ export const householdsApi = {
 
   createHousehold: async (data: CreateHouseholdData): Promise<Household> => {
     const response = await apiClient.instance.post('/households', data);
+    return response.data;
+  },
+
+  /** Whose household a code belongs to, before joining it. */
+  previewInvite: async (joinCode: string): Promise<InvitePreview> => {
+    const response = await apiClient.instance.get(`/households/invite/${encodeURIComponent(joinCode)}`);
     return response.data;
   },
 

@@ -1,250 +1,151 @@
+import mongoose from 'mongoose';
 import { Expense } from '../models/Expense';
 import { Settlement } from '../models/Settlement';
 import { Event } from '../models/Event';
-import { Household } from '../models/Household';
-import { User } from '../models/User';
+import { Household, IHousehold } from '../models/Household';
+import { User, IUser } from '../models/User';
+import { ChoreRotation } from '../models/ChoreRotation';
 import { NotificationLog } from '../models/NotificationLog';
+import { config } from '../config/env';
 import { computeBalances } from '../utils/balances';
-import { notificationService } from './notificationService';
+import { choreReminderPeriod, inLocalHours, latestDeviceTimeZone } from '../utils/pushSchedule';
+import { notificationService, NotificationCategory } from './notificationService';
 
-const CHECK_INTERVAL_MS = 60 * 60 * 1000; // every hour
-const EVENT_REMINDER_MINUTES = 60;
-const EVENT_REMINDER_DEDUPE_HOURS = 12;
-const DEBT_REMINDER_DAYS = 7;
-/** Don't bother pinging anyone for sub-dollar debts — likely rounding noise. */
-const DEBT_REMINDER_MIN_AMOUNT = 1;
+const CHECK_INTERVAL_MS = 15 * 60 * 1000;
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+const LOG_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 
-const recordSent = async (key: string): Promise<void> => {
-  await NotificationLog.updateOne(
-    { key },
-    { $set: { lastSentAt: new Date() } },
-    { upsert: true }
-  );
+type ReminderUser = Pick<IUser, 'pushDevices' | 'notificationPreferences'> & { _id: mongoose.Types.ObjectId };
+type ReminderHousehold = Pick<IHousehold, 'members' | 'name' | 'currency' | 'notificationMutedBy'> & { _id: mongoose.Types.ObjectId };
+
+const recipients = (household: ReminderHousehold, users: Map<string, ReminderUser>, category: NotificationCategory): ReminderUser[] => {
+  const muted = new Set(household.notificationMutedBy?.map(String) ?? []);
+  return household.members.map((id) => users.get(String(id))).filter((user): user is ReminderUser =>
+    !!user && !muted.has(String(user._id)) && user.notificationPreferences?.[category] !== false);
 };
 
-/**
- * Batch variant of the old per-key `wasRecentlySent`: given candidate keys,
- * return the subset that are NOT within their dedupe window using a single
- * `$in` query instead of one round trip per key.
- */
-const filterKeysDue = async (keys: string[], withinMs: number): Promise<Set<string>> => {
-  if (keys.length === 0) return new Set();
-  const logs = await NotificationLog.find({ key: { $in: keys } })
-    .select('key lastSentAt')
-    .lean();
-  const lastSentByKey = new Map<string, number>();
-  for (const log of logs) {
-    lastSentByKey.set(log.key, new Date(log.lastSentAt).getTime());
+const withClaim = async (key: string, now: Date, send: () => Promise<boolean>, repeatAfterMs?: number): Promise<void> => {
+  try {
+    // A fresh existing key does not match; the unique index makes competing upserts lose.
+    await NotificationLog.findOneAndUpdate(
+      { key, ...(repeatAfterMs ? { lastSentAt: { $lte: new Date(now.getTime() - repeatAfterMs) } } : { lastSentAt: { $exists: false } }) },
+      { $set: { lastSentAt: now, expiresAt: new Date(now.getTime() + LOG_RETENTION_MS) } },
+      { upsert: true }
+    );
+  } catch (error) {
+    if ((error as { code?: number }).code === 11000) return;
+    throw error;
   }
-  const now = Date.now();
-  const due = new Set<string>();
-  for (const key of keys) {
-    const last = lastSentByKey.get(key);
-    if (last === undefined || now - last >= withinMs) {
-      due.add(key);
-    }
+
+  let delivered = false;
+  try {
+    delivered = await send();
+  } finally {
+    if (!delivered) await NotificationLog.deleteOne({ key, lastSentAt: now });
   }
-  return due;
 };
 
 class SchedulerService {
   private intervalId: NodeJS.Timeout | null = null;
 
   start(): void {
-    console.log('Starting notification scheduler...');
-    this.runScheduledTasks();
-    this.intervalId = setInterval(() => {
-      this.runScheduledTasks();
-    }, CHECK_INTERVAL_MS);
+    this.runOnce();
+    this.intervalId = setInterval(() => { this.runOnce(); }, CHECK_INTERVAL_MS);
   }
 
   stop(): void {
-    if (this.intervalId) {
-      clearInterval(this.intervalId);
-      this.intervalId = null;
-      console.log('Notification scheduler stopped');
-    }
+    if (this.intervalId) clearInterval(this.intervalId);
+    this.intervalId = null;
   }
 
-  /** One pass of all scheduled tasks — used by the Vercel Cron endpoint. */
   async runOnce(): Promise<void> {
-    await this.runScheduledTasks();
-  }
-
-  private async runScheduledTasks(): Promise<void> {
+    if (!config.notificationsEnabled) return;
     try {
-      await Promise.all([this.sendEventReminders(), this.sendDebtReminders()]);
-    } catch (error) {
-      console.error('Scheduler error:', error);
-    }
-  }
-
-  /**
-   * Send a 1-hour-ahead reminder for any upcoming event. Per-event 12h
-   * dedupe via NotificationLog so we don't re-send on every tick.
-   */
-  private async sendEventReminders(): Promise<void> {
-    try {
-      const now = new Date();
-      const reminderTime = new Date(now.getTime() + EVENT_REMINDER_MINUTES * 60 * 1000);
-
-      const upcomingEvents = await Event.find({
-        date: { $gt: now, $lte: reminderTime },
-      })
-        .select('title date householdId')
-        .lean();
-      if (upcomingEvents.length === 0) return;
-
-      // One query to find which events are still within their dedupe window.
-      const dueKeys = await filterKeysDue(
-        upcomingEvents.map((e) => `event:${e._id}`),
-        EVENT_REMINDER_DEDUPE_HOURS * 60 * 60 * 1000
-      );
-      const dueEvents = upcomingEvents.filter((e) => dueKeys.has(`event:${e._id}`));
-      if (dueEvents.length === 0) return;
-
-      // One query to load every household referenced by the due events.
-      const householdIds = Array.from(
-        new Set(dueEvents.map((e) => e.householdId.toString()))
-      );
-      const households = await Household.find({ _id: { $in: householdIds } })
-        .select('members name')
-        .lean();
-      const householdById = new Map(households.map((h) => [h._id.toString(), h]));
-
-      for (const event of dueEvents) {
-        const household = householdById.get(event.householdId.toString());
-        if (!household) continue;
-
-        const minutesUntil = Math.round(
-          (new Date(event.date).getTime() - now.getTime()) / (1000 * 60)
-        );
-
-        await notificationService.notifyEventReminder(
-          household.members.map((m) => m.toString()),
-          event.title,
-          minutesUntil,
-          event.householdId.toString(),
-          household.name
-        );
-
-        await recordSent(`event:${event._id}`);
-      }
-    } catch (error) {
-      console.error('Event reminder error:', error);
-    }
-  }
-
-  /**
-   * Walk every household, compute balances, and ping the *debtor* once
-   * per 7 days for any debt of at least $1. The creditor is intentionally
-   * not pinged — they can already see the debt in the app, so a recurring
-   * push to "X owes you Y" was just noise. Dedupe is persistent so server
-   * restarts no longer cause a flood of duplicate reminders.
-   */
-  private async sendDebtReminders(): Promise<void> {
-    try {
-      const households = await Household.find({}).select('members name currency').lean();
+      const eligibleUsers = await User.find({
+        'pushDevices.0': { $exists: true },
+        'notificationPreferences.enabled': { $ne: false },
+      }).select('pushDevices notificationPreferences').lean();
+      if (eligibleUsers.length === 0) return;
+      const users = new Map(eligibleUsers.map((user) => [String(user._id), user]));
+      const households = await Household.find({ members: { $in: eligibleUsers.map((user) => user._id) } })
+        .select('members name currency notificationMutedBy').lean();
       if (households.length === 0) return;
+      const now = new Date();
+      await Promise.all([
+        this.sendEventReminders(now, households, users),
+        this.sendDebtReminders(now, households, users),
+        this.sendChoreReminders(now, households, users),
+      ].map((task) => task.catch(() => { console.error('[scheduler] Reminder task failed'); })));
+    } catch {
+      console.error('[scheduler] Could not load reminder recipients');
+    }
+  }
 
-      const householdIds = households.map((h) => h._id);
-
-      // Two batched reads (projected + lean) instead of 2 queries per household.
-      const [expenses, settlements] = await Promise.all([
-        Expense.find({ householdId: { $in: householdIds } })
-          .select('householdId paidBy participants shares')
-          .lean(),
-        Settlement.find({ householdId: { $in: householdIds } })
-          .select('householdId fromUserId toUserId amount')
-          .lean(),
-      ]);
-
-      const expensesByHousehold = new Map<string, typeof expenses>();
-      for (const expense of expenses) {
-        const id = expense.householdId.toString();
-        const bucket = expensesByHousehold.get(id);
-        if (bucket) bucket.push(expense);
-        else expensesByHousehold.set(id, [expense]);
+  private async sendEventReminders(now: Date, households: ReminderHousehold[], users: Map<string, ReminderUser>): Promise<void> {
+    const events = await Event.find({
+      householdId: { $in: households.map((h) => h._id) },
+      date: { $gt: now, $lte: new Date(now.getTime() + 60 * 60 * 1000) },
+    }).select('title date householdId').lean();
+    const householdById = new Map(households.map((h) => [String(h._id), h]));
+    for (const event of events) {
+      const household = householdById.get(String(event.householdId));
+      if (!household) continue;
+      for (const user of recipients(household, users, 'calendar')) {
+        const key = `event:${event._id}:${new Date(event.date).toISOString()}:${user._id}`;
+        await withClaim(key, now, () => notificationService.notifyEventReminder(
+          String(user._id), event.title, event.date, String(household._id), household.name, String(event._id)
+        ));
       }
-      const settlementsByHousehold = new Map<string, typeof settlements>();
-      for (const settlement of settlements) {
-        const id = settlement.householdId.toString();
-        const bucket = settlementsByHousehold.get(id);
-        if (bucket) bucket.push(settlement);
-        else settlementsByHousehold.set(id, [settlement]);
-      }
+    }
+  }
 
-      // Build every candidate reminder first, then dedupe + resolve names in
-      // batches so the whole job is a handful of queries regardless of size.
-      const candidates: {
-        key: string;
-        fromUserId: string;
-        toUserId: string;
-        amount: number;
-        householdId: string;
-        householdName: string;
-        currency?: string;
-      }[] = [];
-
-      for (const household of households) {
-        const id = household._id.toString();
-        const householdExpenses = expensesByHousehold.get(id);
-        if (!householdExpenses || householdExpenses.length === 0) continue;
-
-        const householdSettlements = settlementsByHousehold.get(id) ?? [];
-        const balances = computeBalances(
-          householdExpenses as never,
-          householdSettlements as never
-        );
-
-        for (const balance of balances) {
-          if (balance.amount < DEBT_REMINDER_MIN_AMOUNT) continue;
-          candidates.push({
-            key: `debt:${balance.fromUserId}:${balance.toUserId}:${id}`,
-            fromUserId: balance.fromUserId,
-            toUserId: balance.toUserId,
-            amount: balance.amount,
-            householdId: id,
-            householdName: household.name,
-            currency: household.currency,
-          });
-        }
-      }
-
-      if (candidates.length === 0) return;
-
-      const dueKeys = await filterKeysDue(
-        candidates.map((c) => c.key),
-        DEBT_REMINDER_DAYS * 24 * 60 * 60 * 1000
+  private async sendDebtReminders(now: Date, households: ReminderHousehold[], users: Map<string, ReminderUser>): Promise<void> {
+    const householdIds = households.map((h) => h._id);
+    const [expenses, settlements] = await Promise.all([
+      Expense.find({ householdId: { $in: householdIds } }).select('householdId paidBy participants shares').lean(),
+      Settlement.find({ householdId: { $in: householdIds } }).select('householdId fromUserId toUserId amount').lean(),
+    ]);
+    const candidates: { fromUserId: string; toUserId: string; amount: number; household: ReminderHousehold }[] = [];
+    for (const household of households) {
+      const debtors = new Set(recipients(household, users, 'debts')
+        .filter((user) => inLocalHours(now, latestDeviceTimeZone(user.pushDevices), 10)).map((user) => String(user._id)));
+      if (debtors.size === 0) continue;
+      const id = String(household._id);
+      const balances = computeBalances(
+        expenses.filter((e) => String(e.householdId) === id) as never,
+        settlements.filter((s) => String(s.householdId) === id) as never
       );
-      const dueCandidates = candidates.filter((c) => dueKeys.has(c.key));
-      if (dueCandidates.length === 0) return;
-
-      const creditorIds = Array.from(new Set(dueCandidates.map((c) => c.toUserId)));
-      const creditors = await User.find({ _id: { $in: creditorIds } })
-        .select('name')
-        .lean();
-      const creditorNameById = new Map(creditors.map((u) => [u._id.toString(), u.name]));
-
-      for (const candidate of dueCandidates) {
-        const toName = creditorNameById.get(candidate.toUserId);
-        if (!toName) continue;
-
-        const sent = await notificationService.notifyDebtReminder(
-          candidate.fromUserId,
-          toName,
-          candidate.amount,
-          false, // debtor side only
-          candidate.householdId,
-          candidate.householdName,
-          candidate.currency
-        );
-
-        // An undelivered reminder is tried again on the next run.
-        if (sent) await recordSent(candidate.key);
+      for (const balance of balances) {
+        if (balance.amount >= 1 && debtors.has(balance.fromUserId)) candidates.push({ ...balance, household });
       }
-    } catch (error) {
-      console.error('Debt reminder error:', error);
+    }
+    if (candidates.length === 0) return;
+    const creditors = await User.find({ _id: { $in: [...new Set(candidates.map((c) => c.toUserId))] } }).select('name').lean();
+    const names = new Map(creditors.map((user) => [String(user._id), user.name]));
+    for (const { fromUserId, toUserId, amount, household } of candidates) {
+      const creditor = names.get(toUserId);
+      if (!creditor) continue;
+      await withClaim(`debt:${fromUserId}:${toUserId}:${household._id}`, now, () => notificationService.notifyDebtReminder(
+        fromUserId, creditor, amount, toUserId, String(household._id), household.name, household.currency
+      ), WEEK_MS);
+    }
+  }
+
+  private async sendChoreReminders(now: Date, households: ReminderHousehold[], users: Map<string, ReminderUser>): Promise<void> {
+    const chores = await ChoreRotation.find({ householdId: { $in: households.map((h) => h._id) } })
+      .select('householdId name startDate frequency rotationOrder periodOverrides completions').lean();
+    const householdById = new Map(households.map((h) => [String(h._id), h]));
+    for (const chore of chores) {
+      const household = householdById.get(String(chore.householdId));
+      if (!household) continue;
+      for (const user of recipients(household, users, 'calendar')) {
+        const period = choreReminderPeriod(chore, household.members.map(String), String(user._id), now, latestDeviceTimeZone(user.pushDevices));
+        if (!period) continue;
+        const key = `chore:${chore._id}:${period.toISOString()}:${user._id}`;
+        await withClaim(key, now, () => notificationService.notifyChoreTurn(
+          String(user._id), chore.name, String(household._id), household.name, String(chore._id)
+        ));
+      }
     }
   }
 }

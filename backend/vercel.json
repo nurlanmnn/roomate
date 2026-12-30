@@ -10,7 +10,7 @@
   "rewrites": [{ "source": "/(.*)", "destination": "/api" }],
   "schedules": {
     "notification-reminders": {
-      "schedule": "0 * * * *",
+      "schedule": "*/15 * * * *",
       "path": "/internal/run-scheduler",
       "requestMethod": "GET"
     }
