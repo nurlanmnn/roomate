@@ -171,6 +171,8 @@ export default {
     profileUpdated: 'Profil erfolgreich aktualisiert',
     enterPassword: 'Gib dein Passwort zur Bestätigung ein',
     emailChangeHint: 'Wir senden einen 6-stelligen Code an die neue Adresse. Gib ihn hier ein.',
+    emailPasswordReason: 'Du brauchst es, um deine E-Mail zu ändern.',
+    passwordIncorrect: 'Falsches Passwort.',
     sendVerificationCode: 'Bestätigungscode senden',
     verificationCode: 'Bestätigungscode',
     confirmNewEmail: 'Neue E-Mail bestätigen',

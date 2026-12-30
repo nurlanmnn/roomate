@@ -10,7 +10,7 @@ import { authMiddleware, invalidateSessionCache } from '../middleware/auth';
 import { sendVerificationEmail, sendEmailChangeVerificationEmail, sendEmailChangedNotice, sendPasswordResetEmail } from '../config/mail';
 import mongoose from 'mongoose';
 import { emailSchema, optionalTrimmedString, otpSchema, trimmedString } from '../utils/validation';
-import { createSessionToken, isSessionRevoked, sessionRevocationTime } from '../utils/sessions';
+import { createSessionToken, endSessionUpdate, isSessionRevoked, sessionRevocationTime } from '../utils/sessions';
 import { parseImageDataUrl } from '../utils/mediaLinks';
 import { backfillAvatarVersion } from '../utils/avatarBackfill';
 import { runInBackground } from '../utils/background';
@@ -109,6 +109,8 @@ const updateProfileSchema = z.object({
 
 const requestEmailChangeSchema = z.object({
   newEmail: emailSchema,
+  /** Missing from builds up to 36. Make it required once those are no longer in use. */
+  password: z.string().min(1).optional(),
 });
 
 const confirmEmailChangeSchema = z.object({
@@ -256,23 +258,23 @@ router.post('/login', loginRateLimiter, async (req: Request, res: Response) => {
 router.get('/me', authMiddleware, async (req: Request, res: Response) => {
   try {
     const user = await User.findById(req.user!.userId)
-      .select('-avatarUrl -passwordHash -pushDevices').lean();
+      .select('+endedSessions -avatarUrl -passwordHash -pushDevices').lean();
     // Re-check against the fresh document: the middleware's answer can be a minute
     // old, and a session that was just revoked must never be able to renew itself.
-    if (!user || isSessionRevoked(req.user!.tokenIssuedAt, user.sessionsValidAfter)) {
+    if (!user || isSessionRevoked({ issuedAt: req.user!.tokenIssuedAt, sid: req.user!.sessionId }, user)) {
       return res.status(401).json({ error: 'Invalid or expired token', code: 'SESSION_INVALID' });
     }
     if (!user.avatarVersion) {
       // Legacy images become available on a subsequent fetch without loading a blob here.
       runInBackground(backfillAvatarVersion(req.user!.userId), 'Avatar backfill');
     }
-    const { sessionsValidAfter, ...profile } = user;
+    const { sessionsValidAfter, endedSessions: _endedSessions, ...profile } = user;
     const userObj = {
       ...profile,
       notificationPreferences: user.notificationPreferences || { ...DEFAULT_NOTIFICATION_PREFERENCES },
     };
     if (Math.floor(Date.now() / 1000) - req.user!.tokenIssuedAt > 86400) {
-      res.set('X-Renewed-Token', createSessionToken(req.user!.userId, sessionsValidAfter));
+      res.set('X-Renewed-Token', createSessionToken(req.user!.userId, sessionsValidAfter, req.user!.sessionId));
     }
     res.json(userObj);
   } catch (error) {
@@ -376,7 +378,7 @@ router.post('/request-email-change', authMiddleware, async (req: Request, res: R
       return res.status(401).json({ error: 'Unauthorized' });
     }
 
-    const { newEmail } = requestEmailChangeSchema.parse(req.body);
+    const { newEmail, password } = requestEmailChangeSchema.parse(req.body);
     const userIdObj = new mongoose.Types.ObjectId(userId);
 
     const user = await User.findById(userIdObj).select('-avatarUrl -pushDevices');
@@ -386,6 +388,15 @@ router.post('/request-email-change', authMiddleware, async (req: Request, res: R
 
     if (newEmail === user.email) {
       return res.status(400).json({ error: 'This is already your email address' });
+    }
+
+    if (password !== undefined) {
+      const attempt = await takeQuota(passwordCheckLimits(userId));
+      if (!attempt.ok) return res.status(429).json(TOO_MANY);
+      if (!(await bcrypt.compare(password, user.passwordHash))) {
+        return res.status(400).json({ error: 'Password is incorrect' });
+      }
+      await attempt.refund();
     }
 
     const taken = await User.exists({
@@ -865,6 +876,28 @@ router.post('/push-token', authMiddleware, async (req: Request, res: Response) =
       return res.status(400).json({ error: 'Invalid input', details: error.issues });
     }
     console.error('Push token error:', safeError(error));
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// POST /auth/logout - End this login, and stop notifications to this phone
+const logoutSchema = z.object({ pushToken: optionalTrimmedString(400) });
+
+router.post('/logout', authMiddleware, async (req: Request, res: Response) => {
+  try {
+    const { userId, sessionId } = req.user!;
+    const { pushToken } = logoutSchema.parse(req.body ?? {});
+    await User.updateOne({ _id: userId }, {
+      ...endSessionUpdate(sessionId),
+      ...(pushToken ? { $pull: { pushDevices: { token: pushToken } } } : {}),
+    });
+    invalidateSessionCache(userId);
+    res.json({ success: true });
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ error: 'Invalid input', details: error.issues });
+    }
+    console.error('Logout error:', safeError(error));
     res.status(500).json({ error: 'Internal server error' });
   }
 });

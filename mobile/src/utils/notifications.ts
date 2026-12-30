@@ -1,6 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
+import { apiClient } from '../api/apiClient';
 import { authApi } from '../api/authApi';
 import { i18n } from '../locales';
 import { logger } from './logger';
@@ -70,15 +71,18 @@ export async function registerPushTokenWithBackend(): Promise<boolean> {
   }
 }
 
-/** On sign-out, while the session is still valid. */
-export async function removePushTokenFromBackend(): Promise<void> {
+/** On sign-out: ends the login on the server and stops notifications to this phone. */
+export async function endSessionOnBackend(): Promise<void> {
   try {
-    const token = await AsyncStorage.getItem(TOKEN_KEY);
-    if (!token) return;
-    await authApi.removePushToken(token);
-    await AsyncStorage.removeItem(TOKEN_KEY);
+    const session = await apiClient.getTokenCached();
+    const token = await AsyncStorage.getItem(TOKEN_KEY).catch(() => null);
+    // Before the request, so a slow one can't erase what the next login stores.
+    await AsyncStorage.removeItem(TOKEN_KEY).catch(() => {});
+    // Signed out, or already in again: this must not end the new login.
+    if (!session || session !== (await apiClient.getTokenCached())) return;
+    await authApi.endSession(token ?? undefined);
   } catch (error) {
-    logger.error('Failed to remove push token', error);
+    logger.error('Failed to end the session on the server', error);
   }
 }
 

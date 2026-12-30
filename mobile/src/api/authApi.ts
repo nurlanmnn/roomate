@@ -66,8 +66,8 @@ export const authApi = {
     return response.data;
   },
 
-  requestEmailChange: async (newEmail: string): Promise<{ success: boolean }> => {
-    const response = await apiClient.instance.post('/auth/request-email-change', { newEmail });
+  requestEmailChange: async (newEmail: string, password: string): Promise<{ success: boolean }> => {
+    const response = await apiClient.instance.post('/auth/request-email-change', { newEmail, password });
     return response.data;
   },
 
@@ -111,18 +111,17 @@ export const authApi = {
     return response.data;
   },
 
+  /** Ends this login on the server and stops notifications to this phone. */
+  endSession: async (pushToken?: string): Promise<void> => {
+    await apiClient.instance.post('/auth/logout', { pushToken });
+  },
+
   logout: async (): Promise<void> => {
     await apiClient.clearToken();
   },
 
   registerPushToken: async (pushToken: string, language: string, timeZone?: string): Promise<{ success: boolean }> => {
     const response = await apiClient.instance.post('/auth/push-token', { pushToken, language, timeZone });
-    return response.data;
-  },
-
-  /** This phone only; the person's other phones keep their notifications. */
-  removePushToken: async (pushToken: string): Promise<{ success: boolean }> => {
-    const response = await apiClient.instance.delete('/auth/push-token', { data: { pushToken } });
     return response.data;
   },
 

@@ -153,6 +153,8 @@ export default {
     invalidEmail: 'Enter a valid email address',
     passwordsMismatch: 'New passwords do not match',
     emailChangeHint: 'We will send a 6-digit code to the new address. Enter it here to confirm.',
+    emailPasswordReason: 'You need it to change your email.',
+    passwordIncorrect: 'Incorrect password.',
     sendVerificationCode: 'Send verification code',
     verificationCode: 'Verification code',
     confirmNewEmail: 'Confirm new email',

@@ -43,6 +43,7 @@ export interface IUser extends Document {
   avatarUrl?: string;
   avatarVersion?: string;
   sessionsValidAfter?: Date;
+  endedSessions?: string[];
   pushDevices: IPushDevice[];
   notificationPreferences: INotificationPreferences;
   createdAt: Date;
@@ -94,6 +95,7 @@ const UserSchema = new Schema<IUser>({
   },
   avatarVersion: { type: String },
   sessionsValidAfter: { type: Date },
+  endedSessions: { type: [String], default: undefined, select: false },
   pushDevices: { type: [PushDeviceSchema], default: [], select: false },
   notificationPreferences: {
     type: NotificationPreferencesSchema,

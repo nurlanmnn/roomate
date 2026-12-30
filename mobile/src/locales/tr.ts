@@ -181,6 +181,8 @@ export default {
     failedToChangePassword: 'Şifre değiştirilemedi',
     failedToDeleteAccount: 'Hesap silinemedi',
     emailChangeHint: 'Yeni adrese 6 haneli bir kod göndereceğiz. Onaylamak için buraya gir.',
+    emailPasswordReason: 'E-postanı değiştirmek için gerekli.',
+    passwordIncorrect: 'Şifre yanlış.',
     sendVerificationCode: 'Doğrulama kodu gönder',
     verificationCode: 'Doğrulama kodu',
     confirmNewEmail: 'Yeni e-postayı onayla',
