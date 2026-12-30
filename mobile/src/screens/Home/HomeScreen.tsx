@@ -40,7 +40,7 @@ const HOME_EVENTS_SHOWN = 1;
 
 export const HomeScreen: React.FC = () => {
   const navigation = useNavigation<any>();
-  const { selectedHousehold, setSelectedHousehold } = useHousehold();
+  const { selectedHousehold, setSelectedHousehold, refreshHousehold } = useHousehold();
   const { user } = useAuth();
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -316,7 +316,7 @@ export const HomeScreen: React.FC = () => {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl refreshing={loading} onRefresh={() => { void loadData(); }} tintColor={colors.primary} progressViewOffset={insets.top} />
+          <RefreshControl refreshing={loading} onRefresh={() => { void loadData(); void refreshHousehold(); }} tintColor={colors.primary} progressViewOffset={insets.top} />
         }
       >
         <View style={{ paddingTop: insets.top + spacing.xs }}>

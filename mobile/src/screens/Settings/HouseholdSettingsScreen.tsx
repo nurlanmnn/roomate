@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState, useLayoutEffect } from 'react';
+import React, { useCallback, useEffect, useState, useLayoutEffect, useRef } from 'react';
 import {
   View,
   StyleSheet,
@@ -26,7 +26,8 @@ import { MemberRow } from '../../components/Settings/MemberRow';
 import { useThemeColors, fontWeights, spacing } from '../../theme';
 
 export const HouseholdSettingsScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
-  const { selectedHousehold, setSelectedHousehold } = useHousehold();
+  const { selectedHousehold, setSelectedHousehold, refreshHousehold } = useHousehold();
+  useEffect(() => { void refreshHousehold(); }, [refreshHousehold]);
   const { user } = useAuth();
   const { t } = useLanguage();
   const colors = useThemeColors();
@@ -66,6 +67,13 @@ export const HouseholdSettingsScreen: React.FC<{ navigation: any }> = ({ navigat
       setEditName(selectedHousehold.name);
       setEditAddress(selectedHousehold.address || '');
       setEditAddressLocation(selectedHousehold.addressLocation ?? null);
+    }
+    // Only when these change: someone joining must not undo a half-typed name.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedHousehold?._id, selectedHousehold?.name, selectedHousehold?.address, selectedHousehold?.addressLocation?.lat, selectedHousehold?.addressLocation?.lng]);
+
+  useEffect(() => {
+    if (selectedHousehold) {
       const muted =
         !!user?._id &&
         (selectedHousehold.notificationMutedBy ?? []).some((id) => id === user._id);
@@ -101,13 +109,12 @@ export const HouseholdSettingsScreen: React.FC<{ navigation: any }> = ({ navigat
 
   const ownedId = isOwner ? selectedHousehold?._id : undefined;
   /** The list only appears once someone is blocked, so failing to load it needs no message. */
+  const blockedRequest = useRef(0);
   const loadBlocked = useCallback(async () => {
-    if (!ownedId) return setBlocked([]);
-    try {
-      setBlocked(await householdsApi.getBlocked(ownedId));
-    } catch {
-      setBlocked([]);
-    }
+    // Only the newest request counts; an older, slower answer would undo it.
+    const request = ++blockedRequest.current;
+    const list = ownedId ? await householdsApi.getBlocked(ownedId).catch(() => []) : [];
+    if (request === blockedRequest.current) setBlocked(list);
   }, [ownedId]);
   useEffect(() => { void loadBlocked(); }, [loadBlocked]);
 
@@ -391,6 +398,7 @@ export const HouseholdSettingsScreen: React.FC<{ navigation: any }> = ({ navigat
         onPress: async () => {
           try {
             await householdsApi.unblock(householdId, person._id);
+            blockedRequest.current += 1;
             setBlocked((list) => list.filter((p) => p._id !== person._id));
           } catch {
             Alert.alert(t('common.error'), t('alerts.somethingWentWrong'));
@@ -556,7 +564,7 @@ export const HouseholdSettingsScreen: React.FC<{ navigation: any }> = ({ navigat
           })}
         </Group>
 
-        {blocked.length > 0 ? (
+        {isOwner && blocked.length > 0 ? (
           <>
             <SectionHeading title={t('householdSettingsScreen.blocked')} />
             <Group>

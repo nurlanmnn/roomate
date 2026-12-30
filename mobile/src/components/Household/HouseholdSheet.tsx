@@ -25,7 +25,7 @@ type HouseholdSheetProps = {
 export const HouseholdSheet: React.FC<HouseholdSheetProps> = ({ visible, onClose, onSwitch, onOpenSettings, onCreate }) => {
   const colors = useThemeColors();
   const { t } = useLanguage();
-  const { selectedHousehold } = useHousehold();
+  const { selectedHousehold, refreshHousehold } = useHousehold();
   const { startJoining } = useInvitation();
   const { share } = useInvite();
   const [households, setHouseholds] = useState<Household[]>([]);
@@ -36,12 +36,13 @@ export const HouseholdSheet: React.FC<HouseholdSheetProps> = ({ visible, onClose
     if (!visible) return;
     let cancelled = false;
     next.current = null;
+    void refreshHousehold();
     setHouseholds(getCached<Household[]>('households:list') ?? []);
     dedupedFetch<Household[]>('households:list', () => householdsApi.getHouseholds())
       .then((list) => { if (!cancelled) setHouseholds(list); })
       .catch(() => { /* The open household and the actions below still work. */ });
     return () => { cancelled = true; };
-  }, [visible]);
+  }, [visible, refreshHousehold]);
 
   if (!selectedHousehold) return null;
 
