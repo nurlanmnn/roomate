@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   StyleSheet,
@@ -6,6 +6,7 @@ import {
   Keyboard,
   Alert,
   ActivityIndicator,
+  useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Localization from 'expo-localization';
@@ -50,6 +51,10 @@ export const HouseholdSelectScreen: React.FC<{ navigation: any }> = ({ navigatio
   );
   const [joinCode, setJoinCode] = useState('');
   const [saving, setSaving] = useState(false);
+  const shortScreen = useWindowDimensions().height < 700;
+  const [addressFocused, setAddressFocused] = useState(false);
+  const createScrollRef = useRef<ScrollView>(null);
+  const addressYRef = useRef(0);
   const { user } = useAuth();
   const { selectedHousehold, setSelectedHousehold } = useHousehold();
 
@@ -141,6 +146,17 @@ export const HouseholdSelectScreen: React.FC<{ navigation: any }> = ({ navigatio
     navigation.reset({ index: 0, routes: [{ name: 'Main' }] });
   };
 
+  // Suggestions need room: hold the sheet at one height while an address is typed, field at the top.
+  const handleAddressFocus = (focused: boolean) => {
+    setAddressFocused(focused);
+    if (focused) setTimeout(() => createScrollRef.current?.scrollTo({ y: addressYRef.current, animated: true }), 50);
+  };
+
+  // A closing sheet takes its fields with it, and they may never report losing focus.
+  useEffect(() => {
+    if (!createModalVisible) setAddressFocused(false);
+  }, [createModalVisible]);
+
   /** Known to have none: the first thing a new account sees. */
   const firstTime = households.length === 0 && !loading && !loadFailed;
 
@@ -202,12 +218,12 @@ export const HouseholdSelectScreen: React.FC<{ navigation: any }> = ({ navigatio
       </View>
       )}
 
-      <BottomSheetModal visible={createModalVisible} closeLabel={t('common.close')} onClose={() => setCreateModalVisible(false)}>
+      <BottomSheetModal visible={createModalVisible} style={addressFocused ? styles.tallSheet : undefined} closeLabel={t('common.close')} onClose={() => setCreateModalVisible(false)}>
         <FormHeader title={t('household.createHousehold')} onCancel={() => { Keyboard.dismiss(); setCreateModalVisible(false); }} />
-        <ScrollView keyboardShouldPersistTaps="handled" style={styles.modalScroll}>
+        <ScrollView ref={createScrollRef} keyboardShouldPersistTaps="handled" style={[styles.modalScroll, addressFocused && styles.modalScrollFill]}>
           <NameField label={t('householdSettingsScreen.householdName')} value={householdName} onChangeText={setHouseholdName}
             placeholder={t('household.householdName')} returnKeyType="done" autoFocus />
-          <View style={styles.modalBody}>
+          <View style={styles.modalBody} onLayout={(e) => { addressYRef.current = e.nativeEvent.layout.y; }}>
             <AddressField
               label={t('household.householdLocation')}
               value={householdAddress}
@@ -217,6 +233,7 @@ export const HouseholdSelectScreen: React.FC<{ navigation: any }> = ({ navigatio
                 setHouseholdAddressLocation(location);
               }}
               placeholder={t('address.placeholder')}
+              onFocusChange={handleAddressFocus}
             />
             <View style={styles.currencyField}>
               <AppText style={styles.currencyLabel}>{t('currency.label')}</AppText>
@@ -225,7 +242,10 @@ export const HouseholdSelectScreen: React.FC<{ navigation: any }> = ({ navigatio
             </View>
           </View>
         </ScrollView>
-        <FormFooter title={t('common.create')} onPress={handleCreateHousehold} loading={saving} disabled={!householdName.trim()} />
+        {/* On a short phone the keyboard leaves room for the suggestions or the button, not both. */}
+        {addressFocused && shortScreen ? null : (
+          <FormFooter title={t('common.create')} onPress={handleCreateHousehold} loading={saving} disabled={!householdName.trim()} />
+        )}
       </BottomSheetModal>
 
       <BottomSheetModal visible={joinModalVisible} closeLabel={t('common.close')} onClose={() => setJoinModalVisible(false)}>
@@ -250,6 +270,8 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>, insetBottom: nu
   section: { marginBottom: spacing.lg },
   loadingBlock: { paddingVertical: spacing.xxxl, alignItems: 'center', justifyContent: 'center' },
   actionsSection: { marginTop: spacing.md },
+  tallSheet: { height: '100%' },
+  modalScrollFill: { flexGrow: 1 },
   modalScroll: { flexGrow: 0, flexShrink: 1 },
   modalBody: { paddingHorizontal: spacing.xl },
   currencyField: { marginTop: spacing.md },

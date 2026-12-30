@@ -14,7 +14,8 @@ import {
   View,
   ViewStyle,
 } from 'react-native';
-import { LEAVING, project, radii, rubberband, spring, springs, useReduceMotion, useThemeColors } from '../../theme';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LEAVING, project, radii, rubberband, spacing, spring, springs, useReduceMotion, useThemeColors } from '../../theme';
 
 type BottomSheetModalProps = {
   visible: boolean;
@@ -53,6 +54,7 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
   onDismissed,
 }) => {
   const colors = useThemeColors();
+  const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
   const [mounted, setMounted] = useState(visible);
   const [height, setHeight] = useState(Dimensions.get('window').height);
@@ -211,7 +213,8 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
 
   const body = (
     <View
-      style={styles.column}
+      // However tall its content, a sheet stops below the clock and its scroll view takes the rest.
+      style={[styles.column, { paddingTop: insets.top + spacing.xs }]}
       pointerEvents="box-none"
       onLayout={(e) => { columnHeightRef.current = e.nativeEvent.layout.height; }}
     >
@@ -263,6 +266,7 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   column: { flex: 1, justifyContent: 'flex-end' },
   sheet: {
+    flexShrink: 1,
     borderTopLeftRadius: radii.xl,
     borderTopRightRadius: radii.xl,
     overflow: 'hidden',
