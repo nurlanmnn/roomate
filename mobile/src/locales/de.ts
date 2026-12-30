@@ -738,6 +738,7 @@ export default {
 
   household: {
     blockedFromJoining: "Du kannst diesem Haushalt nicht beitreten.",
+    confirmEmailFirst: "Bestätige zuerst deine E-Mail. Melde dich ab und wieder an, um einen Code zu erhalten.",
     selectHousehold: 'Haushalt auswählen',
     selectSubtitle: 'Wähle den Haushalt, den du verwalten möchtest',
     createHousehold: 'Haushalt erstellen',

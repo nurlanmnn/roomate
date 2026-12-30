@@ -63,7 +63,7 @@ export const VerifyEmailScreen: React.FC<{ navigation: any; route: any }> = ({ n
   };
 
   return (
-    <AuthScreenLayout title={t('auth.verifyEmail')} onBack={() => navigation.navigate('Signup')} subtitle={<>
+    <AuthScreenLayout title={t('auth.verifyEmail')} onBack={() => navigation.goBack()} subtitle={<>
       {t('auth.enterCode')}{'\n'}
       <AppText style={[styles.email, { color: colors.text }]}>{email}</AppText>
     </>}>

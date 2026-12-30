@@ -32,6 +32,8 @@ export interface User {
   name: string;
   email: string;
   isEmailVerified: boolean;
+  /** Login only: the email has to be confirmed before this account can be used. */
+  mustVerifyEmail?: boolean;
   avatarUrl?: string;
   notificationPreferences?: NotificationPreferences;
 }
@@ -50,7 +52,7 @@ export const authApi = {
   login: async (data: LoginData): Promise<AuthResponse> => {
     const response = await apiClient.instance.post('/auth/login', data);
     const authResponse: AuthResponse = response.data;
-    await apiClient.setToken(authResponse.token);
+    if (!authResponse.user.mustVerifyEmail) await apiClient.setToken(authResponse.token);
     return authResponse;
   },
 

@@ -7,6 +7,7 @@ import { Expense } from '../models/Expense';
 import { authMiddleware } from '../middleware/auth';
 import { checkHouseholdMember } from '../utils/householdAccess';
 import { isoDateSchema, objectIdSchema, optionalTrimmedString } from '../utils/validation';
+import { photoLimits, takeQuota } from '../utils/quota';
 import { roundMoney } from '../utils/money';
 import { computeBalancesWithSince } from '../utils/balancesAggregate';
 import { USER_SUMMARY_SELECT } from '../utils/mediaLinks';
@@ -163,6 +164,14 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
       }
     }
 
+    // A retry of a payment that already went through adds no photo.
+    const addsPhoto = !!data.proofImageUrl &&
+      !(data.clientId && (await Settlement.exists({ _id: data.clientId })));
+    const photo = addsPhoto ? await takeQuota(photoLimits(userId, household._id.toString())) : null;
+    if (photo && !photo.ok) {
+      return res.status(429).json({ error: 'The photo limit is reached. Save the payment without a photo, or try again tomorrow.' });
+    }
+
     // Create settlement
     let settlement = new Settlement({
       ...(data.clientId ? { _id: data.clientId } : {}),
@@ -179,6 +188,7 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
     try {
       await settlement.save();
     } catch (error) {
+      await photo?.refund();
       if (!data.clientId || (error as { code?: number }).code !== 11000) throw error;
       // A retry of a request that already went through: return the original record.
       const existing = await Settlement.findOne({

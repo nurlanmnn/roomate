@@ -740,6 +740,7 @@ export default {
 
   household: {
     blockedFromJoining: "You can't join this household.",
+    confirmEmailFirst: "Confirm your email first. Log out and log in again to get a code.",
     selectHousehold: 'Select household',
     selectSubtitle: 'Choose the household you want to manage',
     createHousehold: 'Create household',
