@@ -840,7 +840,7 @@ router.post('/push-token', authMiddleware, async (req: Request, res: Response) =
           }, 5],
         },
       },
-    }]);
+    }], { updatePipeline: true });
 
     res.json({ success: true });
   } catch (error) {
