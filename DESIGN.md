@@ -104,7 +104,7 @@ System face throughout, via `AppText`, so Dynamic Type works. Large figures cap 
 - **`Level`** (Home): people sit on the line, those you owe on one side and those who owe you on the other. It carries one accessibility sentence with every balance.
 - **`ListRow`**, `CheckCircle`, `RowIcon`: the standard row. A tick is its own control outside the row's press area so VoiceOver can reach it.
 - **`Group` / `GroupRow`**: the same look for settings-style rows.
-- **`FloatingTabBar`**: four icon tabs in a floating pill plus a round "+" that adds whatever the current tab holds (expense, item, event). Tab names are read by VoiceOver.
+- **`FloatingTabBar`**: four icon tabs in a floating pill plus a round "+" that adds whatever the current tab holds (expense, item, event). The highlight glides to the chosen tab and can be slid along the bar; the tab under it opens on release. Tab names are read by VoiceOver.
 - **`PrimaryButton`**: 52 high, fully round. One filled button per view; the second is `outline` (tint fill).
 - **`ChipRow`**: single choice; the chosen chip is filled.
 - **`Amount` / `AmountField`**: money shrinks to fit and is never cut off with an ellipsis.
