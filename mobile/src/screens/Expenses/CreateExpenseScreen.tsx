@@ -22,7 +22,7 @@ import { formatCurrency } from '../../utils/formatCurrency';
 import { useHouseholdCurrency } from '../../utils/useHouseholdCurrency';
 import { getCurrencyOption } from '../../constants/currencies';
 import { Avatar } from '../../components/ui/Avatar';
-import { useThemeColors, useTheme, fontWeights, spacing } from '../../theme';
+import { useThemeColors, useTheme, fontWeights, inputReset, spacing } from '../../theme';
 import { EXPENSE_CATEGORIES, getCategoryById, getExpenseCategoryLabel } from '../../constants/expenseCategories';
 import { Icon } from '../../components/ui/Icon';
 import { FormScreen, FormHeader, NameField, FormRow, FormInputRow, FormFooter } from '../../components/ui/Form';
@@ -142,6 +142,7 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: CreateExpen
     templateFormScroll: { flexGrow: 0, flexShrink: 1 },
     templateFormContent: { paddingBottom: spacing.lg },
     manualAmountInput: {
+      ...inputReset,
       flex: 1, minWidth: 72, minHeight: 44, fontWeight: fontWeights.semibold, fontSize: 24,
       fontVariant: ['tabular-nums'], color: colors.text, textAlign: 'right', paddingVertical: spacing.xs,
     },

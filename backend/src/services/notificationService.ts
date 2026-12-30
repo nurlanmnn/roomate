@@ -225,6 +225,18 @@ class NotificationService {
     });
   }
 
+  async notifyMemberLeft(memberIds: string[], actorId: string, name: string, householdName: string, householdId: string): Promise<boolean> {
+    return this.sendToHouseholdMembers(memberIds, actorId, {
+      category: 'household', householdId, householdName, text: { type: 'member_left', name },
+    });
+  }
+
+  async notifyOwnerChanged(userId: string, actor: string, left: boolean, householdName: string, householdId: string): Promise<boolean> {
+    return this.sendToUser(userId, {
+      category: 'household', householdId, householdName, text: { type: 'owner_changed', actor, left },
+    });
+  }
+
   async notifyMemberRemoved(userId: string, householdName: string): Promise<boolean> {
     return this.sendToUser(userId, {
       category: 'household', householdName, text: { type: 'member_removed' },

@@ -3,13 +3,13 @@
  * the direction of money, and always next to words that say the same thing.
  *
  * `primary` is the interactive tint: safe as text or icon on `background` and `tint`, and as a
- * fill behind `onPrimary`. `tint` is the soft field (under the level, icon buttons, sheets' chips).
+ * fill behind `onPrimary`. `tint` is the soft field (settled circles, icon buttons, sheets' chips).
  */
 const lightColors = {
   // Ground and surfaces
   background: '#FFFFFF',
   backgroundGradient: ['#FFFFFF', '#FFFFFF'],
-  // Quiet list: plain ground, the field under the level, and the floating tab bar.
+  // Quiet list: plain ground, the soft field, and the floating tab bar.
   canvas: '#FFFFFF',
   tint: '#EEF1F9',
   tabBar: '#FFFFFF',

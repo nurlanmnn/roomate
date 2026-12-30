@@ -49,6 +49,7 @@ roommate,flatmate,split,bills,expenses,chores,shopping list,household,rent,share
 
 - Support URL: https://roomate-api.vercel.app/legal/support (served by the backend)
 - Privacy Policy URL: https://roomate-api.vercel.app/legal/privacy
+- Terms of use (linked in the app; not a store field): https://roomate-api.vercel.app/legal/terms
 - Marketing URL: none
 
 ## Copyright
@@ -70,6 +71,7 @@ Matches `mobile/ios/RoommateApp/PrivacyInfo.xcprivacy` and the privacy policy; c
 | Photos or videos | Optional profile photo and payment photo |
 | Other financial info | Expenses, balances and recorded payments (no card or bank details) |
 | Other user content | Shopping lists, events, chores, notes |
+| Customer support | Reports about another person, sent from the app |
 | User ID, Device ID | Account and push notification token |
 
 ## Export compliance
@@ -86,8 +88,10 @@ Notes for the reviewer:
 >
 > Roomate does not move money. "I paid" only records that someone paid a roommate outside the app. There are no purchases or subscriptions.
 >
-> To try an invitation: Settings > Household settings > Invite. The link opens the app, or a web page with the code when the app is not installed.
+> To try an invitation: tap the household name at the top of Home, then Invite your roommates. The link opens the app, or a web page with the code when the app is not installed.
 >
 > Notifications are optional and requested after joining a household. They cover new expenses, payments, events and chore turns, and can be turned off by category in Settings > Notifications.
 >
-> Account deletion: Settings > tap the name at the top > Delete account.
+> Content is private to a household that people join by invitation; nothing is public. To report someone: tap a person on Home, then Report. Reports reach us by email and we review them within 24 hours. To block someone (household owner): tap the household name at the top of Home, then Household settings > the ... button next to a member > Remove member > Remove and block. Terms of use, privacy policy and Contact us are in Settings.
+>
+> Account deletion: Settings > tap the name at the top > Delete account. A household the person owns has to be handed to another member (Household settings > ... > Make owner) or deleted first; the app says which one and opens its settings.

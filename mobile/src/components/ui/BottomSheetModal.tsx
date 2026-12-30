@@ -81,11 +81,22 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
   const lastChildrenRef = useRef(children);
   if (visible) lastChildrenRef.current = children;
 
+  const dismissPending = useRef(false);
+  const reportDismissed = () => {
+    if (!dismissPending.current) return;
+    dismissPending.current = false;
+    onDismissedRef.current?.();
+  };
+
   const finish = () => {
     closingRef.current = false;
     openedRef.current = false;
     setMounted(false);
-    onDismissedRef.current?.();
+    dismissPending.current = true;
+    // iOS reports when the modal is really gone; opening another one before that can freeze the
+    // screen. The timer covers a report that never comes.
+    if (Platform.OS === 'ios') setTimeout(reportDismissed, 400);
+    else reportDismissed();
   };
 
   const animateOut = (velocity = 0) => {
@@ -252,7 +263,7 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
   );
 
   return (
-    <Modal visible={mounted} transparent animationType="none" statusBarTranslucent onRequestClose={requestClose}>
+    <Modal visible={mounted} transparent animationType="none" statusBarTranslucent onRequestClose={requestClose} onDismiss={reportDismissed}>
       {avoidKeyboard ? (
         <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           {body}

@@ -3,7 +3,7 @@ import { Platform, Pressable, StyleSheet, TextInput, TextInputProps, View, ViewS
 import { Icon } from './ui/Icon';
 import { AppText } from './AppText';
 import { useLanguage } from '../context/LanguageContext';
-import { useThemeColors, fontSizes, fontWeights, radii, spacing } from '../theme';
+import { useThemeColors, fontSizes, fontWeights, radii, inputReset, spacing } from '../theme';
 
 type FormTextInputProps = Omit<TextInputProps, 'style' | 'onChangeText' | 'value'> & {
   label?: string;
@@ -168,6 +168,7 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   input: {
+    ...inputReset,
     flex: 1,
     minWidth: 0,
     fontSize: fontSizes.md,

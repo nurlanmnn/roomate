@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
 import { Icon } from './Icon';
-import { useThemeColors, fontSizes, spacing } from '../../theme';
+import { useThemeColors, fontSizes, inputReset, spacing } from '../../theme';
 
 type SearchBarProps = Omit<TextInputProps, 'style' | 'value' | 'onChangeText'> & {
   value: string;
@@ -72,6 +72,7 @@ const styles = StyleSheet.create({
     paddingRight: spacing.xs,
   },
   input: {
+    ...inputReset,
     flex: 1,
     minWidth: 0,
     minHeight: 44,

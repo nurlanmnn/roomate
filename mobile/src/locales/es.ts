@@ -100,7 +100,9 @@ export default {
     sectionLegal: 'Legal',
     privacyPolicy: 'Política de privacidad',
     privacyPolicyDescription: 'Cómo recopilamos y usamos tu información',
-    privacyPolicyOpenError: 'No se pudo abrir la política de privacidad. Inténtalo de nuevo más tarde.',
+    pageOpenError: "No se pudo abrir la página. Inténtalo de nuevo más tarde.",
+    contactUs: "Contacto",
+    termsOfUse: "Condiciones de uso",
     logOut: 'Cerrar sesión',
     logOutConfirm: '¿Estás seguro de que quieres cerrar sesión?',
   },
@@ -158,7 +160,10 @@ export default {
       'Eliminar tu cuenta es permanente. Primero debes resolver los hogares de los que eres propietario.',
     deleteModalTitle: 'Eliminar cuenta',
     deleteModalBody:
-      'Esto elimina tu cuenta de forma permanente. Introduce tu contraseña y escribe DELETE (en inglés) para confirmar.',
+      "Esto elimina tu cuenta de forma permanente. Introduce tu contraseña y escribe DELETE (en inglés) para confirmar. Los gastos, pagos y fotos de recibos que compartiste se quedan en el hogar, sin tu nombre.",
+    ownsHouseholdTitle: "%{household} es tuyo",
+    ownsHouseholdShared: "Cede el hogar a otro miembro o elimínalo para todos. Después podrás eliminar tu cuenta.",
+    ownsHouseholdAlone: "Eres su único miembro. Elimina primero el hogar y después podrás eliminar tu cuenta.",
     typeDelete: 'Escribe DELETE',
     typeDeleteHint: 'Escribe la palabra DELETE en mayúsculas (inglés).',
     updateProfile: 'Actualizar perfil',
@@ -191,6 +196,11 @@ export default {
 
   // Household Settings
   householdSettingsScreen: {
+    removeAndBlock: "Eliminar y bloquear",
+    blocked: "Bloqueados",
+    blockedHint: "Las personas bloqueadas no pueden volver a unirse a este hogar, ni con una invitación nueva.",
+    unblock: "Desbloquear",
+    unblockConfirm: "¿Permitir que %{name} vuelva a unirse a este hogar con una invitación?",
     sectionNotifications: 'Notificaciones',
     muteHouseholdTitle: 'Silenciar este hogar',
     muteHouseholdSubtitle: 'Seguirás recibiendo notificaciones de tus otros hogares.',
@@ -216,12 +226,14 @@ export default {
     regenerateConfirmBody:
       'El código anterior deja de funcionar al instante. Quien tuviera el antiguo necesitará el nuevo.',
     actions: 'Acciones',
-    switchHousehold: 'Cambiar de hogar',
-    switchHouseholdHint: 'Elige otro hogar con el que trabajar',
     leaveHousehold: 'Abandonar hogar',
     leaveHouseholdHint: 'Serás eliminado de este hogar.',
-    leaveOwnerHint:
-      'Como propietario, al salir se transferirá la propiedad a otro miembro si queda más de una persona.',
+    leaveOwnerHint: "Si sales, la propiedad pasará a otro miembro.",
+    leaveOwnerConfirm: "%{name} pasará a tener la propiedad del hogar. Si prefieres a otra persona, cédeselo antes de salir.",
+    manageMember: "Opciones",
+    makeOwner: "Hacer propietario",
+    makeOwnerTitle: "¿Hacer propietario a %{name}?",
+    makeOwnerBody: "Podrá cambiar la configuración y eliminar miembros. Tú seguirás en el hogar como miembro.",
     deleteHouseholdHint: 'Elimina este hogar y los datos relacionados para todos, de forma permanente.',
     failedToLeave: 'No se pudo abandonar el hogar',
     deleted: 'El hogar se ha eliminado correctamente',
@@ -657,6 +669,7 @@ export default {
   // Auth
 
   auth: {
+    agreeToTerms: "Al crear una cuenta, aceptas las condiciones de uso.",
     namePlaceholder: 'Tu nombre',
     emailPlaceholder: 'nombre@example.com',
     passwordPlaceholder: 'Tu contraseña',
@@ -705,11 +718,26 @@ export default {
     codeTries: "Demasiados intentos. Solicita un código nuevo.",
     landingSample: "Ejemplo: Sam y Mia te deben dinero, y tú le debes a Leo.",
     landingGroceries: "Haces la compra, %{amount}",
-    landingDinner: "Leo paga la cena, %{amount}",
+    landingDinner: "Leo paga una cena para dos, %{amount}",
   },
 
   // Household Selection
+  report: {
+    action: "Denunciar",
+    title: "Denunciar a %{name}",
+    body: "Cuéntanos qué ocurre. Leemos todas las denuncias y la persona no se enterará.",
+    reason_offensive: "Foto, nombre o nota ofensivos",
+    reason_harassment: "Acoso o amenazas",
+    reason_spam: "Spam o cuenta falsa",
+    reason_other: "Otra cosa",
+    note: "Detalles",
+    send: "Enviar denuncia",
+    sentTitle: "Denuncia enviada",
+    sentBody: "Gracias. Lo revisaremos. Si no te sientes a salvo, puedes salir del hogar en los ajustes del hogar.",
+  },
+
   household: {
+    blockedFromJoining: "No puedes unirte a este hogar.",
     selectHousehold: 'Seleccionar hogar',
     selectSubtitle: 'Elige el hogar que quieres gestionar',
     createHousehold: 'Crear hogar',

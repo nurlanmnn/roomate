@@ -1,6 +1,6 @@
 import { useFocusEffect } from '@react-navigation/native';
 import { format, isThisYear, parseISO } from 'date-fns';
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Modal, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Expense, expensesApi, PairwiseBalance } from '../../api/expensesApi';
@@ -8,6 +8,7 @@ import { Settlement, settlementsApi } from '../../api/settlementsApi';
 import { AppText } from '../../components/AppText';
 import { ExpenseCard } from '../../components/ExpenseCard';
 import { PaymentKind, PaymentSheet } from '../../components/Expenses/PaymentSheet';
+import { ReportSheet } from '../../components/Household/ReportSheet';
 import { LoadingSkeleton } from '../../components/LoadingSkeleton';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { ProofImage } from '../../components/ProofImage';
@@ -57,6 +58,7 @@ export const PersonScreen: React.FC<{ navigation: any; route: any }> = ({ naviga
   const [refreshing, setRefreshing] = useState(false);
   const [sheet, setSheet] = useState<PaymentKind | null>(null);
   const [receipt, setReceipt] = useState<string | null>(null);
+  const [reporting, setReporting] = useState(false);
   useReportPopup(receipt !== null);
   const genRef = useRef(0);
 
@@ -106,6 +108,16 @@ export const PersonScreen: React.FC<{ navigation: any; route: any }> = ({ naviga
   );
   const name = member?.name ?? formerName ?? String(t('common.someone'));
   const firstName = firstNameOf(name);
+
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      headerRight: () => (
+        <Pressable accessibilityRole="button" onPress={() => setReporting(true)} hitSlop={8} style={({ pressed }) => [styles.report, pressed && styles.pressed]}>
+          <AppText style={[styles.quietText, { color: colors.textSecondary }]} maxFontSizeMultiplier={1.3}>{t('report.action')}</AppText>
+        </Pressable>
+      ),
+    });
+  }, [navigation, t, colors.textSecondary]);
 
   const open = balances?.find((b) =>
     (b.fromUserId === myId && b.toUserId === otherId) || (b.fromUserId === otherId && b.toUserId === myId));
@@ -244,6 +256,8 @@ export const PersonScreen: React.FC<{ navigation: any; route: any }> = ({ naviga
         onSettled={() => { void reload(); }}
       />
 
+      <ReportSheet visible={reporting} householdId={householdId} person={{ id: otherId, firstName }} onClose={() => setReporting(false)} />
+
       <Modal visible={receipt !== null} animationType="fade" onRequestClose={() => setReceipt(null)}>
         <View style={[styles.fill, { backgroundColor: colors.canvas, paddingTop: insets.top + spacing.xs, paddingBottom: insets.bottom }]}>
           <View style={styles.receiptBar}>
@@ -265,6 +279,7 @@ const styles = StyleSheet.create({
   actions: { paddingHorizontal: spacing.xl, paddingTop: spacing.lg },
   quiet: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   quietText: { fontSize: 17 },
+  report: { minHeight: 44, justifyContent: 'center' },
   pressed: { opacity: 0.55 },
   section: { fontSize: 20, fontWeight: fontWeights.bold, letterSpacing: -0.2, paddingHorizontal: spacing.xl, paddingTop: spacing.xl, paddingBottom: spacing.xs },
   empty: { fontSize: fontSizes.md, paddingHorizontal: spacing.xl, paddingTop: spacing.xl },

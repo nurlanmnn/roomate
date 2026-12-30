@@ -3,7 +3,7 @@ import { Dimensions, Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleS
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText } from '../AppText';
 import { PrimaryButton } from '../PrimaryButton';
-import { fontWeights, spacing, useThemeColors } from '../../theme';
+import { fontWeights, inputReset, spacing, useThemeColors } from '../../theme';
 import { useLanguage } from '../../context/LanguageContext';
 
 /**
@@ -158,6 +158,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 60, paddingVertical: spacing.sm, marginHorizontal: spacing.xl },
   label: { flexShrink: 1, flexGrow: 1, fontSize: 17, lineHeight: 22 },
   value: { flexShrink: 1, maxWidth: '65%', fontSize: 17, lineHeight: 22, textAlign: 'right' },
-  input: { flexGrow: 1, flexShrink: 1, minWidth: '45%', maxWidth: '70%', minHeight: 44, paddingVertical: spacing.sm, fontSize: 17, lineHeight: 22, textAlign: 'right' },
+  input: { ...inputReset, flexGrow: 1, flexShrink: 1, minWidth: '45%', maxWidth: '70%', minHeight: 44, paddingVertical: spacing.sm, fontSize: 17, lineHeight: 22, textAlign: 'right' },
   footer: { paddingHorizontal: spacing.xl, paddingTop: spacing.md },
 });

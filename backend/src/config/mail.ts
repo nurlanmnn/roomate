@@ -2,6 +2,7 @@ import { safeError } from '../utils/safeError';
 import { config } from './env';
 import nodemailer from 'nodemailer';
 import type { Transporter } from 'nodemailer';
+import type { ReportReason } from '../models/Report';
 
 let transporter: Transporter | null = null;
 
@@ -119,6 +120,30 @@ export const sendEmail = async (options: EmailOptions): Promise<void> => {
     console.error('Error sending email:', safeError(error));
     throw error;
   }
+};
+
+export const sendReportEmail = async (report: {
+  reportId: string;
+  reason: ReportReason;
+  note?: string;
+  reporter: { id: string; name: string; email: string };
+  reported: { id: string; name: string };
+  household: { id: string; name: string };
+}): Promise<void> => {
+  const { reportId, reason, note, reporter, reported, household } = report;
+  await sendEmail({
+    to: config.supportEmail,
+    subject: `Report: ${reason} (${reportId})`,
+    html: wrapEmailHtml(`
+      <h1>Member report</h1>
+      <p>Report: ${escapeHtml(reportId)}</p>
+      <p>Reason: ${escapeHtml(reason)}</p>
+      <p>Reporter: ${escapeHtml(reporter.name)} (${escapeHtml(reporter.id)}), ${escapeHtml(reporter.email)}</p>
+      <p>Reported user: ${escapeHtml(reported.name)} (${escapeHtml(reported.id)})</p>
+      <p>Household: ${escapeHtml(household.name)} (${escapeHtml(household.id)})</p>
+      <p>Note: ${escapeHtml(note || '')}</p>
+    `),
+  });
 };
 
 export const sendVerificationEmail = async (

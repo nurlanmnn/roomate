@@ -48,8 +48,10 @@ const getApiBaseUrl = (): string => {
 const API_BASE_URL = getApiBaseUrl();
 
 /** Hosted HTML from the backend (`GET /legal/privacy`). Uses the same base URL as API calls. */
-export const getPrivacyPolicyUrl = (): string =>
-  `${API_BASE_URL.replace(/\/$/, '')}/legal/privacy`;
+export type LegalPage = 'privacy' | 'terms' | 'support';
+
+export const getLegalPageUrl = (page: LegalPage): string =>
+  `${API_BASE_URL.replace(/\/$/, '')}/legal/${page}`;
 
 /** The page an invite opens: into the app, or how to get it. */
 export const getInviteUrl = (joinCode: string): string =>

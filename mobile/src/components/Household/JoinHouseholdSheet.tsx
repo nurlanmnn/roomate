@@ -27,7 +27,9 @@ export const JoinHouseholdSheet: React.FC<{ visible: boolean; onJoined: (househo
   const code = parseInviteCode(text);
 
   const explain = useCallback((error: unknown) => {
-    const status = (error as { response?: { status?: number } })?.response?.status;
+    const response = (error as { response?: { status?: number; data?: { code?: string } } })?.response;
+    if (response?.data?.code === 'BLOCKED') return t('household.blockedFromJoining');
+    const status = response?.status;
     return status === 404 || status === 400 ? t('household.invalidCode') : authErrorMessage(error, t);
   }, [t]);
 

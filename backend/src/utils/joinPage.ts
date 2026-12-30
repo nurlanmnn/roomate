@@ -9,11 +9,11 @@ const translations = {
   },
   de: {
     store: 'Roomate im App Store laden',
-    installInstructions: 'Kehren Sie nach der Installation von Roomate zurück und tippen Sie erneut auf den Link oder geben Sie diesen Code ein:',
-    heading: 'Sie sind zu einem Haushalt auf Roomate eingeladen',
+    installInstructions: 'Komm nach der Installation von Roomate hierher zurück und tippe erneut auf den Link oder gib diesen Code ein:',
+    heading: 'Du bist zu einem Haushalt auf Roomate eingeladen',
     open: 'In Roomate öffnen',
-    instructions: 'Sie haben die App noch nicht? Installieren Sie Roomate auf Ihrem iPhone. Kehren Sie dann zurück und öffnen Sie diesen Link erneut oder geben Sie diesen Code ein:',
-    invalid: 'Dieser Link ist nicht richtig. Bitte prüfen Sie Ihren Einladungslink und versuchen Sie es erneut.',
+    instructions: 'Du hast die App noch nicht? Installiere Roomate auf deinem iPhone. Komm dann zurück und öffne diesen Link erneut oder gib diesen Code ein:',
+    invalid: 'Dieser Link ist nicht richtig. Bitte prüfe deinen Einladungslink und versuche es erneut.',
   },
   es: {
     store: 'Consigue Roomate en la App Store',
@@ -25,11 +25,11 @@ const translations = {
   },
   fr: {
     store: 'Télécharger Roomate sur l’App Store',
-    installInstructions: 'Après avoir installé Roomate, revenez et touchez à nouveau le lien ou saisissez ce code :',
-    heading: 'Vous êtes invité à rejoindre un foyer sur Roomate',
+    installInstructions: 'Après avoir installé Roomate, reviens et touche à nouveau le lien ou saisis ce code :',
+    heading: 'Tu es invité à rejoindre un foyer sur Roomate',
     open: 'Ouvrir dans Roomate',
-    instructions: "Vous n’avez pas encore l’application ? Installez Roomate sur votre iPhone, puis revenez ouvrir ce lien ou saisissez ce code :",
-    invalid: 'Ce lien est incorrect. Vérifiez votre lien d’invitation et réessayez.',
+    instructions: "Tu n’as pas encore l’application ? Installe Roomate sur ton iPhone, puis reviens ouvrir ce lien ou saisis ce code :",
+    invalid: 'Ce lien est incorrect. Vérifie ton lien d’invitation et réessaie.',
   },
   tr: {
     store: 'Roomate’i App Store’dan indir',

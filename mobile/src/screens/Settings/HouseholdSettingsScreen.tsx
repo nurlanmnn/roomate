@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useLayoutEffect } from 'react';
+import React, { useCallback, useEffect, useState, useLayoutEffect, useRef } from 'react';
 import {
   View,
   StyleSheet,
@@ -15,7 +15,8 @@ import { useHousehold } from '../../context/HouseholdContext';
 import { useAuth } from '../../context/AuthContext';
 import { useInvite } from '../../hooks/useInvite';
 import { useLanguage } from '../../context/LanguageContext';
-import { householdsApi, getOwnerIdString, HouseholdMember } from '../../api/householdsApi';
+import { BlockedPerson, householdsApi, getOwnerIdString, HouseholdMember } from '../../api/householdsApi';
+import { authErrorMessage } from '../../utils/authErrorMessage';
 import { dedupedFetch, getCached, invalidateCache } from '../../utils/queryCache';
 import { AddressField } from '../../components/AddressField';
 import type { AddressLocation } from '../../api/geoApi';
@@ -25,7 +26,8 @@ import { MemberRow } from '../../components/Settings/MemberRow';
 import { useThemeColors, fontWeights, spacing } from '../../theme';
 
 export const HouseholdSettingsScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
-  const { selectedHousehold, setSelectedHousehold } = useHousehold();
+  const { selectedHousehold, setSelectedHousehold, refreshHousehold } = useHousehold();
+  useEffect(() => { void refreshHousehold(); }, [refreshHousehold]);
   const { user } = useAuth();
   const { t } = useLanguage();
   const colors = useThemeColors();
@@ -36,8 +38,9 @@ export const HouseholdSettingsScreen: React.FC<{ navigation: any }> = ({ navigat
   const [editAddress, setEditAddress] = useState('');
   const [editAddressLocation, setEditAddressLocation] = useState<AddressLocation | null>(null);
   const [isSaving, setIsSaving] = useState(false);
-  const [removingMemberId, setRemovingMemberId] = useState<string | null>(null);
+  const [busyMemberId, setBusyMemberId] = useState<string | null>(null);
   const [regenerating, setRegenerating] = useState(false);
+  const [blocked, setBlocked] = useState<BlockedPerson[]>([]);
   // Currency is locked as soon as this household has any expense or settlement.
   // `null` means "still loading"; we hide the action affordance until we know.
   const [txCount, setTxCount] = useState<{ expenseCount: number; settlementCount: number } | null>(
@@ -64,6 +67,13 @@ export const HouseholdSettingsScreen: React.FC<{ navigation: any }> = ({ navigat
       setEditName(selectedHousehold.name);
       setEditAddress(selectedHousehold.address || '');
       setEditAddressLocation(selectedHousehold.addressLocation ?? null);
+    }
+    // Only when these change: someone joining must not undo a half-typed name.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedHousehold?._id, selectedHousehold?.name, selectedHousehold?.address, selectedHousehold?.addressLocation?.lat, selectedHousehold?.addressLocation?.lng]);
+
+  useEffect(() => {
+    if (selectedHousehold) {
       const muted =
         !!user?._id &&
         (selectedHousehold.notificationMutedBy ?? []).some((id) => id === user._id);
@@ -96,6 +106,17 @@ export const HouseholdSettingsScreen: React.FC<{ navigation: any }> = ({ navigat
       setSavingMute(false);
     }
   };
+
+  const ownedId = isOwner ? selectedHousehold?._id : undefined;
+  /** The list only appears once someone is blocked, so failing to load it needs no message. */
+  const blockedRequest = useRef(0);
+  const loadBlocked = useCallback(async () => {
+    // Only the newest request counts; an older, slower answer would undo it.
+    const request = ++blockedRequest.current;
+    const list = ownedId ? await householdsApi.getBlocked(ownedId).catch(() => []) : [];
+    if (request === blockedRequest.current) setBlocked(list);
+  }, [ownedId]);
+  useEffect(() => { void loadBlocked(); }, [loadBlocked]);
 
   useEffect(() => {
     let cancelled = false;
@@ -235,14 +256,6 @@ export const HouseholdSettingsScreen: React.FC<{ navigation: any }> = ({ navigat
     );
   };
 
-  const handleSwitchHousehold = () => {
-    setSelectedHousehold(null);
-    navigation.reset({
-      index: 0,
-      routes: [{ name: 'HouseholdSelect' }],
-    });
-  };
-
   const handleLeaveHousehold = async () => {
     if (!selectedHousehold) return;
     let message = t('householdSettingsScreen.leaveConfirm');
@@ -251,7 +264,7 @@ export const HouseholdSettingsScreen: React.FC<{ navigation: any }> = ({ navigat
         message = t('householdSettingsScreen.leaveConfirm');
       } else {
         const nextOwner = selectedHousehold.members.find((m) => m._id !== user?._id);
-        message = `${t('householdSettingsScreen.leaveOwnerHint')} ${nextOwner?.name || ''}`;
+        message = t('householdSettingsScreen.leaveOwnerConfirm', { name: nextOwner?.name ?? '' });
       }
     }
 
@@ -316,35 +329,83 @@ export const HouseholdSettingsScreen: React.FC<{ navigation: any }> = ({ navigat
     );
   };
 
-  const handleRemoveMember = (memberId: string, memberName: string) => {
+  const removeMember = async (memberId: string, block: boolean) => {
     if (!selectedHousehold) return;
+    try {
+      setBusyMemberId(memberId);
+      setSelectedHousehold(await householdsApi.removeMember(selectedHousehold._id, memberId, block));
+      invalidateCache('households:list');
+      if (block) await loadBlocked();
+    } catch (error: unknown) {
+      const err = error as { response?: { data?: { error?: string } } };
+      Alert.alert(t('common.error'), err.response?.data?.error || t('householdSettingsScreen.failedToRemoveMember'));
+    } finally {
+      setBusyMemberId(null);
+    }
+  };
+
+  const handleRemoveMember = (memberId: string, memberName: string) => {
     Alert.alert(
       t('householdSettingsScreen.removeMember'),
       t('householdSettingsScreen.removeConfirm', { name: memberName }),
       [
+        { text: t('householdSettingsScreen.removeMember'), style: 'destructive', onPress: () => { void removeMember(memberId, false); } },
+        { text: t('householdSettingsScreen.removeAndBlock'), style: 'destructive', onPress: () => { void removeMember(memberId, true); } },
         { text: t('common.cancel'), style: 'cancel' },
-        {
-          text: t('householdSettingsScreen.removeMember'),
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              setRemovingMemberId(memberId);
-              const updated = await householdsApi.removeMember(selectedHousehold._id, memberId);
-              setSelectedHousehold(updated);
-              if (user && user._id === memberId) {
-                setSelectedHousehold(null);
-                navigation.reset({ index: 0, routes: [{ name: 'HouseholdSelect' }] });
-              }
-            } catch (error: unknown) {
-              const err = error as { response?: { data?: { error?: string } } };
-              Alert.alert(t('common.error'), err.response?.data?.error || t('householdSettingsScreen.failedToRemoveMember'));
-            } finally {
-              setRemovingMemberId(null);
-            }
-          },
-        },
       ]
     );
+  };
+
+  const makeOwner = async (member: HouseholdMember) => {
+    if (!selectedHousehold) return;
+    try {
+      setBusyMemberId(member._id);
+      setSelectedHousehold(await householdsApi.makeOwner(selectedHousehold._id, member._id));
+      invalidateCache('households:list');
+    } catch (error: unknown) {
+      Alert.alert(t('common.error'), authErrorMessage(error, t));
+    } finally {
+      setBusyMemberId(null);
+    }
+  };
+
+  const handleMakeOwner = (member: HouseholdMember) => {
+    Alert.alert(
+      t('householdSettingsScreen.makeOwnerTitle', { name: member.name }),
+      t('householdSettingsScreen.makeOwnerBody'),
+      [
+        { text: t('common.cancel'), style: 'cancel' },
+        { text: t('householdSettingsScreen.makeOwner'), onPress: () => { void makeOwner(member); } },
+      ]
+    );
+  };
+
+  const handleManageMember = (member: HouseholdMember) => {
+    Alert.alert(member.name, undefined, [
+      { text: t('householdSettingsScreen.makeOwner'), onPress: () => handleMakeOwner(member) },
+      { text: t('householdSettingsScreen.removeMember'), style: 'destructive', onPress: () => handleRemoveMember(member._id, member.name) },
+      { text: t('common.cancel'), style: 'cancel' },
+    ]);
+  };
+
+  const handleUnblock = (person: BlockedPerson) => {
+    if (!selectedHousehold) return;
+    const householdId = selectedHousehold._id;
+    Alert.alert(t('householdSettingsScreen.unblock'), t('householdSettingsScreen.unblockConfirm', { name: person.name }), [
+      { text: t('common.cancel'), style: 'cancel' },
+      {
+        text: t('householdSettingsScreen.unblock'),
+        onPress: async () => {
+          try {
+            await householdsApi.unblock(householdId, person._id);
+            blockedRequest.current += 1;
+            setBlocked((list) => list.filter((p) => p._id !== person._id));
+          } catch {
+            Alert.alert(t('common.error'), t('alerts.somethingWentWrong'));
+          }
+        },
+      },
+    ]);
   };
 
   const roleForMember = (m: HouseholdMember): 'owner' | 'member' => {
@@ -487,7 +548,6 @@ export const HouseholdSettingsScreen: React.FC<{ navigation: any }> = ({ navigat
         <Group>
           {selectedHousehold.members.map((m, index) => {
             const role = roleForMember(m);
-            const canRemove = isOwner && role === 'member';
             return (
               <MemberRow
                 key={m._id}
@@ -496,14 +556,31 @@ export const HouseholdSettingsScreen: React.FC<{ navigation: any }> = ({ navigat
                 avatarUrl={m.avatarUrl}
                 role={role}
                 roleLabel={role === 'owner' ? t('householdSettingsScreen.owner') : t('householdSettingsScreen.member')}
-                showRemove={canRemove}
-                removing={removingMemberId === m._id}
-                onRemove={canRemove ? () => handleRemoveMember(m._id, m.name) : undefined}
+                busy={busyMemberId === m._id}
+                onManage={isOwner && role === 'member' ? () => handleManageMember(m) : undefined}
                 isLast={index === selectedHousehold.members.length - 1}
               />
             );
           })}
         </Group>
+
+        {isOwner && blocked.length > 0 ? (
+          <>
+            <SectionHeading title={t('householdSettingsScreen.blocked')} />
+            <Group>
+              {blocked.map((person) => (
+                <GroupRow
+                  key={person._id}
+                  title={person.name}
+                  titleLines={0}
+                  trailing={<AppText style={{ fontSize: 17, color: colors.primary }}>{t('householdSettingsScreen.unblock')}</AppText>}
+                  onPress={() => handleUnblock(person)}
+                />
+              ))}
+            </Group>
+            <GroupFooter>{t('householdSettingsScreen.blockedHint')}</GroupFooter>
+          </>
+        ) : null}
 
         <Group style={styles.spacedGroup}>
           <ToggleRow
@@ -512,14 +589,6 @@ export const HouseholdSettingsScreen: React.FC<{ navigation: any }> = ({ navigat
             subtitle={t('householdSettingsScreen.muteHouseholdSubtitle')}
             value={householdMuted}
             onValueChange={handleToggleHouseholdMute}
-          />
-          <GroupRow
-            titleLines={0}
-            title={t('householdSettingsScreen.switchHousehold')}
-            subtitle={t('householdSettingsScreen.switchHouseholdHint')}
-            icon="swap"
-            onPress={handleSwitchHousehold}
-            chevron
           />
         </Group>
 

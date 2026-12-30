@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, ReactNode, useCallback, use
 import { Household, householdsApi } from '../api/householdsApi';
 import { fetchHomeDashboard, homeDashboardKey } from '../api/homeDashboard';
 import { getCached, subscribe } from '../utils/queryCache';
+import { AppState } from 'react-native';
 import { useAuth } from './AuthContext';
 import { readSelectedHousehold, storeSelectedHousehold, selectedHouseholdGeneration } from '../utils/selectedHouseholdStorage';
 export { SELECTED_HOUSEHOLD_STORAGE_KEY } from '../utils/selectedHouseholdStorage';
@@ -10,6 +11,8 @@ interface HouseholdContextType {
   selectedHousehold: Household | null;
   isHydrating: boolean;
   setSelectedHousehold: (household: Household | null) => void;
+  /** Picks up what others changed: who joined or left, the owner, the name. */
+  refreshHousehold: () => Promise<void>;
 }
 
 /** Lets a burst of changes (checking off items) settle into one refresh. */
@@ -91,6 +94,28 @@ export const HouseholdProvider: React.FC<{ children: ReactNode }> = ({ children 
 
   const selectedHousehold = selection?.userId === userId ? selection?.household ?? null : null;
   const selectedId = selectedHousehold?._id;
+  const selectedRef = useRef(selectedHousehold);
+  selectedRef.current = selectedHousehold;
+
+  const refreshHousehold = useCallback(async () => {
+    const id = ownerRef.current;
+    const current = selectedRef.current;
+    if (!id || !current) return;
+    const gen = selectionGen.current;
+    try {
+      const safe = stripInlineAvatars(await householdsApi.getHousehold(current._id));
+      // A choice or edit made meanwhile wins.
+      if (gen !== selectionGen.current || id !== ownerRef.current) return;
+      if (JSON.stringify(safe) === JSON.stringify(selectedRef.current)) return;
+      setSelection({ userId: id, household: safe });
+      persist(safe);
+    } catch { /* Offline keeps what is saved; a lost membership is handled by the screens' own requests. */ }
+  }, [persist]);
+
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => { if (state === 'active') void refreshHousehold(); });
+    return () => sub.remove();
+  }, [refreshHousehold]);
 
   // Every change drops the saved dashboard. Fetch it again right away so Home, and the
   // next launch, open on current numbers instead of a skeleton.
@@ -107,7 +132,7 @@ export const HouseholdProvider: React.FC<{ children: ReactNode }> = ({ children 
   }, [selectedId]);
 
   const isHydrating = !!userId && hydratedFor !== userId;
-  const value = useMemo(() => ({ selectedHousehold, setSelectedHousehold, isHydrating }), [selectedHousehold, setSelectedHousehold, isHydrating]);
+  const value = useMemo(() => ({ selectedHousehold, setSelectedHousehold, refreshHousehold, isHydrating }), [selectedHousehold, setSelectedHousehold, refreshHousehold, isHydrating]);
   return <HouseholdContext.Provider value={value}>{children}</HouseholdContext.Provider>;
 };
 

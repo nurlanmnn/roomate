@@ -24,7 +24,8 @@ export type PushText =
   | { type: 'chore_turn'; name: string }
   | { type: 'debt_reminder'; creditor: string; amount: number; currency?: string }
   | { type: 'household_updated' | 'household_deleted' | 'member_removed' }
-  | { type: 'member_added'; name: string };
+  | { type: 'member_added' | 'member_left'; name: string }
+  | { type: 'owner_changed'; actor: string; left: boolean };
 
 const locales: Record<PushLanguage, string> = {
   en: 'en-US', de: 'de-DE', es: 'es-ES', fr: 'fr-FR', tr: 'tr-TR',
@@ -41,6 +42,8 @@ type Copy = {
   household_deleted: string;
   member_added: (name: string) => string;
   member_removed: string;
+  member_left: (name: string) => string;
+  owner_changed: (actor: string, left: boolean) => string;
 };
 
 const copy: Record<PushLanguage, Copy> = {
@@ -57,20 +60,24 @@ const copy: Record<PushLanguage, Copy> = {
     household_deleted: 'The owner deleted the household',
     member_added: (n) => `${n} joined the household`,
     member_removed: 'You have been removed from the household',
+    member_left: (n) => `${n} left the household`,
+    owner_changed: (a, left) => left ? `${a} left, so you now own the household` : `${a} made you the owner of the household`,
   },
   de: {
     expense: (a, d, m) => `${a} hat ${d} für ${m} hinzugefügt`,
     settlement: (a, m, received, c) => received
-      ? `${a} hat erfasst, ${c ? `dass ${c} Ihnen ${m} gezahlt hat` : `Ihnen ${m} gezahlt zu haben`}`
-      : `${a} hat Ihre Zahlung von ${m}${c ? ` an ${c}` : ''} erfasst`,
+      ? `${a} hat erfasst, ${c ? `dass ${c} dir ${m} gezahlt hat` : `dir ${m} gezahlt zu haben`}`
+      : `${a} hat deine Zahlung von ${m}${c ? ` an ${c}` : ''} erfasst`,
     event: (a, t, d, updated) => `${a} hat ${t} für ${d} ${updated ? 'aktualisiert' : 'hinzugefügt'}`,
     reminder: (t, d) => `${t} beginnt um ${d}`,
-    chore: (n) => `Sie sind an der Reihe: ${n}`,
-    debt: (n, m) => `Sie schulden ${n} ${m}`,
+    chore: (n) => `Du bist an der Reihe: ${n}`,
+    debt: (n, m) => `Du schuldest ${n} ${m}`,
     household_updated: 'Die Haushaltsdetails wurden aktualisiert',
     household_deleted: 'Der Haushalt wurde vom Eigentümer gelöscht',
     member_added: (n) => `${n} ist dem Haushalt beigetreten`,
-    member_removed: 'Sie wurden aus dem Haushalt entfernt',
+    member_removed: 'Du wurdest aus dem Haushalt entfernt',
+    member_left: (n) => `${n} hat den Haushalt verlassen`,
+    owner_changed: (a, left) => left ? `${a} ist ausgezogen, der Haushalt gehört jetzt dir` : `${a} hat dir den Haushalt übergeben`,
   },
   es: {
     expense: (a, d, m) => `${a} añadió ${d} por ${m}`,
@@ -85,20 +92,24 @@ const copy: Record<PushLanguage, Copy> = {
     household_deleted: 'El propietario eliminó el hogar',
     member_added: (n) => `${n} se unió al hogar`,
     member_removed: 'Te han eliminado del hogar',
+    member_left: (n) => `${n} ha salido del hogar`,
+    owner_changed: (a, left) => left ? `${a} ha salido y ahora el hogar es tuyo` : `${a} te ha cedido el hogar`,
   },
   fr: {
     expense: (a, d, m) => `${a} a ajouté ${d} pour ${m}`,
     settlement: (a, m, received, c) => received
-      ? `${a} a enregistré ${c ? `que ${c} vous a payé` : 'vous avoir payé'} ${m}`
-      : `${a} a enregistré votre paiement de ${m}${c ? ` à ${c}` : ''}`,
+      ? `${a} a enregistré ${c ? `que ${c} t’a payé` : 't’avoir payé'} ${m}`
+      : `${a} a enregistré ton paiement de ${m}${c ? ` à ${c}` : ''}`,
     event: (a, t, d, updated) => `${a} a ${updated ? 'mis à jour' : 'ajouté'} ${t} pour le ${d}`,
     reminder: (t, d) => `${t} commence à ${d}`,
-    chore: (n) => `C’est votre tour : ${n}`,
-    debt: (n, m) => `Vous devez ${m} à ${n}`,
+    chore: (n) => `C’est ton tour : ${n}`,
+    debt: (n, m) => `Tu dois ${m} à ${n}`,
     household_updated: 'Les détails du foyer ont été mis à jour',
     household_deleted: 'Le propriétaire a supprimé le foyer',
     member_added: (n) => `${n} a rejoint le foyer`,
-    member_removed: 'Vous avez été retiré du foyer',
+    member_removed: 'Tu as été retiré du foyer',
+    member_left: (n) => `${n} a quitté le foyer`,
+    owner_changed: (a, left) => left ? `${a} est parti(e), le foyer t’appartient désormais` : `${a} t’a confié le foyer`,
   },
   tr: {
     expense: (a, d, m) => `${a}, ${m} tutarında ${d} ekledi`,
@@ -113,6 +124,8 @@ const copy: Record<PushLanguage, Copy> = {
     household_deleted: 'Ev sahibi evi sildi',
     member_added: (n) => `${n} eve katıldı`,
     member_removed: 'Evden çıkarıldın',
+    member_left: (n) => `${n} evden ayrıldı`,
+    owner_changed: (a, left) => left ? `${a} ayrıldı, evin sahibi artık sensin` : `${a} evin sahipliğini sana devretti`,
   },
 };
 
@@ -137,6 +150,8 @@ export const pushText = (text: PushText, language: unknown, timeZone: unknown): 
     case 'chore_turn': return words.chore(text.name);
     case 'debt_reminder': return words.debt(text.creditor, money(text.amount, text.currency));
     case 'member_added': return words.member_added(text.name);
+    case 'member_left': return words.member_left(text.name);
+    case 'owner_changed': return words.owner_changed(text.actor, text.left);
     default: return words[text.type];
   }
 };

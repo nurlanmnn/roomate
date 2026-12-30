@@ -8,12 +8,11 @@ import { Group, GroupRow } from '../../components/ui/Group';
 import { Avatar } from '../../components/ui/Avatar';
 import type { ThemePreference } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
-import { useHousehold } from '../../context/HouseholdContext';
 import { useLanguage, LANGUAGES } from '../../context/LanguageContext';
 import type { LanguageCode } from '../../context/LanguageContext';
 import { useFocusEffect } from '@react-navigation/native';
 import { fontWeights, spacing, useTheme, useThemeColors } from '../../theme';
-import { openPrivacyPolicy } from '../../utils/privacyPolicy';
+import { contactSupport, openPrivacyPolicy, openTerms } from '../../utils/legalPages';
 
 const APPEARANCE_LABEL: Record<ThemePreference, string> = {
   system: 'settings.appearanceSystem',
@@ -23,12 +22,10 @@ const APPEARANCE_LABEL: Record<ThemePreference, string> = {
 
 type SettingsScreenProps = {
   navigation: any;
-  route?: any;
 };
 
-export const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation, route }) => {
+export const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation }) => {
   const { user, logout } = useAuth();
-  const { selectedHousehold } = useHousehold();
   const colors = useThemeColors();
   const { theme, preference, setPreference } = useTheme();
   const { language, changeLanguage, t } = useLanguage();
@@ -48,9 +45,6 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation, rout
       scrollRef.current?.scrollTo({ y: 0, animated: !reduceMotion });
     }, [reduceMotion])
   );
-
-  const fromHouseholdSelect = route?.params?.fromHouseholdSelect || false;
-  const showHouseholdOptions = !!selectedHousehold && !fromHouseholdSelect;
 
   const currentLanguage = LANGUAGES.find((lang) => lang.code === language);
 
@@ -124,7 +118,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation, rout
           <GroupRow
             title={user?.name || '—'}
             titleLines={0}
-            subtitle={[user?.email, showHouseholdOptions ? selectedHousehold?.name : null].filter(Boolean).join('\n')}
+            subtitle={user?.email}
             leading={<Avatar name={user?.name} uri={user?.avatarUrl} size={44} />}
             accessibilityHint={t('settings.tapToEditProfile')}
             onPress={() => navigation.navigate('AccountSettings')}
@@ -133,15 +127,6 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation, rout
         </Group>
 
         <Group style={styles.group}>
-          {showHouseholdOptions ? (
-            <GroupRow
-              icon="home"
-              title={t('settings.householdSettings')}
-              titleLines={0}
-              onPress={() => navigation.navigate('HouseholdSettings')}
-              chevron
-            />
-          ) : null}
           <GroupRow
             icon="bell"
             title={t('settings.notifications')}
@@ -167,8 +152,25 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation, rout
             onPress={() => setShowLanguageModal(true)}
             chevron
           />
+        </Group>
+
+        <Group style={styles.group}>
+          <GroupRow
+            icon="info"
+            title={t('settings.contactUs')}
+            titleLines={0}
+            onPress={() => { void contactSupport(); }}
+            chevron
+          />
           <GroupRow
             icon="document"
+            title={t('settings.termsOfUse')}
+            titleLines={0}
+            onPress={openTerms}
+            chevron
+          />
+          <GroupRow
+            icon="lock"
             title={t('settings.privacyPolicy')}
             titleLines={0}
             onPress={openPrivacyPolicy}

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, TextInput, StyleSheet, Platform } from 'react-native';
-import { useThemeColors, fontSizes, fontWeights, radii, spacing } from '../../theme';
+import { useThemeColors, fontSizes, fontWeights, radii, inputReset, spacing } from '../../theme';
 import { useLanguage } from '../../context/LanguageContext';
 
 const LENGTH = 6;
@@ -98,6 +98,7 @@ export const OtpSixDigits: React.FC<OtpSixDigitsProps> = ({ value, onChange }) =
           marginBottom: spacing.xl,
         },
         otpInput: {
+          ...inputReset,
           flex: 1,
           minWidth: 44,
           minHeight: 56,

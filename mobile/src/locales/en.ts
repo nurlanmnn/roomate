@@ -100,7 +100,9 @@ export default {
     sectionLegal: 'Legal',
     privacyPolicy: 'Privacy policy',
     privacyPolicyDescription: 'How we collect and use your information',
-    privacyPolicyOpenError: 'Could not open the privacy policy. Try again later.',
+    pageOpenError: "Could not open the page. Try again later.",
+    contactUs: "Contact us",
+    termsOfUse: "Terms of use",
     logOut: 'Log out',
     logOutConfirm: 'Are you sure you want to log out?',
   },
@@ -167,7 +169,10 @@ export default {
     deleteAccountConfirm: 'Are you sure you want to delete your account? This action cannot be undone.',
     deleteAccountHint: 'Deleting your account is permanent. Households you own must be handled first.',
     deleteModalTitle: 'Delete account',
-    deleteModalBody: 'This permanently deletes your account. You must enter your password and type DELETE to confirm.',
+    deleteModalBody: "This permanently deletes your account. You must enter your password and type DELETE to confirm. Expenses, payments and receipt photos you shared stay with your household, without your name.",
+    ownsHouseholdTitle: "You own %{household}",
+    ownsHouseholdShared: "Make a roommate the owner, or delete the household for everyone. Then you can delete your account.",
+    ownsHouseholdAlone: "You are its only member. Delete it first, then you can delete your account.",
     typeDelete: 'Type DELETE',
     typeDeleteHint: 'Enter the word DELETE in capital letters.',
     updateProfile: 'Update profile',
@@ -188,6 +193,11 @@ export default {
 
   // Household Settings
   householdSettingsScreen: {
+    removeAndBlock: "Remove and block",
+    blocked: "Blocked",
+    blockedHint: "Blocked people can't join this household again, even with a new invite.",
+    unblock: "Unblock",
+    unblockConfirm: "Let %{name} join this household again with an invite?",
     title: 'Household settings',
     sectionHousehold: 'Household',
     sectionInvite: 'Invite',
@@ -213,11 +223,14 @@ export default {
     regenerateConfirmTitle: 'Regenerate invite code?',
     regenerateConfirmBody: 'The old code stops working immediately. Anyone with the old code will need the new one.',
     actions: 'Actions',
-    switchHousehold: 'Switch household',
-    switchHouseholdHint: 'Choose a different household to work in',
     leaveHousehold: 'Leave household',
     leaveHouseholdHint: 'You will be removed from this household.',
-    leaveOwnerHint: 'As owner, leaving transfers ownership to another member if more than one person remains.',
+    leaveOwnerHint: "If you leave, another member becomes the owner.",
+    leaveOwnerConfirm: "%{name} becomes the owner. To choose someone else, make them the owner first.",
+    manageMember: "Options",
+    makeOwner: "Make owner",
+    makeOwnerTitle: "Make %{name} the owner?",
+    makeOwnerBody: "They can then change the settings and remove members. You stay in the household as a member.",
     deleteHousehold: 'Delete household',
     deleteHouseholdHint: 'Permanently removes this household and related data for everyone.',
     removeMember: 'Remove member',
@@ -658,6 +671,7 @@ export default {
   // Auth
 
   auth: {
+    agreeToTerms: "By creating an account, you agree to the terms of use.",
     namePlaceholder: 'Your name',
     emailPlaceholder: 'name@example.com',
     passwordPlaceholder: 'Your password',
@@ -706,11 +720,26 @@ export default {
     codeTries: "Too many tries. Request a new code.",
     landingSample: "Sample: Sam and Mia owe you money, and you owe Leo.",
     landingGroceries: "You buy groceries, %{amount}",
-    landingDinner: "Leo pays for dinner, %{amount}",
+    landingDinner: "Leo pays dinner for two, %{amount}",
   },
 
   // Household Selection
+  report: {
+    action: "Report",
+    title: "Report %{name}",
+    body: "Tell us what's wrong. We read every report, and the person won't be told.",
+    reason_offensive: "Offensive photo, name or note",
+    reason_harassment: "Harassment or threats",
+    reason_spam: "Spam or a fake account",
+    reason_other: "Something else",
+    note: "Details",
+    send: "Send report",
+    sentTitle: "Report sent",
+    sentBody: "Thank you. We will look into it. If you feel unsafe, you can leave the household in Household settings.",
+  },
+
   household: {
+    blockedFromJoining: "You can't join this household.",
     selectHousehold: 'Select household',
     selectSubtitle: 'Choose the household you want to manage',
     createHousehold: 'Create household',

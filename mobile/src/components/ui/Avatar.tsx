@@ -10,7 +10,7 @@ type AvatarProps = {
   size?: number;
 };
 
-const getInitials = (name?: string) => {
+export const getInitials = (name?: string) => {
   if (!name) return '?';
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return '?';
