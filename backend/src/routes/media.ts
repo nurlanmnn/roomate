@@ -1,5 +1,5 @@
 import express, { Response } from 'express';
-import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
+import { rateLimit, ipKeyGenerator } from 'express-rate-limit';
 import { config } from '../config/env';
 import { User } from '../models/User';
 import { Settlement } from '../models/Settlement';

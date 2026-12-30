@@ -3,7 +3,7 @@ import { avatarVersion } from './mediaLinks';
 
 const legacyAvatarFilter = {
   avatarVersion: { $exists: false },
-  avatarUrl: { $type: 'string', $ne: '' },
+  avatarUrl: { $type: 'string' as const, $ne: '' },
 };
 
 const fillMissingVersions = async (userId?: string): Promise<void> => {

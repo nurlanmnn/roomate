@@ -1,5 +1,5 @@
 import express, { Request, Response } from 'express';
-import rateLimit from 'express-rate-limit';
+import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
 import { authMiddleware } from '../middleware/auth';
 
@@ -10,7 +10,7 @@ const addressSearchSchema = z.object({
 });
 
 const featureSchema = z.object({
-  properties: z.record(z.unknown()),
+  properties: z.record(z.string(), z.unknown()),
   geometry: z.object({
     coordinates: z.array(z.number().finite()).min(2),
   }),
@@ -88,7 +88,7 @@ const mapFeatures = (features: unknown[]): AddressResult[] => {
 router.get('/address-search', authMiddleware, addressSearchLimiter, async (req: Request, res: Response) => {
   const parsed = addressSearchSchema.safeParse(req.query);
   if (!parsed.success) {
-    return res.status(400).json({ error: 'Invalid input', details: parsed.error.errors });
+    return res.status(400).json({ error: 'Invalid input', details: parsed.error.issues });
   }
 
   const { q } = parsed.data;

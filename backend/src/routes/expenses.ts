@@ -119,7 +119,7 @@ router.get('/household/:householdId', authMiddleware, async (req: Request, res: 
     res.json(expenses);
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+      return res.status(400).json({ error: 'Invalid input', details: error.issues });
     }
     console.error('Get expenses error:', error);
     res.status(500).json({ error: 'Internal server error' });
@@ -145,7 +145,7 @@ router.get('/household/:householdId/balances', authMiddleware, async (req: Reque
     res.json(balancesWithSinceDate);
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+      return res.status(400).json({ error: 'Invalid input', details: error.issues });
     }
     console.error('Get balances error:', error);
     res.status(500).json({ error: 'Internal server error' });
@@ -192,7 +192,7 @@ router.get(
       res.json({ expenses, settlements });
     } catch (error) {
       if (error instanceof z.ZodError) {
-        return res.status(400).json({ error: 'Invalid input', details: error.errors });
+        return res.status(400).json({ error: 'Invalid input', details: error.issues });
       }
       console.error('Get balance history feed error:', error);
       res.status(500).json({ error: 'Internal server error' });
@@ -303,7 +303,7 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
     res.status(alreadySaved ? 200 : 201).json(expense);
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+      return res.status(400).json({ error: 'Invalid input', details: error.issues });
     }
     console.error('Create expense error:', error);
     res.status(500).json({ error: 'Internal server error' });
@@ -328,7 +328,7 @@ router.get('/household/:householdId/home-summary', authMiddleware, async (req: R
     res.json(summary);
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+      return res.status(400).json({ error: 'Invalid input', details: error.issues });
     }
     console.error('Get home expense summary error:', error);
     res.status(500).json({ error: 'Internal server error' });
@@ -354,7 +354,7 @@ router.get('/household/:householdId/insights', authMiddleware, async (req: Reque
     res.json(insights);
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+      return res.status(400).json({ error: 'Invalid input', details: error.issues });
     }
     console.error('Get insights error:', error);
     res.status(500).json({ error: 'Internal server error' });
@@ -425,7 +425,7 @@ router.put('/:id', authMiddleware, async (req: Request, res: Response) => {
     res.json(expense);
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+      return res.status(400).json({ error: 'Invalid input', details: error.issues });
     }
     console.error('Update expense error:', error);
     res.status(500).json({ error: 'Internal server error' });
@@ -464,7 +464,7 @@ router.delete('/:id', authMiddleware, async (req: Request, res: Response) => {
     res.json({ success: true });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+      return res.status(400).json({ error: 'Invalid input', details: error.issues });
     }
     console.error('Delete expense error:', error);
     res.status(500).json({ error: 'Internal server error' });

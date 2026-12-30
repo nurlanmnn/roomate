@@ -74,9 +74,8 @@ const ExpenseTemplateSchema = new Schema<IExpenseTemplate>({
   },
 });
 
-ExpenseTemplateSchema.pre('save', function(next) {
+ExpenseTemplateSchema.pre('save', function () {
   this.updatedAt = new Date();
-  next();
 });
 
 ExpenseTemplateSchema.index({ userId: 1 });

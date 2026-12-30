@@ -13,7 +13,7 @@ export const mediaJson = (req: Request, res: Response, next: NextFunction): void
   res.json = function (body: unknown) {
     const serialized = JSON.stringify(body);
     return json.call(this, serialized === undefined ? body : transformMediaJson(
-      JSON.parse(serialized), mediaOrigin(req), config.jwtSecret
+      JSON.parse(serialized), mediaOrigin(req), config.jwtSecret, req.user?.userId
     ));
   };
   next();
