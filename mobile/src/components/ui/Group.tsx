@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import { Icon, IconName } from './Icon';
 import { AppText } from '../AppText';
-import { useThemeColors, fontSizes, fontWeights, spacing } from '../../theme';
+import { useThemeColors, fontSizes, fontWeights, inputReset, spacing } from '../../theme';
 
 type SectionHeadingProps = {
   title: string;
@@ -281,7 +281,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
   },
   fieldInput: {
-    letterSpacing: 0,
+    ...inputReset,
     flex: 1,
     minWidth: 0,
     minHeight: 44,

@@ -53,3 +53,10 @@ export const lineHeights = {
 
 /** Cap on Dynamic Type growth for already-large figures so they never clip. */
 export const DISPLAY_MAX_FONT_SCALE = 1.3;
+
+/**
+ * Goes first in every TextInput style. React Native reuses closed iOS text fields, and any of
+ * these the new field leaves out stay as the old one had them: the amount field's tight letters,
+ * the name field's line height. Setting `textAlign` replaces line height and alignment together.
+ */
+export const inputReset = { letterSpacing: 0, textAlign: 'left' } as const;

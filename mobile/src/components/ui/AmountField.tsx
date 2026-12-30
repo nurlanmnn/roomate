@@ -121,7 +121,6 @@ const styles = StyleSheet.create({
   },
   input: {
     fontWeight: fontWeights.bold,
-    // iOS reuses closed text fields and keeps this spacing, so every other TextInput style sets letterSpacing: 0.
     letterSpacing: -1.5,
     fontVariant: ['tabular-nums'],
     textAlign: 'center',
