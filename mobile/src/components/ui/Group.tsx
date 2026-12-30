@@ -281,6 +281,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
   },
   fieldInput: {
+    letterSpacing: 0,
     flex: 1,
     minWidth: 0,
     minHeight: 44,

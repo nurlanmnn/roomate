@@ -142,6 +142,7 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: CreateExpen
     templateFormScroll: { flexGrow: 0, flexShrink: 1 },
     templateFormContent: { paddingBottom: spacing.lg },
     manualAmountInput: {
+      letterSpacing: 0,
       flex: 1, minWidth: 72, minHeight: 44, fontWeight: fontWeights.semibold, fontSize: 24,
       fontVariant: ['tabular-nums'], color: colors.text, textAlign: 'right', paddingVertical: spacing.xs,
     },

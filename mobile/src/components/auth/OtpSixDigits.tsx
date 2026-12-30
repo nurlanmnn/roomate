@@ -98,6 +98,7 @@ export const OtpSixDigits: React.FC<OtpSixDigitsProps> = ({ value, onChange }) =
           marginBottom: spacing.xl,
         },
         otpInput: {
+          letterSpacing: 0,
           flex: 1,
           minWidth: 44,
           minHeight: 56,

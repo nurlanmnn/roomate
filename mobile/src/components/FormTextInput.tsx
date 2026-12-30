@@ -168,6 +168,7 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   input: {
+    letterSpacing: 0,
     flex: 1,
     minWidth: 0,
     fontSize: fontSizes.md,

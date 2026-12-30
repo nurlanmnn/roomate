@@ -72,6 +72,7 @@ const styles = StyleSheet.create({
     paddingRight: spacing.xs,
   },
   input: {
+    letterSpacing: 0,
     flex: 1,
     minWidth: 0,
     minHeight: 44,

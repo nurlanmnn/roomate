@@ -1246,7 +1246,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   loadMoreText: { fontSize: fontSizes.sm, fontWeight: fontWeights.semibold, textAlign: 'center' },
   addBar: { zIndex: 20, elevation: 20, backgroundColor: colors.canvas, paddingHorizontal: spacing.xl, paddingTop: spacing.xs, paddingBottom: TAB_BAR_HEIGHT },
   addBarRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  quickInput: { flex: 1, minWidth: 0, minHeight: 44, fontSize: 17, color: colors.text, backgroundColor: colors.tint, borderRadius: 22, paddingHorizontal: spacing.md, paddingVertical: 11 },
+  quickInput: { letterSpacing: 0, flex: 1, minWidth: 0, minHeight: 44, fontSize: 17, color: colors.text, backgroundColor: colors.tint, borderRadius: 22, paddingHorizontal: spacing.md, paddingVertical: 11 },
   addOptions: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   quickAdd: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   switcherTitle: { fontSize: 20, fontWeight: fontWeights.bold, color: colors.text, paddingHorizontal: spacing.xl, paddingVertical: spacing.md },
