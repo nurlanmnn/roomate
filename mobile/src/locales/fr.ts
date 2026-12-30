@@ -162,7 +162,7 @@ export default {
     deleteModalBody:
       "Cela supprime définitivement votre compte. Saisissez votre mot de passe et tapez DELETE (en anglais) pour confirmer. Les dépenses, paiements et photos de reçus que vous avez partagés restent dans le foyer, sans votre nom.",
     ownsHouseholdTitle: "%{household} vous appartient",
-    ownsHouseholdShared: "Quittez le foyer pour le confier à un autre membre, ou supprimez-le pour tout le monde. Vous pourrez ensuite supprimer votre compte.",
+    ownsHouseholdShared: "Confiez le foyer à un autre membre, ou supprimez-le pour tout le monde. Vous pourrez ensuite supprimer votre compte.",
     ownsHouseholdAlone: "Vous en êtes le seul membre. Supprimez d’abord le foyer, puis vous pourrez supprimer votre compte.",
     typeDelete: 'Tapez DELETE',
     typeDeleteHint: 'Saisissez le mot DELETE en majuscules (anglais).',
@@ -228,8 +228,12 @@ export default {
     actions: 'Actions',
     leaveHousehold: 'Quitter le foyer',
     leaveHouseholdHint: 'Vous serez retiré de ce foyer.',
-    leaveOwnerHint:
-      'En tant que propriétaire, quitter transfère la propriété à un autre membre s’il reste plus d’une personne.',
+    leaveOwnerHint: "Si vous partez, un autre membre deviendra propriétaire.",
+    leaveOwnerConfirm: "%{name} deviendra propriétaire. Pour choisir quelqu’un d’autre, confiez-lui d’abord le foyer.",
+    manageMember: "Options",
+    makeOwner: "Rendre propriétaire",
+    makeOwnerTitle: "Rendre %{name} propriétaire ?",
+    makeOwnerBody: "Cette personne pourra modifier les paramètres et retirer des membres. Vous restez membre du foyer.",
     deleteHouseholdHint: 'Supprime définitivement ce foyer et les données associées pour tout le monde.',
     failedToLeave: 'Impossible de quitter le foyer',
     deleted: 'Le foyer a été supprimé avec succès',

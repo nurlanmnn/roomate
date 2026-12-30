@@ -16,6 +16,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useInvite } from '../../hooks/useInvite';
 import { useLanguage } from '../../context/LanguageContext';
 import { BlockedPerson, householdsApi, getOwnerIdString, HouseholdMember } from '../../api/householdsApi';
+import { authErrorMessage } from '../../utils/authErrorMessage';
 import { dedupedFetch, getCached, invalidateCache } from '../../utils/queryCache';
 import { AddressField } from '../../components/AddressField';
 import type { AddressLocation } from '../../api/geoApi';
@@ -36,7 +37,7 @@ export const HouseholdSettingsScreen: React.FC<{ navigation: any }> = ({ navigat
   const [editAddress, setEditAddress] = useState('');
   const [editAddressLocation, setEditAddressLocation] = useState<AddressLocation | null>(null);
   const [isSaving, setIsSaving] = useState(false);
-  const [removingMemberId, setRemovingMemberId] = useState<string | null>(null);
+  const [busyMemberId, setBusyMemberId] = useState<string | null>(null);
   const [regenerating, setRegenerating] = useState(false);
   const [blocked, setBlocked] = useState<BlockedPerson[]>([]);
   // Currency is locked as soon as this household has any expense or settlement.
@@ -256,7 +257,7 @@ export const HouseholdSettingsScreen: React.FC<{ navigation: any }> = ({ navigat
         message = t('householdSettingsScreen.leaveConfirm');
       } else {
         const nextOwner = selectedHousehold.members.find((m) => m._id !== user?._id);
-        message = `${t('householdSettingsScreen.leaveOwnerHint')} ${nextOwner?.name || ''}`;
+        message = t('householdSettingsScreen.leaveOwnerConfirm', { name: nextOwner?.name ?? '' });
       }
     }
 
@@ -324,7 +325,7 @@ export const HouseholdSettingsScreen: React.FC<{ navigation: any }> = ({ navigat
   const removeMember = async (memberId: string, block: boolean) => {
     if (!selectedHousehold) return;
     try {
-      setRemovingMemberId(memberId);
+      setBusyMemberId(memberId);
       setSelectedHousehold(await householdsApi.removeMember(selectedHousehold._id, memberId, block));
       invalidateCache('households:list');
       if (block) await loadBlocked();
@@ -332,7 +333,7 @@ export const HouseholdSettingsScreen: React.FC<{ navigation: any }> = ({ navigat
       const err = error as { response?: { data?: { error?: string } } };
       Alert.alert(t('common.error'), err.response?.data?.error || t('householdSettingsScreen.failedToRemoveMember'));
     } finally {
-      setRemovingMemberId(null);
+      setBusyMemberId(null);
     }
   };
 
@@ -346,6 +347,38 @@ export const HouseholdSettingsScreen: React.FC<{ navigation: any }> = ({ navigat
         { text: t('common.cancel'), style: 'cancel' },
       ]
     );
+  };
+
+  const makeOwner = async (member: HouseholdMember) => {
+    if (!selectedHousehold) return;
+    try {
+      setBusyMemberId(member._id);
+      setSelectedHousehold(await householdsApi.makeOwner(selectedHousehold._id, member._id));
+      invalidateCache('households:list');
+    } catch (error: unknown) {
+      Alert.alert(t('common.error'), authErrorMessage(error, t));
+    } finally {
+      setBusyMemberId(null);
+    }
+  };
+
+  const handleMakeOwner = (member: HouseholdMember) => {
+    Alert.alert(
+      t('householdSettingsScreen.makeOwnerTitle', { name: member.name }),
+      t('householdSettingsScreen.makeOwnerBody'),
+      [
+        { text: t('common.cancel'), style: 'cancel' },
+        { text: t('householdSettingsScreen.makeOwner'), onPress: () => { void makeOwner(member); } },
+      ]
+    );
+  };
+
+  const handleManageMember = (member: HouseholdMember) => {
+    Alert.alert(member.name, undefined, [
+      { text: t('householdSettingsScreen.makeOwner'), onPress: () => handleMakeOwner(member) },
+      { text: t('householdSettingsScreen.removeMember'), style: 'destructive', onPress: () => handleRemoveMember(member._id, member.name) },
+      { text: t('common.cancel'), style: 'cancel' },
+    ]);
   };
 
   const handleUnblock = (person: BlockedPerson) => {
@@ -507,7 +540,6 @@ export const HouseholdSettingsScreen: React.FC<{ navigation: any }> = ({ navigat
         <Group>
           {selectedHousehold.members.map((m, index) => {
             const role = roleForMember(m);
-            const canRemove = isOwner && role === 'member';
             return (
               <MemberRow
                 key={m._id}
@@ -516,9 +548,8 @@ export const HouseholdSettingsScreen: React.FC<{ navigation: any }> = ({ navigat
                 avatarUrl={m.avatarUrl}
                 role={role}
                 roleLabel={role === 'owner' ? t('householdSettingsScreen.owner') : t('householdSettingsScreen.member')}
-                showRemove={canRemove}
-                removing={removingMemberId === m._id}
-                onRemove={canRemove ? () => handleRemoveMember(m._id, m.name) : undefined}
+                busy={busyMemberId === m._id}
+                onManage={isOwner && role === 'member' ? () => handleManageMember(m) : undefined}
                 isLast={index === selectedHousehold.members.length - 1}
               />
             );

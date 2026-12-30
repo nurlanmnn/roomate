@@ -162,7 +162,7 @@ export default {
     deleteModalBody:
       "Esto elimina tu cuenta de forma permanente. Introduce tu contraseña y escribe DELETE (en inglés) para confirmar. Los gastos, pagos y fotos de recibos que compartiste se quedan en el hogar, sin tu nombre.",
     ownsHouseholdTitle: "%{household} es tuyo",
-    ownsHouseholdShared: "Sal del hogar para cederlo a otro miembro o elimínalo para todos. Después podrás eliminar tu cuenta.",
+    ownsHouseholdShared: "Cede el hogar a otro miembro o elimínalo para todos. Después podrás eliminar tu cuenta.",
     ownsHouseholdAlone: "Eres su único miembro. Elimina primero el hogar y después podrás eliminar tu cuenta.",
     typeDelete: 'Escribe DELETE',
     typeDeleteHint: 'Escribe la palabra DELETE en mayúsculas (inglés).',
@@ -228,8 +228,12 @@ export default {
     actions: 'Acciones',
     leaveHousehold: 'Abandonar hogar',
     leaveHouseholdHint: 'Serás eliminado de este hogar.',
-    leaveOwnerHint:
-      'Como propietario, al salir se transferirá la propiedad a otro miembro si queda más de una persona.',
+    leaveOwnerHint: "Si sales, la propiedad pasará a otro miembro.",
+    leaveOwnerConfirm: "%{name} pasará a tener la propiedad del hogar. Si prefieres a otra persona, cédeselo antes de salir.",
+    manageMember: "Opciones",
+    makeOwner: "Hacer propietario",
+    makeOwnerTitle: "¿Hacer propietario a %{name}?",
+    makeOwnerBody: "Podrá cambiar la configuración y eliminar miembros. Tú seguirás en el hogar como miembro.",
     deleteHouseholdHint: 'Elimina este hogar y los datos relacionados para todos, de forma permanente.',
     failedToLeave: 'No se pudo abandonar el hogar',
     deleted: 'El hogar se ha eliminado correctamente',

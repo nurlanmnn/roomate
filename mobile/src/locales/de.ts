@@ -162,7 +162,7 @@ export default {
     deleteModalBody:
       "Dies löscht Ihr Konto dauerhaft. Geben Sie Ihr Passwort ein und tippen Sie DELETE (Englisch) zur Bestätigung. Von Ihnen geteilte Ausgaben, Zahlungen und Belegfotos bleiben im Haushalt, ohne Ihren Namen.",
     ownsHouseholdTitle: "%{household} gehört Ihnen",
-    ownsHouseholdShared: "Verlassen Sie den Haushalt, um ihn an ein anderes Mitglied zu übergeben, oder löschen Sie ihn für alle. Danach können Sie Ihr Konto löschen.",
+    ownsHouseholdShared: "Machen Sie ein anderes Mitglied zum Eigentümer oder löschen Sie den Haushalt für alle. Danach können Sie Ihr Konto löschen.",
     ownsHouseholdAlone: "Sie sind das einzige Mitglied. Löschen Sie zuerst den Haushalt, danach können Sie Ihr Konto löschen.",
     typeDelete: 'DELETE eingeben',
     typeDeleteHint: 'Geben Sie das Wort DELETE in Großbuchstaben ein (Englisch).',
@@ -228,8 +228,12 @@ export default {
     actions: 'Aktionen',
     leaveHousehold: 'Haushalt verlassen',
     leaveHouseholdHint: 'Sie werden aus diesem Haushalt entfernt.',
-    leaveOwnerHint:
-      'Als Inhaber wird beim Verlassen die Eigentümerschaft übertragen, wenn mehr als eine Person bleibt.',
+    leaveOwnerHint: "Wenn Sie gehen, übernimmt ein anderes Mitglied den Haushalt.",
+    leaveOwnerConfirm: "%{name} übernimmt den Haushalt. Wenn es jemand anderes sein soll, übergeben Sie ihn vorher selbst.",
+    manageMember: "Optionen",
+    makeOwner: "Zum Eigentümer machen",
+    makeOwnerTitle: "%{name} zum Eigentümer machen?",
+    makeOwnerBody: "Diese Person kann dann die Einstellungen ändern und Mitglieder entfernen. Sie bleiben Mitglied im Haushalt.",
     deleteHouseholdHint: 'Entfernt diesen Haushalt und zugehörige Daten für alle dauerhaft.',
     failedToLeave: 'Haushalt konnte nicht verlassen werden',
     deleted: 'Haushalt wurde erfolgreich gelöscht',

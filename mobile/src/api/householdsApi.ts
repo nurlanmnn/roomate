@@ -115,6 +115,12 @@ export const householdsApi = {
     return response.data;
   },
 
+  /** Owner only: hands the household to another member. The caller stays as a member. */
+  makeOwner: async (householdId: string, userId: string): Promise<Household> => {
+    const response = await apiClient.instance.post(`/households/${householdId}/owner`, { userId });
+    return response.data;
+  },
+
   /** Owner only. */
   getBlocked: async (householdId: string): Promise<BlockedPerson[]> => {
     const response = await apiClient.instance.get(`/households/${householdId}/blocked`);

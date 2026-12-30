@@ -92,6 +92,6 @@ Notes for the reviewer:
 >
 > Notifications are optional and requested after joining a household. They cover new expenses, payments, events and chore turns, and can be turned off by category in Settings > Notifications.
 >
-> Content is private to a household that people join by invitation; nothing is public. To report someone: tap a person on Home, then Report. Reports reach us by email and we review them within 24 hours. To block someone (household owner): tap the household name at the top of Home, then Household settings > remove a member > Remove and block. Terms of use, privacy policy and Contact us are in Settings.
+> Content is private to a household that people join by invitation; nothing is public. To report someone: tap a person on Home, then Report. Reports reach us by email and we review them within 24 hours. To block someone (household owner): tap the household name at the top of Home, then Household settings > the ... button next to a member > Remove member > Remove and block. Terms of use, privacy policy and Contact us are in Settings.
 >
-> Account deletion: Settings > tap the name at the top > Delete account. A household the person owns has to be handed over (by leaving it) or deleted first; the app says which one and opens its settings.
+> Account deletion: Settings > tap the name at the top > Delete account. A household the person owns has to be handed to another member (Household settings > ... > Make owner) or deleted first; the app says which one and opens its settings.

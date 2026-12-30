@@ -12,9 +12,10 @@ interface MemberRowProps {
   avatarUrl?: string;
   role: 'owner' | 'member';
   roleLabel: string;
-  showRemove?: boolean;
-  removing?: boolean;
-  onRemove?: () => void;
+  /** Being removed or made owner. */
+  busy?: boolean;
+  /** Opens what the owner can do with this member. */
+  onManage?: () => void;
   isLast?: boolean;
 }
 
@@ -24,9 +25,8 @@ export const MemberRow: React.FC<MemberRowProps> = ({
   avatarUrl,
   role,
   roleLabel,
-  showRemove,
-  removing,
-  onRemove,
+  busy,
+  onManage,
 }) => {
   const colors = useThemeColors();
   const { t } = useLanguage();
@@ -41,19 +41,19 @@ export const MemberRow: React.FC<MemberRowProps> = ({
       {role === 'owner' ? (
         <AppText style={[styles.role, { color: colors.textSecondary }]}>{roleLabel}</AppText>
       ) : null}
-      {showRemove && onRemove ? (
+      {onManage ? (
         <Pressable
-          onPress={onRemove}
-          disabled={removing}
+          onPress={onManage}
+          disabled={busy}
           accessibilityRole="button"
-          accessibilityLabel={`${t('householdSettingsScreen.removeMember')}: ${name}`}
-          accessibilityState={{ disabled: Boolean(removing), busy: Boolean(removing) }}
-          style={({ pressed }) => [styles.remove, pressed && styles.pressed]}
+          accessibilityLabel={`${t('householdSettingsScreen.manageMember')}: ${name}`}
+          accessibilityState={{ disabled: Boolean(busy), busy: Boolean(busy) }}
+          style={({ pressed }) => [styles.manage, pressed && styles.pressed]}
         >
-          {removing ? (
-            <ActivityIndicator size="small" color={colors.danger} />
+          {busy ? (
+            <ActivityIndicator size="small" color={colors.textSecondary} />
           ) : (
-            <Icon name="person-remove" size={22} color={colors.danger} />
+            <Icon name="more" size={22} color={colors.textSecondary} />
           )}
         </Pressable>
       ) : null}
@@ -86,7 +86,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
     flexShrink: 1,
   },
-  remove: {
+  manage: {
     minWidth: 44,
     minHeight: 44,
     alignItems: 'center',

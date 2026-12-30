@@ -610,6 +610,61 @@ router.post('/:id/regenerate-invite', authMiddleware, async (req: Request, res: 
   }
 });
 
+// POST /households/:id/owner - Transfer ownership (owner only)
+router.post('/:id/owner', authMiddleware, async (req: Request, res: Response) => {
+  try {
+    const userId = req.user?.userId;
+    if (!userId) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const { id } = householdIdParamsSchema.parse(req.params);
+    const { userId: targetId } = z.object({ userId: objectIdSchema }).parse(req.body);
+    const household = await Household.findById(id);
+    if (!household) {
+      return res.status(404).json({ error: 'Household not found' });
+    }
+    if (household.ownerId.toString() !== userId) {
+      return res.status(403).json({ error: 'Only the owner can transfer ownership' });
+    }
+    if (household.ownerId.equals(targetId)) {
+      return res.status(400).json({ error: 'Member is already the owner' });
+    }
+    const targetIdObj = new mongoose.Types.ObjectId(targetId);
+    if (!household.members.some(m => m.equals(targetIdObj))) {
+      return res.status(404).json({ error: 'Member not found in this household' });
+    }
+
+    const updatedHousehold = await Household.findOneAndUpdate(
+      { _id: id, ownerId: userId, members: targetIdObj },
+      { $set: { ownerId: targetIdObj } },
+      { new: true }
+    );
+    if (!updatedHousehold) {
+      return res.status(409).json({ error: 'The household just changed. Try again.' });
+    }
+    await updatedHousehold.populate([
+      { path: 'ownerId', select: USER_SUMMARY_SELECT },
+      { path: 'members', select: USER_SUMMARY_SELECT },
+    ]);
+
+    runInBackground((async () => {
+      const actor = await User.findById(userId).select('name').lean();
+      if (actor) {
+        await notificationService.notifyOwnerChanged(targetId, actor.name, false, updatedHousehold.name, id);
+      }
+    })(), 'Notification');
+
+    res.json(updatedHousehold);
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+    }
+    console.error('Transfer ownership error:', safeError(error));
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
 // POST /households/:id/leave
 router.post('/:id/leave', authMiddleware, async (req: Request, res: Response) => {
   try {
@@ -629,30 +684,53 @@ router.post('/:id/leave', authMiddleware, async (req: Request, res: Response) =>
       return res.status(403).json({ error: 'Not a member of this household' });
     }
 
+    const userIdObj = new mongoose.Types.ObjectId(userId);
     const isOwner = household.ownerId.toString() === userId;
 
-    if (isOwner) {
-      // Owner is leaving - transfer ownership or delete household
-      if (household.members.length === 1) {
-        // Owner is the only member - delete the household
-        await Household.findByIdAndDelete(id);
-        return res.json({ success: true, deleted: true });
+    if (household.members.length === 1) {
+      const deletedHousehold = await Household.findOneAndDelete({
+        _id: id, ownerId: household.ownerId, members: { $all: [userIdObj], $size: 1 },
+      });
+      if (!deletedHousehold) {
+        return res.status(409).json({ error: 'The household just changed. Try again.' });
       }
-
-      // Transfer ownership to the next member (2nd person who joined)
-      const remainingMembers = household.members.filter(m => m.toString() !== userId);
-      const newOwner = remainingMembers[0]; // First remaining member becomes owner
-      
-      household.ownerId = newOwner;
-      household.members = remainingMembers;
-      await household.save();
-
-      return res.json({ success: true, newOwnerId: newOwner.toString() });
+      return res.json({ success: true, deleted: true });
     }
 
-    // Regular member leaving
-    household.members = household.members.filter(m => m.toString() !== userId);
-    await household.save();
+    const newOwner = isOwner ? household.members.find(m => m.toString() !== userId)! : undefined;
+    const updatedHousehold = await Household.findOneAndUpdate(
+      {
+        _id: id,
+        ownerId: isOwner ? userIdObj : { $ne: userIdObj },
+        members: { $all: newOwner ? [userIdObj, newOwner] : [userIdObj] },
+      },
+      {
+        $pull: { members: userIdObj, notificationMutedBy: userIdObj },
+        ...(newOwner ? { $set: { ownerId: newOwner } } : {}),
+      },
+      { new: true }
+    );
+    if (!updatedHousehold) {
+      return res.status(409).json({ error: 'The household just changed. Try again.' });
+    }
+
+    runInBackground((async () => {
+      const actor = await User.findById(userId).select('name').lean();
+      if (!actor) return;
+      await Promise.all([
+        notificationService.notifyMemberLeft(
+          updatedHousehold.members.map(String).filter(id => id !== newOwner?.toString()),
+          userId, actor.name, updatedHousehold.name, id
+        ),
+        ...(newOwner ? [notificationService.notifyOwnerChanged(
+          newOwner.toString(), actor.name, true, updatedHousehold.name, id
+        )] : []),
+      ]);
+    })(), 'Notification');
+
+    if (newOwner) {
+      return res.json({ success: true, newOwnerId: newOwner.toString() });
+    }
 
     res.json({ success: true });
   } catch (error) {

@@ -162,7 +162,7 @@ export default {
     deleteModalBody:
       "Bu işlem hesabınızı kalıcı olarak siler. Onaylamak için şifrenizi girin ve DELETE (İngilizce) yazın. Paylaştığınız harcamalar, ödemeler ve fiş fotoğrafları adınız olmadan evde kalır.",
     ownsHouseholdTitle: "%{household} evinin sahibi sizsiniz",
-    ownsHouseholdShared: "Evi başka bir üyeye devretmek için evden ayrılın ya da herkes için silin. Ardından hesabınızı silebilirsiniz.",
+    ownsHouseholdShared: "Başka bir üyeyi ev sahibi yapın ya da evi herkes için silin. Ardından hesabınızı silebilirsiniz.",
     ownsHouseholdAlone: "Evin tek üyesi sizsiniz. Önce evi silin, ardından hesabınızı silebilirsiniz.",
     typeDelete: 'DELETE yazın',
     typeDeleteHint: 'DELETE kelimesini büyük harflerle yazın (İngilizce).',
@@ -228,8 +228,12 @@ export default {
     actions: 'İşlemler',
     leaveHousehold: 'Evden ayrıl',
     leaveHouseholdHint: 'Bu evden çıkarılırsınız.',
-    leaveOwnerHint:
-      'Sahip olarak ayrılırsanız ve birden fazla kişi kalıyorsa sahiplik başka bir üyeye aktarılır.',
+    leaveOwnerHint: "Ayrılırsanız evin sahibi başka bir üye olur.",
+    leaveOwnerConfirm: "%{name} evin sahibi olacak. Başka birini seçmek için önce onu ev sahibi yapın.",
+    manageMember: "Seçenekler",
+    makeOwner: "Ev sahibi yap",
+    makeOwnerTitle: "%{name} evin sahibi olsun mu?",
+    makeOwnerBody: "Ayarları değiştirebilir ve üyeleri çıkarabilir. Siz üye olarak evde kalırsınız.",
     deleteHouseholdHint: 'Bu evi ve ilgili verileri herkes için kalıcı olarak kaldırır.',
     deleteHousehold: 'Evi sil',
     removeMember: 'Üyeyi çıkar',

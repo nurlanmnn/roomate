@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { User, DEFAULT_NOTIFICATION_PREFERENCES } from '../models/User';
 import { EmailVerificationToken } from '../models/EmailVerificationToken';
 import { Household } from '../models/Household';
+import { notificationService } from '../services/notificationService';
 import { authMiddleware, invalidateSessionCache } from '../middleware/auth';
 import { sendVerificationEmail, sendEmailChangeVerificationEmail, sendPasswordResetEmail } from '../config/mail';
 import mongoose from 'mongoose';
@@ -542,6 +543,8 @@ router.post('/delete-account', authMiddleware, async (req: Request, res: Respons
       });
     }
 
+    const households = await Household.find({ members: userIdObj }).select('members name').lean();
+
     // Remove user from household memberships, block lists and mute lists.
     await Household.updateMany(
       { $or: [{ members: userIdObj }, { blockedUserIds: userIdObj }, { notificationMutedBy: userIdObj }] },
@@ -554,6 +557,13 @@ router.post('/delete-account', authMiddleware, async (req: Request, res: Respons
     // Delete user
     await User.deleteOne({ _id: userIdObj });
     invalidateSessionCache(userId);
+
+    runInBackground(
+      Promise.all(households.map((household) => notificationService.notifyMemberLeft(
+        household.members.map(String), userId, user.name, household.name, household._id.toString()
+      ))),
+      'Notification'
+    );
 
     res.json({ success: true });
   } catch (error) {
