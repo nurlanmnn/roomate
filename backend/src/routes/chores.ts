@@ -13,14 +13,14 @@ const router = express.Router();
 const createChoreSchema = z.object({
   householdId: objectIdSchema,
   name: trimmedString(1, 100),
-  rotationOrder: z.array(objectIdSchema).min(1), // user IDs
+  rotationOrder: z.array(objectIdSchema).min(1).max(100), // user IDs
   frequency: z.enum(['weekly', 'biweekly']),
   startDate: isoDateSchema,
 });
 
 const updateChoreSchema = z.object({
   name: trimmedString(1, 100).optional(),
-  rotationOrder: z.array(objectIdSchema).min(1).optional(),
+  rotationOrder: z.array(objectIdSchema).min(1).max(100).optional(),
   frequency: z.enum(['weekly', 'biweekly']).optional(),
   startDate: isoDateSchema.optional(),
 });
@@ -111,8 +111,9 @@ router.get('/household/:householdId/schedule', authMiddleware, async (req: Reque
     const fromDate = from ? calendarDay(from) : serverToday();
     const toDate = to ? calendarDay(to) : new Date(fromDate.getTime() + 28 * 24 * 60 * 60 * 1000);
     const fromTime = fromDate.getTime();
-    const toTime = toDate.getTime();
     const msPerDay = 24 * 60 * 60 * 1000;
+    // The list is built in memory, so a huge range could take the server down.
+    const toTime = Math.min(toDate.getTime(), fromTime + 370 * msPerDay);
 
     const chores = await ChoreRotation.find({ householdId })
       .populate('rotationOrder', USER_SUMMARY_SELECT)

@@ -6,7 +6,7 @@ import { ShoppingList } from '../models/ShoppingList';
 import { authMiddleware } from '../middleware/auth';
 import { getShoppingStats, getShoppingLists, getShoppingPage, shoppingItemsQuery } from '../utils/householdReads';
 import { checkHouseholdMember } from '../utils/householdAccess';
-import { booleanQuerySchema, objectIdSchema, optionalTrimmedString, trimmedString } from '../utils/validation';
+import { booleanQuerySchema, objectIdSchema, optionalTrimmedString, trimmedString, positiveAmount, typedAmount } from '../utils/validation';
 import { USER_SUMMARY_SELECT } from '../utils/mediaLinks';
 
 const router = express.Router();
@@ -241,20 +241,12 @@ const createShoppingItemSchema = z.object({
   listId: objectIdSchema,
   name: trimmedString(1, 120),
   quantity: z.union([
-    z.number().int().positive(),
-    z.string().transform((val) => {
-      if (!val || val.trim() === '') return undefined;
-      const num = parseInt(val, 10);
-      return isNaN(num) ? undefined : num;
-    }),
+    positiveAmount.int(),
+    z.string().transform((val) => typedAmount(val, (text) => parseInt(text, 10))),
   ]).optional(),
   weight: z.union([
-    z.number().int().positive(),
-    z.string().transform((val) => {
-      if (!val || val.trim() === '') return undefined;
-      const num = parseInt(val, 10);
-      return isNaN(num) ? undefined : num;
-    }),
+    positiveAmount.int(),
+    z.string().transform((val) => typedAmount(val, (text) => parseInt(text, 10))),
   ]).optional(),
   weightUnit: z.enum(['lbs', 'kg', 'g', 'oz', 'liter', 'ml', 'fl oz', 'cup', 'pint', 'quart', 'gallon']).optional(),
   category: optionalTrimmedString(80),
@@ -274,35 +266,16 @@ const updateShoppingItemSchema = z.object({
   // null clears the stored value
   quantity: z.union([
     z.null(),
-    z.number().int().positive(),
-    z.string().transform((val) => {
-      if (!val || val.trim() === '') return undefined;
-      const num = parseInt(val, 10);
-      if (isNaN(num) || num <= 0) return undefined;
-      return num;
-    }),
+    positiveAmount.int(),
+    z.string().transform((val) => typedAmount(val, (text) => parseInt(text, 10))),
     z.undefined(),
   ]).optional(),
   weight: z.union([
     z.null(),
-    z.number().positive(),
-    z.string().transform((val) => {
-      if (!val || val.trim() === '') return undefined;
-      // Reject strings that look like weight units
-      const weightUnits = ['lbs', 'kg', 'g', 'oz', 'liter', 'ml', 'fl oz', 'cup', 'pint', 'quart', 'gallon', 'k'];
-      if (weightUnits.includes(val.toLowerCase().trim())) {
-        return undefined;
-      }
-      // Try parsing as float (for decimal weights like 1.5)
-      const num = parseFloat(val);
-      if (isNaN(num) || num <= 0) return undefined;
-      return num;
-    }),
+    positiveAmount,
+    z.string().transform((val) => typedAmount(val, parseFloat)),
     z.undefined(),
-  ]).optional().refine((val) => {
-    // Final check: ensure value is empty or a valid positive number
-    return val === undefined || val === null || (typeof val === 'number' && !isNaN(val) && val > 0);
-  }, { message: 'Weight must be a positive number' }),
+  ]).optional(),
   weightUnit: z.enum(['lbs', 'kg', 'g', 'oz', 'liter', 'ml', 'fl oz', 'cup', 'pint', 'quart', 'gallon']).nullable().optional(),
   category: optionalTrimmedString(80),
   isShared: z.boolean().optional(),

@@ -20,9 +20,9 @@ export const invalidateSessionCache = (userId: string): void => {
   sessionCache.delete(userId);
 };
 
-const getSessionState = async (userId: string): Promise<SessionState> => {
+const getSessionState = async (userId: string, fresh: boolean): Promise<SessionState> => {
   const cached = sessionCache.get(userId);
-  if (cached && cached.expiresAt > Date.now()) return cached.state;
+  if (!fresh && cached && cached.expiresAt > Date.now()) return cached.state;
   sessionCache.delete(userId);
   if (sessionCache.size >= SESSION_CACHE_MAX) {
     sessionCache.delete(sessionCache.keys().next().value!);
@@ -63,7 +63,9 @@ export const authMiddleware = async (
   }
 
   try {
-    const user = await getSessionState(decoded.userId);
+    // Another server instance may have ended this session since it was cached here. Reading can lag
+    // by a minute, but nothing may be changed with it.
+    const user = await getSessionState(decoded.userId, req.method !== 'GET');
     if (!user || isSessionRevoked(decoded.iat, user.sessionsValidAfter)) {
       res.status(401).json({ error: 'Invalid or expired token', code: 'SESSION_INVALID' });
       return;

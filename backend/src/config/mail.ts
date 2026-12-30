@@ -186,6 +186,22 @@ export const sendEmailChangeVerificationEmail = async (
   });
 };
 
+/** Tells the old address, so nobody can quietly take over an account from an unlocked phone. */
+export const sendEmailChangedNotice = async (email: string, name: string): Promise<void> => {
+  const safeName = escapeHtml(name);
+  const inner = `
+  <h1 style="font-family:Segoe UI,Roboto,Helvetica,Arial,sans-serif;font-size:20px;font-weight:600;color:#0f172a;margin:0 0 12px;line-height:1.35;">Your email was changed, ${safeName}</h1>
+  <p style="font-family:Segoe UI,Roboto,Helvetica,Arial,sans-serif;font-size:15px;color:#475569;line-height:1.55;margin:0 0 8px;">Your Roomate account now uses a different email address, so this one no longer works for logging in.</p>
+  <p style="font-family:Segoe UI,Roboto,Helvetica,Arial,sans-serif;font-size:14px;color:#475569;line-height:1.55;margin:0;">If you did not change it, contact us right away at <a href="https://roomate-api.vercel.app/legal/support">roomate-api.vercel.app/legal/support</a>.</p>
+  `;
+
+  await sendEmail({
+    to: email,
+    subject: 'Your email was changed — Roomate',
+    html: wrapEmailHtml(inner),
+  });
+};
+
 export const sendPasswordResetEmail = async (
   email: string,
   name: string,
