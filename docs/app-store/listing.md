@@ -74,6 +74,28 @@ Matches `mobile/ios/RoommateApp/PrivacyInfo.xcprivacy` and the privacy policy; c
 | Customer support | Reports about another person, sent from the app |
 | User ID, Device ID | Account and push notification token |
 
+## Age rating answers (App Information)
+
+Checked against Apple's definitions on December 30, 2026. Expected result: 4+ (Brazil and a few others show their own label).
+
+| Question | Answer | Why |
+|---|---|---|
+| Parental controls, age assurance | No | None in the app |
+| Unrestricted web access | No | Only our own legal pages open |
+| User-generated content | Yes | People add names, photos and notes. They stay inside a private household, but answering yes matches the report and block tools |
+| Social media | No | No feed, likes or public posts |
+| Messaging and chat | No | Notes belong to an expense or event; people can't write to each other |
+| Shared location | No | The app never reads the phone's location. The optional household address is typed in |
+| Advertising | No | None |
+| Dating and relationships | No | None |
+| Mature themes, medical, sexual content, violence, gambling, contests, loot boxes | None | Not part of the app |
+
+## Other settings
+
+- Content rights: uses third-party content (address suggestions from OpenStreetMap, via Photon), with the right to use it.
+- Release: manual, so it goes public only when we choose.
+- Mainland China: left out; it needs two extra filings.
+
 ## Export compliance
 
 Only standard HTTPS encryption (`ITSAppUsesNonExemptEncryption` is `false`).
