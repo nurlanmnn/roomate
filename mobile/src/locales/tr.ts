@@ -226,8 +226,6 @@ export default {
     regenerateConfirmBody:
       'Eski kod hemen geçersiz olur. Eski koda sahip olanlar yeni kodu almalıdır.',
     actions: 'İşlemler',
-    switchHousehold: 'Evi değiştir',
-    switchHouseholdHint: 'Çalışmak için farklı bir ev seçin',
     leaveHousehold: 'Evden ayrıl',
     leaveHouseholdHint: 'Bu evden çıkarılırsınız.',
     leaveOwnerHint:

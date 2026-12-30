@@ -223,8 +223,6 @@ export default {
     regenerateConfirmTitle: 'Regenerate invite code?',
     regenerateConfirmBody: 'The old code stops working immediately. Anyone with the old code will need the new one.',
     actions: 'Actions',
-    switchHousehold: 'Switch household',
-    switchHouseholdHint: 'Choose a different household to work in',
     leaveHousehold: 'Leave household',
     leaveHouseholdHint: 'You will be removed from this household.',
     leaveOwnerHint: 'As owner, leaving transfers ownership to another member if more than one person remains.',

@@ -97,6 +97,7 @@ System face throughout, via `AppText`, so Dynamic Type works. Large figures cap 
 - Rows are at least 60 high and grow instead of truncating. No separator under the last row of a run.
 - Tab screens draw their own title with `ScreenHeader`; pushed screens get `PageHeader` (the app's own back button, not the system's). A page's title is never repeated as a heading beneath it.
 - Forms are label on the left, value on the right. Create and edit open as sheets.
+- The household lives behind its name on Home (`HouseholdSheet`: switch, invite, settings, create or join). Settings, behind the profile picture, is only about the person and the app.
 - Long lists load 30 to 50 rows before offering more.
 
 ## Components

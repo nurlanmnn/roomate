@@ -226,8 +226,6 @@ export default {
     regenerateConfirmBody:
       'L’ancien code cesse de fonctionner immédiatement. Les personnes qui l’avaient auront besoin du nouveau.',
     actions: 'Actions',
-    switchHousehold: 'Changer de foyer',
-    switchHouseholdHint: 'Choisissez un autre foyer à utiliser',
     leaveHousehold: 'Quitter le foyer',
     leaveHouseholdHint: 'Vous serez retiré de ce foyer.',
     leaveOwnerHint:

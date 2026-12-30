@@ -10,11 +10,14 @@ import { useAuth } from '../../context/AuthContext';
 import { useInvite } from '../../hooks/useInvite';
 import { useLanguage } from '../../context/LanguageContext';
 import { Event } from '../../api/eventsApi';
+import type { Household } from '../../api/householdsApi';
 import { PairwiseBalance, HomeExpenseSummary } from '../../api/expensesApi';
 import { choresApi, ChoreRotation } from '../../api/choresApi';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { HeaderIconButton } from '../../components/ui/ScreenHeader';
 import { Circles, CIRCLES_HEIGHT } from '../../components/Home/Circles';
+import { CreateHouseholdSheet } from '../../components/Household/CreateHouseholdSheet';
+import { HouseholdSheet } from '../../components/Household/HouseholdSheet';
 import { CheckCircle, ListRow, RowIcon } from '../../components/ui/ListRow';
 import { circleLayout, CirclePerson } from '../../utils/circleLayout';
 import { useChoreCompletion } from '../../hooks/useChoreCompletion';
@@ -60,6 +63,10 @@ export const HomeScreen: React.FC = () => {
   const [loadError, setLoadError] = useState(false);
   /** True only after a successful home fetch: avoids showing "setup" when the API failed and state stayed empty. */
   const [dashboardLoadOk, setDashboardLoadOk] = useState(!!initialSnapshot);
+  const [householdOpen, setHouseholdOpen] = useState(false);
+  const [creating, setCreating] = useState(false);
+  // Tapped together with something that opens a page, the sheet can't appear; without this it would stay stuck.
+  useFocusEffect(React.useCallback(() => () => setHouseholdOpen(false), []));
   const scrollRef = useRef<ScrollView>(null);
   /** Only the latest home fetch may commit. */
   const loadGenRef = useRef(0);
@@ -235,6 +242,12 @@ export const HomeScreen: React.FC = () => {
     navigation.navigate('Expenses');
   };
 
+  const openHousehold = (household: Household) => {
+    setSelectedHousehold(household);
+    // Reset, so no tab keeps showing the previous household.
+    navigation.getParent()?.reset({ index: 0, routes: [{ name: 'Main' }] });
+  };
+
   if (!selectedHousehold) {
     return (
       <View style={[styles.root, styles.centered, { backgroundColor: colors.background }]}>
@@ -309,9 +322,9 @@ export const HomeScreen: React.FC = () => {
         <View style={{ paddingTop: insets.top + spacing.xs }}>
           <View style={styles.topRow}>
             <PressableScale
-              onPress={() => navigation.getParent()?.navigate('HouseholdSelect')}
+              onPress={() => setHouseholdOpen(true)}
               accessibilityRole="button"
-              accessibilityLabel={`${selectedHousehold.name}. ${t('householdSettingsScreen.switchHousehold')}`}
+              accessibilityLabel={`${selectedHousehold.name}. ${t('household.yourHouseholds')}`}
               hitSlop={8}
               style={({ pressed }) => [styles.switcher, pressed && styles.pressed]}
             >
@@ -488,6 +501,14 @@ export const HomeScreen: React.FC = () => {
           ) : null}
         </View>
       </ScrollView>
+      <HouseholdSheet
+        visible={householdOpen}
+        onClose={() => setHouseholdOpen(false)}
+        onSwitch={openHousehold}
+        onOpenSettings={() => navigation.getParent()?.navigate('HouseholdSettings')}
+        onCreate={() => setCreating(true)}
+      />
+      <CreateHouseholdSheet visible={creating} onClose={() => setCreating(false)} onCreated={openHousehold} />
     </View>
   );
 };

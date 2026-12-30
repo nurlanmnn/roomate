@@ -226,8 +226,6 @@ export default {
     regenerateConfirmBody:
       'El código anterior deja de funcionar al instante. Quien tuviera el antiguo necesitará el nuevo.',
     actions: 'Acciones',
-    switchHousehold: 'Cambiar de hogar',
-    switchHouseholdHint: 'Elige otro hogar con el que trabajar',
     leaveHousehold: 'Abandonar hogar',
     leaveHouseholdHint: 'Serás eliminado de este hogar.',
     leaveOwnerHint:

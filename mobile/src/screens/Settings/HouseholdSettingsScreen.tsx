@@ -248,14 +248,6 @@ export const HouseholdSettingsScreen: React.FC<{ navigation: any }> = ({ navigat
     );
   };
 
-  const handleSwitchHousehold = () => {
-    setSelectedHousehold(null);
-    navigation.reset({
-      index: 0,
-      routes: [{ name: 'HouseholdSelect' }],
-    });
-  };
-
   const handleLeaveHousehold = async () => {
     if (!selectedHousehold) return;
     let message = t('householdSettingsScreen.leaveConfirm');
@@ -334,6 +326,7 @@ export const HouseholdSettingsScreen: React.FC<{ navigation: any }> = ({ navigat
     try {
       setRemovingMemberId(memberId);
       setSelectedHousehold(await householdsApi.removeMember(selectedHousehold._id, memberId, block));
+      invalidateCache('households:list');
       if (block) await loadBlocked();
     } catch (error: unknown) {
       const err = error as { response?: { data?: { error?: string } } };
@@ -557,14 +550,6 @@ export const HouseholdSettingsScreen: React.FC<{ navigation: any }> = ({ navigat
             subtitle={t('householdSettingsScreen.muteHouseholdSubtitle')}
             value={householdMuted}
             onValueChange={handleToggleHouseholdMute}
-          />
-          <GroupRow
-            titleLines={0}
-            title={t('householdSettingsScreen.switchHousehold')}
-            subtitle={t('householdSettingsScreen.switchHouseholdHint')}
-            icon="swap"
-            onPress={handleSwitchHousehold}
-            chevron
           />
         </Group>
 
