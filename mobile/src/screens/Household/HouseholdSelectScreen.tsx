@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   View,
   StyleSheet,
@@ -28,7 +28,7 @@ import { useThemeColors, fontSizes, fontWeights, spacing } from '../../theme';
 import { AppText } from '../../components/AppText';
 import { HeaderIconButton, ScreenHeader } from '../../components/ui/ScreenHeader';
 import { PrimaryButton } from '../../components/PrimaryButton';
-import { Level } from '../../components/Home/Level';
+import { Circles } from '../../components/Home/Circles';
 import { LoadFailed } from '../../components/ui/LoadFailed';
 import { authErrorMessage } from '../../utils/authErrorMessage';
 import { getCached, dedupedFetch, invalidateCache } from '../../utils/queryCache';
@@ -51,7 +51,8 @@ export const HouseholdSelectScreen: React.FC<{ navigation: any }> = ({ navigatio
     guessDefaultCurrencyFromLocale(Localization.getLocales()[0]?.languageTag)
   );
   const [saving, setSaving] = useState(false);
-  const shortScreen = useWindowDimensions().height < 700;
+  const { width, height } = useWindowDimensions();
+  const shortScreen = height < 700;
   const [addressFocused, setAddressFocused] = useState(false);
   const createScrollRef = useRef<ScrollView>(null);
   const addressYRef = useRef(0);
@@ -135,6 +136,8 @@ export const HouseholdSelectScreen: React.FC<{ navigation: any }> = ({ navigatio
     if (!createModalVisible) setAddressFocused(false);
   }, [createModalVisible]);
 
+  const setupPeople = useMemo(() => (user ? [{ id: user._id, name: user.name, avatar: user.avatarUrl, me: true }] : []), [user]);
+
   /** Known to have none: the first thing a new account sees. */
   const firstTime = households.length === 0 && !loading && !loadFailed;
 
@@ -150,13 +153,13 @@ export const HouseholdSelectScreen: React.FC<{ navigation: any }> = ({ navigatio
         <View style={styles.setup}>
           <ScrollView style={styles.scrollView} contentContainerStyle={styles.setupContent} bounces={false}>
             <AppText maxFontSizeMultiplier={1.6} style={styles.setupBody}>{t('household.setupBody')}</AppText>
-            <View style={styles.setupLevel} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-              <Level people={[]} settledPeople={user ? [{ id: user._id, name: user.name, avatar: user.avatarUrl }] : []} myId={user?._id} />
+            <View style={styles.setupCircle} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+              <Circles people={setupPeople} width={width - spacing.xl * 2} />
             </View>
           </ScrollView>
           <View style={styles.setupActions}>
             <PrimaryButton title={t('household.createHousehold')} onPress={() => setCreateModalVisible(true)} />
-            <PrimaryButton title={t('household.joinWithCode')} variant="outline" style={{ backgroundColor: colors.canvas }} onPress={startJoining} />
+            <PrimaryButton title={t('household.joinWithCode')} variant="outline" style={{ backgroundColor: colors.tint }} onPress={startJoining} />
           </View>
         </View>
       ) : (
@@ -236,8 +239,8 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>, insetBottom: nu
   setup: { flex: 1 },
   setupContent: { flexGrow: 1 },
   setupBody: { fontSize: 17, lineHeight: 24, color: colors.textSecondary, paddingHorizontal: spacing.xl, paddingTop: spacing.xs },
-  setupLevel: { flexGrow: 1, justifyContent: 'flex-end' },
-  setupActions: { backgroundColor: colors.tint, paddingHorizontal: spacing.xl, paddingTop: spacing.md, paddingBottom: insetBottom + spacing.lg, gap: spacing.md },
+  setupCircle: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', paddingVertical: spacing.xl },
+  setupActions: { paddingHorizontal: spacing.xl, paddingTop: spacing.md, paddingBottom: insetBottom + spacing.lg, gap: spacing.md },
   section: { marginBottom: spacing.lg },
   loadingBlock: { paddingVertical: spacing.xxxl, alignItems: 'center', justifyContent: 'center' },
   actionsSection: { marginTop: spacing.md },

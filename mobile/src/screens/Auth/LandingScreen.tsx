@@ -3,14 +3,14 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import * as Localization from 'expo-localization';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText } from '../../components/AppText';
-import { WelcomeLevel } from '../../components/Home/WelcomeLevel';
+import { WelcomeCircles } from '../../components/Home/WelcomeCircles';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { RoomateMark } from '../../components/ui/RoomateMark';
 import { useInvitation } from '../../context/InviteContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { fontWeights, spacing, useThemeColors } from '../../theme';
 
-/** The first screen: Home's own level with a sample household, instead of pages explaining it. */
+/** The first screen: Home's own circles with a sample household, instead of pages explaining it. */
 export const LandingScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const { t } = useLanguage();
   const { pendingCode } = useInvitation();
@@ -31,16 +31,16 @@ export const LandingScreen: React.FC<{ navigation: any }> = ({ navigation }) => 
           <AppText style={[styles.tagline, { color: colors.textSecondary }]} maxFontSizeMultiplier={1.6}>{t('auth.appTagline')}</AppText>
         </View>
         <View accessible accessibilityRole="image" accessibilityLabel={t('auth.landingSample')}>
-          <WelcomeLevel currency={currency} />
+          <WelcomeCircles currency={currency} />
         </View>
       </ScrollView>
       {/* Outside the scroll, so large text can never push the way in off the screen. */}
-      <View style={[styles.actions, { backgroundColor: colors.tint, paddingBottom: insets.bottom + spacing.lg }]}>
+      <View style={[styles.actions, { paddingBottom: insets.bottom + spacing.lg }]}>
         {pendingCode ? (
           <AppText style={[styles.invited, { color: colors.text }]} maxFontSizeMultiplier={1.6}>{t('household.invitedSignIn')}</AppText>
         ) : null}
         <PrimaryButton title={t('auth.createAccount')} onPress={() => navigation.navigate('Signup')} />
-        <PrimaryButton title={t('auth.login')} onPress={() => navigation.navigate('Login')} variant="outline" style={{ backgroundColor: colors.canvas }} />
+        <PrimaryButton title={t('auth.login')} onPress={() => navigation.navigate('Login')} variant="outline" style={{ backgroundColor: colors.tint }} />
       </View>
     </View>
   );

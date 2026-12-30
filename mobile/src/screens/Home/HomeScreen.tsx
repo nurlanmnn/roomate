@@ -1,5 +1,5 @@
 import { fetchHomeDashboard, homeDashboardKey, HomeDashboardSnapshot } from '../../api/homeDashboard';
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState, useRef, useMemo } from 'react';
 import { Alert, View, StyleSheet, ScrollView, RefreshControl, useWindowDimensions } from 'react-native';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { AppText } from '../../components/AppText';
@@ -14,9 +14,9 @@ import { PairwiseBalance, HomeExpenseSummary } from '../../api/expensesApi';
 import { choresApi, ChoreRotation } from '../../api/choresApi';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { HeaderIconButton } from '../../components/ui/ScreenHeader';
-import { Level } from '../../components/Home/Level';
+import { Circles, CIRCLES_HEIGHT } from '../../components/Home/Circles';
 import { CheckCircle, ListRow, RowIcon } from '../../components/ui/ListRow';
-import { placePeople } from '../../utils/levelLayout';
+import { circleLayout, CirclePerson } from '../../utils/circleLayout';
 import { useChoreCompletion } from '../../hooks/useChoreCompletion';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Amount } from '../../components/ui/Amount';
@@ -215,6 +215,22 @@ export const HomeScreen: React.FC = () => {
   const setupExpenseDone = (homeSummary?.expenseCount ?? 0) > 0;
   const setupShoppingDone = shoppingStats.total > 0;
 
+  // The household as circles: everyone in it, plus anyone who left with money still open.
+  const members = selectedHousehold?.members;
+  const circlePeople = useMemo<CirclePerson[]>(() => {
+    const me = user?._id;
+    const openWith = new Map(balances
+      .filter((b) => b.fromUserId === me || b.toUserId === me)
+      .map((b) => [b.toUserId === me ? b.fromUserId : b.toUserId, { amount: b.amount, owedToMe: b.toUserId === me }]));
+    const people: CirclePerson[] = (members ?? []).map((m) => ({ id: m._id, name: m.name, avatar: m.avatarUrl, me: m._id === me, ...openWith.get(m._id) }));
+    openWith.forEach((open, id) => {
+      if (!people.some((p) => p.id === id)) people.push({ id, name: 'Unknown', ...open });
+    });
+    return people;
+  }, [members, balances, user?._id]);
+  const circlesWidth = width - spacing.xl * 2;
+  const hiddenBalances = useMemo(() => circleLayout(circlePeople, circlesWidth, CIRCLES_HEIGHT).hidden, [circlePeople, circlesWidth]);
+
   const openBalances = () => {
     navigation.navigate('Expenses');
   };
@@ -252,18 +268,8 @@ export const HomeScreen: React.FC = () => {
       : net > 0
         ? t('home.youAreOwed')
         : t('home.youOwe');
-  // Each person on the level speaks for themselves.
+  // Each person's circle speaks for itself.
   const spokenBalance = [heroLabel, settled ? null : formatCurrency(Math.abs(net), currency)].filter(Boolean).join('. ');
-  const levelPeople = myBalances.map((b) => ({ id: b.otherId, name: b.name, avatar: b.avatar, amount: b.amount, owedToMe: b.owedToMe }));
-  const hiddenBalances = placePeople(levelPeople, width).hidden;
-  const flatmates = selectedHousehold.members
-    .filter((m) => m._id !== user?._id)
-    .slice(0, 4)
-    .map((m) => ({ id: m._id, name: m.name, avatar: m.avatarUrl }));
-  // You join the line when that makes the number even, so nobody sits on the pivot.
-  const settledPeople = user && flatmates.length % 2 === 1
-    ? [{ id: user._id, name: user.name, avatar: user.avatarUrl }, ...flatmates]
-    : flatmates;
 
   // A chore ticked here stays, checked, until the screen is left, so a mis-tap can be undone.
   const myChores = user
@@ -290,7 +296,7 @@ export const HomeScreen: React.FC = () => {
     openPeople.length === 1 ? openPerson(openPeople[0].otherId) : navigation.getParent()?.navigate('SettleUp');
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.tint }]}>
+    <View style={[styles.root, { backgroundColor: colors.canvas }]}>
       <ScrollView
         ref={scrollRef}
         style={styles.root}
@@ -300,10 +306,7 @@ export const HomeScreen: React.FC = () => {
           <RefreshControl refreshing={loading} onRefresh={() => { void loadData(); }} tintColor={colors.primary} progressViewOffset={insets.top} />
         }
       >
-        {/* Pulling down shows the ground above the level, not the field below it. */}
-        <View style={[styles.overscrollFill, { backgroundColor: colors.canvas }]} />
-
-        <View style={{ backgroundColor: colors.canvas, paddingTop: insets.top + spacing.xs }}>
+        <View style={{ paddingTop: insets.top + spacing.xs }}>
           <View style={styles.topRow}>
             <PressableScale
               onPress={() => navigation.getParent()?.navigate('HouseholdSelect')}
@@ -333,7 +336,7 @@ export const HomeScreen: React.FC = () => {
             <View style={styles.hero}>
               <LoadingSkeleton width={90} height={18} />
               <LoadingSkeleton width={210} height={54} style={{ marginTop: spacing.sm }} />
-              <View style={styles.levelPlaceholder} />
+              <View style={{ height: CIRCLES_HEIGHT }} />
             </View>
           ) : showSetup ? (
             <>
@@ -354,11 +357,9 @@ export const HomeScreen: React.FC = () => {
                   </View>
                 ) : null}
               </View>
-              <Level
-                people={[]}
-                settledPeople={selectedHousehold.members.slice(0, 4).map((m) => ({ id: m._id, name: m.name, avatar: m.avatarUrl }))}
-                currency={currency}
-              />
+              <View style={styles.circles}>
+                <Circles people={circlePeople} currency={currency} width={circlesWidth} />
+              </View>
             </>
           ) : (
             <>
@@ -387,12 +388,14 @@ export const HomeScreen: React.FC = () => {
                 )}
               </View>
             </PressableScale>
-            <Level people={levelPeople} settledPeople={settledPeople} currency={currency} onPersonPress={openPerson} myId={user?._id} />
+            <View style={styles.circles}>
+              <Circles people={circlePeople} currency={currency} width={circlesWidth} onPersonPress={openPerson} />
+            </View>
             </>
           )}
         </View>
 
-        <View style={[styles.field, { backgroundColor: colors.tint }]}>
+        <View style={styles.field}>
           {loadError ? (
             <View style={[styles.errorBanner, { backgroundColor: colors.dangerSoft }]} accessibilityRole="alert">
               <Icon name="offline" size={20} color={colors.danger} />
@@ -494,7 +497,6 @@ const styles = StyleSheet.create({
   centered: { alignItems: 'center', justifyContent: 'center', padding: spacing.xxl },
   bodyText: { fontSize: fontSizes.md, textAlign: 'center' },
   scrollContent: { flexGrow: 1 },
-  overscrollFill: { position: 'absolute', left: 0, right: 0, top: -600, height: 600 },
   topRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -511,7 +513,7 @@ const styles = StyleSheet.create({
   heroSettled: { fontSize: 52, lineHeight: 72, fontWeight: fontWeights.bold, letterSpacing: -1.6 },
   codeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
   heroCode: { fontSize: 52, lineHeight: 72, fontWeight: fontWeights.bold, letterSpacing: 1, flexShrink: 1 },
-  levelPlaceholder: { height: 226 },
+  circles: { paddingHorizontal: spacing.xl, paddingTop: spacing.lg, paddingBottom: spacing.xl },
   field: { flexGrow: 1, paddingBottom: TAB_BAR_HEIGHT },
   settleButton: { marginHorizontal: spacing.xl, borderRadius: 26, minHeight: 52 },
   moreButton: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },

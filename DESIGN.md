@@ -1,6 +1,6 @@
 ---
 name: Roomate
-description: Household money, shopping and chores as quiet lists on a plain ground, with one picture - the level.
+description: Household money, shopping and chores as quiet lists on a plain ground, with one picture - the circles.
 colors:
   canvas: "#FFFFFF"
   tint: "#EEF1F9"
@@ -69,10 +69,10 @@ Recorded from the code (tokens in `mobile/src/theme/`, components in `mobile/src
 
 ## Overview
 
-**Direction: "Quiet list + level."** Everything is a plain list set straight on the ground. The one picture in the app is **the level**: a line that tips with the household's money and lies flat when everyone is even. It replaced the "House Number" look (cobalt header plaque, condensed signage numerals, white cards on grey).
+**Direction: "Quiet list + circles."** Everything is a plain list set straight on the ground. The one picture in the app is **the circles**: one per person, larger the more money is open with them, all the same size when everyone is settled. They took over from the level (a tipping line) in December 2026, which had nothing to say once everyone was even. The direction replaced the "House Number" look (cobalt header plaque, condensed signage numerals, white cards on grey).
 
 - One plain ground. No cards, boxes, shadows or gradients behind content.
-- The level appears on Home and, lying flat, on the sign-in page. Nowhere else.
+- The circles appear on Home, on the welcome screen as a short moving story, and as a single circle before the first household. Nowhere else.
 - One accent colour. System typeface for everything.
 - The app states facts and never takes sides or nags.
 
@@ -80,7 +80,7 @@ Recorded from the code (tokens in `mobile/src/theme/`, components in `mobile/src
 
 Screens read colours through `useThemeColors()`; never hard-code hex.
 
-- **`canvas`**: the ground of every screen. **`tint`**: the field under the level, inputs, secondary buttons, chips, round icon buttons.
+- **`canvas`**: the ground of every screen. **`tint`**: settled people's circles, inputs, secondary buttons, chips, round icon buttons.
 - **`primary`**: links, active tab, filled button, selected day. Text on it is always `onPrimary`, never literal white (it is dark in dark mode).
 - **`owed` / `owe`**: green and red mark the direction of money only, always beside words that say the same ("Mina owes you", "To Jonas").
 - **`logoRoof` / `logoYou`**: the logo only: cobalt (white on dark) with a periwinkle second dot.
@@ -101,7 +101,7 @@ System face throughout, via `AppText`, so Dynamic Type works. Large figures cap 
 
 ## Components
 
-- **`Level`** (Home): people sit on the line, those you owe on one side and those who owe you on the other. It carries one accessibility sentence with every balance.
+- **`Circles`** (Home, `utils/circleLayout.ts`): you in `primary`, open balances in `primarySoft` with name and amount, settled people small in `tint`. Those you owe sit left of you, those who owe you right. Area follows the amount within limits, so nobody is dwarfed or singled out; at most five open balances, the rest are counted under the button. Each circle is its own button with its own spoken sentence. `WelcomeCircles` tells the same story on the welcome screen, and its circles make way for a finger.
 - **`ListRow`**, `CheckCircle`, `RowIcon`: the standard row. A tick is its own control outside the row's press area so VoiceOver can reach it.
 - **`Group` / `GroupRow`**: the same look for settings-style rows.
 - **`FloatingTabBar`**: four icon tabs in a floating pill plus a round "+" that adds whatever the current tab holds (expense, item, event). The highlight glides to the chosen tab and can be slid along the bar; the tab under it opens on release. Tab names are read by VoiceOver.

@@ -705,7 +705,7 @@ export default {
     codeTries: "Çok fazla deneme. Yeni bir kod iste.",
     landingSample: "Örnek: Sam ve Mia sana borçlu, sen de Leo'ya borçlusun.",
     landingGroceries: "Market alışverişi senden, %{amount}",
-    landingDinner: "Akşam yemeği Leo'dan, %{amount}",
+    landingDinner: "İki kişilik yemek Leo'dan, %{amount}",
   },
 
   // Household Selection

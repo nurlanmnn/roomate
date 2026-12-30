@@ -705,7 +705,7 @@ export default {
     codeTries: "Zu viele Versuche. Fordern Sie einen neuen Code an.",
     landingSample: "Beispiel: Sam und Mia schulden Ihnen Geld, und Sie schulden Leo etwas.",
     landingGroceries: "Sie kaufen ein, %{amount}",
-    landingDinner: "Leo zahlt das Essen, %{amount}",
+    landingDinner: "Leo zahlt Essen für zwei, %{amount}",
   },
 
   // Household Selection
