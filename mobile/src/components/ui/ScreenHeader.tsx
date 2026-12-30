@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, View, ViewStyle } from 'react-native';
 import { Icon, IconName } from './Icon';
+import { SearchBar } from './SearchBar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText } from '../AppText';
 import { PressableScale } from './PressableScale';
@@ -81,6 +82,35 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
   );
 };
 
+type SearchHeaderProps = {
+  value: string;
+  onChangeText: (text: string) => void;
+  placeholder: string;
+  cancelLabel: string;
+  onCancel: () => void;
+};
+
+/** Takes the title row's place while searching, at the same height, so nothing below it moves. */
+export const SearchHeader: React.FC<SearchHeaderProps> = ({ value, onChangeText, placeholder, cancelLabel, onCancel }) => {
+  const colors = useThemeColors();
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={[styles.header, { paddingTop: insets.top + spacing.xs }]}>
+      <View style={styles.row}>
+        <SearchBar value={value} onChangeText={onChangeText} placeholder={placeholder} autoFocus style={styles.search} />
+        <PressableScale
+          onPress={onCancel}
+          accessibilityRole="button"
+          hitSlop={8}
+          style={({ pressed }) => [styles.cancel, pressed && styles.pressed]}
+        >
+          <AppText style={[styles.cancelText, { color: colors.primary }]} maxFontSizeMultiplier={1.3}>{cancelLabel}</AppText>
+        </PressableScale>
+      </View>
+    </View>
+  );
+};
+
 /** Keeps the clock legible while a screen scrolls under it. */
 export const StatusBarCover: React.FC = () => {
   const colors = useThemeColors();
@@ -97,6 +127,9 @@ const styles = StyleSheet.create({
   subtitle: { fontSize: fontSizes.md - 1, marginTop: 2 },
   right: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   iconButton: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  search: { flex: 1 },
+  cancel: { minHeight: 44, justifyContent: 'center' },
+  cancelText: { fontSize: 17 },
   pressed: { opacity: 0.6 },
   cover: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10 },
 });

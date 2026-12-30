@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef, useMemo } from 'react';
+import React, { useCallback, useEffect, useState, useRef, useMemo } from 'react';
 import {
   View,
   StyleSheet,
@@ -26,10 +26,9 @@ import { ShoppingItemRow } from '../../components/ShoppingItemRow';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { LoadFailed } from '../../components/ui/LoadFailed';
-import { ScreenHeader, HeaderIconButton, StatusBarCover } from '../../components/ui/ScreenHeader';
+import { ScreenHeader, HeaderIconButton, StatusBarCover, SearchHeader } from '../../components/ui/ScreenHeader';
 import { ListRow } from '../../components/ui/ListRow';
 import { useShoppingMotion } from '../../components/Shopping/useShoppingMotion';
-import { SearchBar } from '../../components/ui/SearchBar';
 import { SectionHeader } from '../../components/Shopping/SectionHeader';
 import { AddListSheet } from '../../components/Shopping/AddListSheet';
 import { AddItemSheet } from '../../components/Shopping/AddItemSheet';
@@ -39,6 +38,7 @@ import { useThemeColors, fontSizes, fontWeights, spacing, TAB_BAR_HEIGHT, ThemeC
 import { Icon } from '../../components/ui/Icon';
 import { Avatar } from '../../components/ui/Avatar';
 import { FormHeader, NameField, FormRow, FormInputRow, FormFooter } from '../../components/ui/Form';
+import { matchesSearch } from '../../utils/searchText';
 import { EMPTY_PAGE, hasItem, insertItem, patchItem, removeItem, settle, ShoppingItemsPage, withLoadedTail } from '../../utils/shoppingPage';
 import { DEFAULT_STALE_TIME_MS, getCached, dedupedFetch, invalidateCache, setCached, updateCached } from '../../utils/queryCache';
 
@@ -46,6 +46,8 @@ const weightUnits: WeightUnit[] = ['lbs', 'kg', 'g', 'oz', 'liter', 'ml', 'fl oz
 
 /** First batch size for to-buy and completed items (same as expenses-style pagination). */
 const SHOPPING_ITEMS_PAGE_SIZE = 50;
+/** A search needs the whole list, so it fetches the rest in the server's largest steps. */
+const SEARCH_PAGE_SIZE = 200;
 
 /** A ticked row stays put this long, so it is seen ticked and the next one can be tapped before anything moves. */
 const SETTLE_MS = 500;
@@ -235,6 +237,8 @@ export const ShoppingListScreen: React.FC = () => {
   };
 
   useEffect(() => navigation.addListener('tabAdd' as any, () => {
+    setShowSearch(false);
+    setSearchQuery('');
     if (selectedList) {
       setShowQuickAdd(true);
       quickInputRef.current?.focus();
@@ -407,14 +411,14 @@ export const ShoppingListScreen: React.FC = () => {
     }
   };
 
-  const loadMoreActive = async () => {
+  const loadMoreActive = async (limit = SHOPPING_ITEMS_PAGE_SIZE) => {
     if (!selectedList || loadingMoreActive || items.length >= activeTotal) return;
     setLoadingMoreActive(true);
     const gen = loadGenRef.current;
     const changes = changesRef.current;
     try {
       const raw = await shoppingApi.getShoppingItems(selectedList._id, false, {
-        limit: SHOPPING_ITEMS_PAGE_SIZE,
+        limit,
         skip: items.length,
       });
       // The list moved on meanwhile, so this part may not follow on from it. Tapping again asks afresh.
@@ -429,14 +433,14 @@ export const ShoppingListScreen: React.FC = () => {
     }
   };
 
-  const loadMoreCompleted = async () => {
+  const loadMoreCompleted = async (limit = SHOPPING_ITEMS_PAGE_SIZE) => {
     if (!selectedList || loadingMoreCompleted || completedItems.length >= completedTotal) return;
     setLoadingMoreCompleted(true);
     const gen = loadGenRef.current;
     const changes = changesRef.current;
     try {
       const raw = await shoppingApi.getShoppingItems(selectedList._id, true, {
-        limit: SHOPPING_ITEMS_PAGE_SIZE,
+        limit,
         skip: completedItems.length,
       });
       // The list moved on meanwhile, so this part may not follow on from it. Tapping again asks afresh.
@@ -450,6 +454,23 @@ export const ShoppingListScreen: React.FC = () => {
       if (gen === loadGenRef.current) setLoadingMoreCompleted(false);
     }
   };
+
+  const closeSearch = useCallback(() => {
+    setShowSearch(false);
+    setSearchQuery('');
+  }, []);
+  // A search belongs to the list it was typed over.
+  useEffect(() => closeSearch(), [selectedList?._id, closeSearch]);
+  useEffect(() => navigation.addListener('blur', closeSearch), [navigation, closeSearch]);
+
+  // Rows not loaded yet would look like they aren't on the list. A failed step is retried by the next letter.
+  const searchText = searchQuery.trim();
+  useEffect(() => {
+    if (!searchText) return;
+    void loadMoreActive(SEARCH_PAGE_SIZE);
+    void loadMoreCompleted(SEARCH_PAGE_SIZE);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchText, items.length, completedItems.length]);
 
   const handleCreateList = async () => {
     if (!selectedHousehold || !newListName.trim()) {
@@ -763,13 +784,10 @@ export const ShoppingListScreen: React.FC = () => {
     );
   }
 
-  const q = searchQuery.trim().toLowerCase();
-  const filteredItems = q
-    ? items.filter((it) => it.name.toLowerCase().includes(q))
-    : items;
-  const filteredCompletedItems = q
-    ? completedItems.filter((it) => it.name.toLowerCase().includes(q))
-    : completedItems;
+  const filteredItems = searchText ? items.filter((it) => matchesSearch(it.name, searchText)) : items;
+  const filteredCompletedItems = searchText ? completedItems.filter((it) => matchesSearch(it.name, searchText)) : completedItems;
+  const nothingFound = !!searchText && filteredItems.length === 0 && filteredCompletedItems.length === 0;
+  const completedOpen = showCompleted || !!searchText;
 
   return (
     <SanctuaryScreenShell edges={[]} innerStyle={styles.container}>
@@ -779,8 +797,18 @@ export const ShoppingListScreen: React.FC = () => {
         keyboardVerticalOffset={0}
       >
         <View style={{ flex: 1 }}>
+          {showSearch ? (
+            <SearchHeader
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              placeholder={t('common.search')}
+              cancelLabel={t('common.cancel')}
+              onCancel={closeSearch}
+            />
+          ) : null}
           <ScrollView
             ref={scrollRef}
+            keyboardDismissMode={showSearch ? 'on-drag' : 'none'}
             style={styles.scrollView}
             contentContainerStyle={styles.scrollContent}
             refreshControl={
@@ -796,17 +824,24 @@ export const ShoppingListScreen: React.FC = () => {
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
+            {showSearch ? null : (
         <ScreenHeader
               title={selectedList?.name ?? t('tabs.shopping')}
               onPressTitle={selectedList ? () => setShowListSwitcher(true) : undefined}
               titleAccessibilityLabel={selectedList ? `${selectedList.name}. ${t('shopping.switchList')}` : undefined}
               right={
                 <>
-                  <HeaderIconButton
-                    icon="search"
-                    accessibilityLabel={t('common.search')}
-                    onPress={() => setShowSearch((v) => !v)}
-                  />
+                  {activeTotal + completedTotal > 0 ? (
+                    <HeaderIconButton
+                      icon="search"
+                      accessibilityLabel={t('common.search')}
+                      onPress={() => {
+                        setShowQuickAdd(false);
+                        scrollRef.current?.scrollTo({ y: 0, animated: false });
+                        setShowSearch(true);
+                      }}
+                    />
+                  ) : null}
                   {selectedList ? (
                     <HeaderIconButton
                       icon="more"
@@ -823,15 +858,7 @@ export const ShoppingListScreen: React.FC = () => {
                 </>
               }
             />
-            {showSearch || searchQuery ? (
-              <View style={styles.searchPad}>
-                <SearchBar
-                  value={searchQuery}
-                  onChangeText={setSearchQuery}
-                  placeholder={t('common.search')}
-                />
-              </View>
-            ) : null}
+            )}
             {loadFailed && items.length === 0 && completedItems.length === 0 ? (
               <LoadFailed onRetry={() => { void loadLists(); }} />
             ) : selectedList ? (
@@ -852,6 +879,26 @@ export const ShoppingListScreen: React.FC = () => {
                   </View>
                 ) : (
                   <>
+                    {nothingFound ? (
+                      loadingMoreActive || loadingMoreCompleted ? (
+                        <ActivityIndicator color={colors.primary} style={styles.nothingFound} />
+                      ) : (
+                        <View style={styles.nothingFound}>
+                          <AppText style={styles.nothingFoundText}>{t('common.noResults')}</AppText>
+                          <TouchableOpacity
+                            accessibilityRole="button"
+                            style={styles.addSearched}
+                            onPress={() => {
+                              setName(searchText);
+                              closeSearch();
+                              setShowQuickAdd(true);
+                            }}
+                          >
+                            <AppText style={styles.expenseActionText}>{t('shopping.addNamed', { name: searchText })}</AppText>
+                          </TouchableOpacity>
+                        </View>
+                      )
+                    ) : null}
                     {filteredItems.length > 0 ? (
                       <View style={styles.activeSection}>
                         <View>
@@ -866,13 +913,13 @@ export const ShoppingListScreen: React.FC = () => {
                             />
                           ))}
                         </View>
-                        {!q && items.length < activeTotal ? (
+                        {!searchText && items.length < activeTotal ? (
                           <TouchableOpacity
                             accessibilityRole="button"
                             accessibilityLabel={t('common.loadMore')}
                             accessibilityState={{ disabled: loadingMoreActive, busy: loadingMoreActive }}
                             style={styles.loadMoreRow}
-                            onPress={loadMoreActive}
+                            onPress={() => loadMoreActive()}
                             disabled={loadingMoreActive}
                             activeOpacity={0.7}
                           >
@@ -892,13 +939,14 @@ export const ShoppingListScreen: React.FC = () => {
                       <View style={styles.completedSection}>
                         <SectionHeader
                           title={t('shopping.completedItems')}
-                          count={q ? filteredCompletedItems.length : completedTotal}
-                          collapsed={!showCompleted}
-                          onToggle={() => { animateRows(); setShowCompleted(!showCompleted); }}
-                          actionLabel={showCompleted ? t('shopping.restoreAll') : undefined}
-                          onAction={showCompleted ? handleRestoreAll : undefined}
+                          count={searchText ? filteredCompletedItems.length : completedTotal}
+                          collapsed={!completedOpen}
+                          // Matches always show, and "restore all" would reach items the search is hiding.
+                          onToggle={searchText ? undefined : () => { animateRows(); setShowCompleted(!showCompleted); }}
+                          actionLabel={showCompleted && !searchText ? t('shopping.restoreAll') : undefined}
+                          onAction={showCompleted && !searchText ? handleRestoreAll : undefined}
                         />
-                        {showCompleted ? (
+                        {completedOpen ? (
                           <>
                             <View>
                               {filteredCompletedItems.map((item, index) => (
@@ -912,13 +960,13 @@ export const ShoppingListScreen: React.FC = () => {
                                 />
                               ))}
                             </View>
-                            {!q && completedItems.length < completedTotal ? (
+                            {!searchText && completedItems.length < completedTotal ? (
                               <TouchableOpacity
                                 accessibilityRole="button"
                                 accessibilityLabel={t('common.loadMore')}
                                 accessibilityState={{ disabled: loadingMoreCompleted, busy: loadingMoreCompleted }}
                                 style={styles.loadMoreRow}
-                                onPress={loadMoreCompleted}
+                                onPress={() => loadMoreCompleted()}
                                 disabled={loadingMoreCompleted}
                                 activeOpacity={0.7}
                               >
@@ -935,7 +983,7 @@ export const ShoppingListScreen: React.FC = () => {
                         ) : null}
                       </View>
                     ) : null}
-                    {completedItems.length > 0 && !q && !showSearch ? (
+                    {completedItems.length > 0 && !searchText && !showSearch ? (
                       <TouchableOpacity
                         accessibilityRole="button"
                         style={styles.expenseAction}
@@ -1186,7 +1234,9 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   scrollView: { flex: 1 },
   scrollContent: { paddingTop: 0, paddingBottom: TAB_BAR_HEIGHT },
   activeSection: { marginTop: spacing.sm },
-  searchPad: { marginHorizontal: spacing.xl, marginBottom: spacing.sm },
+  nothingFound: { alignItems: 'center', paddingTop: spacing.xxl, paddingHorizontal: spacing.xl },
+  nothingFoundText: { fontSize: 17, lineHeight: 22, color: colors.textSecondary },
+  addSearched: { minHeight: 44, justifyContent: 'center', marginTop: spacing.xs },
   completedSection: { marginTop: spacing.sm },
   noListsWrap: { marginTop: spacing.md },
   emptyAction: { marginHorizontal: spacing.xl, marginBottom: spacing.md },
