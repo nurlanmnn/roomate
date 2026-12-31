@@ -1,3 +1,4 @@
+import type { ScrollViewInstance, TextInputInstance } from 'react-native';
 import React, { useCallback, useEffect, useState, useRef, useMemo } from 'react';
 import {
   View,
@@ -113,7 +114,7 @@ export const ShoppingListScreen: React.FC = () => {
   const [name, setName] = useState('');
   const quickNameRef = useRef(name);
   quickNameRef.current = name;
-  const quickInputRef = useRef<TextInput>(null);
+  const quickInputRef = useRef<TextInputInstance>(null);
   const [showQuickAdd, setShowQuickAdd] = useState(false);
   const [showListSwitcher, setShowListSwitcher] = useState(false);
   const createAfterSwitcherRef = useRef(false);
@@ -137,7 +138,7 @@ export const ShoppingListScreen: React.FC = () => {
   const [showEditUnitPicker, setShowEditUnitPicker] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [showSearch, setShowSearch] = useState(false);
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const loadGenRef = useRef(0);
   const skipItemLoadRef = useRef<string | null>(null);
   const settleTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -996,7 +997,7 @@ export const ShoppingListScreen: React.FC = () => {
                             description = next;
                           }
                           if (description !== completedItems.map((item) => item.name).join(', ') || completedItems.length < completedTotal) description += '…';
-                          navigation.getParent()?.navigate('CreateExpense', { prefill: { description, category: 'groceries' } });
+                          navigation.getParent()?.navigate('CreateExpense', { prefill: { description, category: 'groceries' } }, { pop: true });
                         }}
                       >
                         <AppText style={styles.expenseActionText}>{t('shopping.addBoughtAsExpense')}</AppText>

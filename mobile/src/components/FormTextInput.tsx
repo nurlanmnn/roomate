@@ -1,3 +1,4 @@
+import type { TextInputInstance } from 'react-native';
 import React from 'react';
 import { Platform, Pressable, StyleSheet, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
 import { Icon } from './ui/Icon';
@@ -25,7 +26,7 @@ type FormTextInputProps = Omit<TextInputProps, 'style' | 'onChangeText' | 'value
  * instead of truncating. Focus turns the frame (boxed) or the label (inset) the accent colour; an error adds
  * an icon and a message so it never relies on colour alone. Secure fields get a show/hide toggle.
  */
-export const FormTextInput = React.forwardRef<TextInput, FormTextInputProps>(function FormTextInput(
+export const FormTextInput = React.forwardRef<TextInputInstance, FormTextInputProps>(function FormTextInput(
   {
     label,
     value,

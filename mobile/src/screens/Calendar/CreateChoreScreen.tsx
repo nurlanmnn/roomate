@@ -1,3 +1,4 @@
+import type { ViewInstance, ScrollViewInstance } from 'react-native';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
@@ -57,9 +58,9 @@ export const CreateChoreScreen: React.FC<{ navigation: any; route: any }> = ({ n
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const scrollYRef = useRef(0);
-  const fieldRefs = useRef<Record<string, View | null>>({});
+  const fieldRefs = useRef<Record<string, ViewInstance | null>>({});
 
   const scrollPickerFieldIntoView = useCallback(
     (key: string) => {

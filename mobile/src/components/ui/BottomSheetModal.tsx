@@ -259,6 +259,15 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
         </View>
         {visible ? children : lastChildrenRef.current}
       </Animated.View>
+      {/* From iOS 27 the keyboard is see-through and round-cornered: the sheet carries on behind it. */}
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          styles.underKeyboard,
+          { backgroundColor: colors.background },
+          reduceMotion ? { opacity: fade } : { transform: [{ translateY }] },
+        ]}
+      />
     </View>
   );
 
@@ -284,6 +293,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: radii.xl,
     overflow: 'hidden',
   },
+  underKeyboard: { position: 'absolute', left: 0, right: 0, bottom: -500, height: 500 },
   grabberZone: { alignItems: 'center', paddingTop: 6, paddingBottom: 2 },
   grabber: { width: 36, height: 5, borderRadius: 2.5 },
 });

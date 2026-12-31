@@ -17,9 +17,11 @@ export const PageHeader: React.FC<NativeStackHeaderProps> = ({ navigation, optio
   const { t } = useLanguage();
   const [actionWidth, setActionWidth] = React.useState(0);
   const action = options.headerRight?.({ canGoBack: !!back, tintColor: colors.primary });
+  // The same on both sides, or the title drifts off centre.
+  const sideWidth = Math.max(back ? 44 : 0, action ? actionWidth : 0);
   return (
     <View style={[styles.header, { paddingTop: insets.top + spacing.xxs, backgroundColor: colors.background }]}>
-      <View style={[styles.side, { minWidth: back ? 44 : 0 }]}>
+      <View style={[styles.side, { minWidth: sideWidth }]}>
         {back ? (
           <HeaderIconButton
             icon="chevron-left"
@@ -34,7 +36,7 @@ export const PageHeader: React.FC<NativeStackHeaderProps> = ({ navigation, optio
           {options.title}
         </AppText>
       ) : <View style={styles.fill} />}
-      <View style={[styles.side, { minWidth: action ? actionWidth : 0 }]} />
+      <View style={[styles.side, { minWidth: sideWidth }]} />
       {/* Laid out against the whole header, so a long label ("Speichern") never wraps; the title gives way. */}
       {action ? (
         <View style={[styles.action, { top: insets.top + spacing.xxs }]} onLayout={(e) => setActionWidth(e.nativeEvent.layout.width)}>

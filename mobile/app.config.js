@@ -44,6 +44,8 @@ module.exports = () => {
           UISupportedInterfaceOrientations: ['UIInterfaceOrientationPortrait'],
           'UISupportedInterfaceOrientations~ipad': ['UIInterfaceOrientationPortrait'],
           CFBundleDisplayName: 'Roomate',
+          // iOS 27 ignores UIApplication-level status bar changes.
+          UIViewControllerBasedStatusBarAppearance: true,
           NSCameraUsageDescription:
             'Roomate uses the camera if you take a profile photo or a photo of a payment.',
           NSPhotoLibraryUsageDescription:

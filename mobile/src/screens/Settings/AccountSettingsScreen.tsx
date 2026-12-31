@@ -1,3 +1,4 @@
+import type { ScrollViewInstance } from 'react-native';
 import React, { useMemo, useState, useEffect, useRef, useLayoutEffect } from 'react';
 import {
   Alert,
@@ -89,7 +90,7 @@ export const AccountSettingsScreen: React.FC<{ navigation: any }> = ({ navigatio
   const [checkingHouseholds, setCheckingHouseholds] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
 
   useEffect(() => {
     if (user) {
@@ -297,7 +298,7 @@ export const AccountSettingsScreen: React.FC<{ navigation: any }> = ({ navigatio
             text: t('settings.householdSettings'),
             onPress: () => {
               setSelectedHousehold(owned);
-              navigation.navigate('HouseholdSettings');
+              navigation.navigate('HouseholdSettings', undefined, { pop: true });
             },
           },
         ]

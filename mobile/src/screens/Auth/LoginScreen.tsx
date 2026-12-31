@@ -1,6 +1,7 @@
+import type { TextInputInstance } from 'react-native';
 import { authErrorMessage } from '../../utils/authErrorMessage';
 import React, { useRef, useState } from 'react';
-import { View, StyleSheet, Alert, TextInput, TouchableOpacity } from 'react-native';
+import { View, StyleSheet, Alert, TouchableOpacity } from 'react-native';
 import { FormTextInput } from '../../components/FormTextInput';
 import { AuthScreenLayout } from './AuthScreenLayout';
 import { PrimaryButton } from '../../components/PrimaryButton';
@@ -14,7 +15,7 @@ export const LoginScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const passwordRef = useRef<TextInput>(null);
+  const passwordRef = useRef<TextInputInstance>(null);
   const { login } = useAuth();
   const { t } = useLanguage();
   const colors = useThemeColors();
@@ -33,7 +34,7 @@ export const LoginScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
         // The code from sign-up has usually expired, so a new one goes out. If that fails, the
         // next screen can send it again.
         await authApi.resendVerification(emailTrim).catch(() => {});
-        navigation.navigate('VerifyEmail', { email: emailTrim });
+        navigation.navigate('VerifyEmail', { email: emailTrim }, { pop: true });
       }
     } catch (error: any) {
       Alert.alert(t('common.error'), authErrorMessage(error, t));
@@ -43,7 +44,7 @@ export const LoginScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   };
 
   return (
-    <AuthScreenLayout title={t('auth.welcomeBack')} subtitle={t('auth.login')} onBack={() => navigation.navigate('Landing')}>
+    <AuthScreenLayout title={t('auth.welcomeBack')} subtitle={t('auth.login')} onBack={() => navigation.navigate('Landing', undefined, { pop: true })}>
       <FormTextInput
         label={t('auth.email')}
         value={email}
@@ -73,7 +74,7 @@ export const LoginScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
 
       <TouchableOpacity
         style={styles.forgotRow}
-        onPress={() => navigation.navigate('ForgotPassword')}
+        onPress={() => navigation.navigate('ForgotPassword', undefined, { pop: true })}
         accessibilityRole="button"
       >
         <AppText style={[styles.forgotLink, { color: colors.primary }]}>{t('auth.forgotPassword')}</AppText>
@@ -83,7 +84,7 @@ export const LoginScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
 
       <View style={styles.footer}>
         <AppText style={[styles.footerText, { color: colors.textSecondary }]}>{t('auth.noAccount')} </AppText>
-        <TouchableOpacity accessibilityRole="button" style={styles.footerAction} onPress={() => navigation.navigate('Signup')}>
+        <TouchableOpacity accessibilityRole="button" style={styles.footerAction} onPress={() => navigation.navigate('Signup', undefined, { pop: true })}>
           <AppText style={[styles.linkText, { color: colors.primary }]}>{t('auth.signup')}</AppText>
         </TouchableOpacity>
       </View>

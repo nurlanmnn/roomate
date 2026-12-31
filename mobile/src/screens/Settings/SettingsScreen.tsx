@@ -1,3 +1,4 @@
+import type { ScrollViewInstance } from 'react-native';
 import React, { useEffect, useState, useRef } from 'react';
 import { AccessibilityInfo, Alert, AlertButton, Platform, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { SanctuaryScreenShell } from '../../components/sanctuary/SanctuaryScreenShell';
@@ -31,7 +32,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation }) =>
   const { language, changeLanguage, t } = useLanguage();
 
   const [showLanguageModal, setShowLanguageModal] = useState(false);
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const [reduceMotion, setReduceMotion] = useState(true);
 
   useEffect(() => {
@@ -121,7 +122,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation }) =>
             subtitle={user?.email}
             leading={<Avatar name={user?.name} uri={user?.avatarUrl} size={44} />}
             accessibilityHint={t('settings.tapToEditProfile')}
-            onPress={() => navigation.navigate('AccountSettings')}
+            onPress={() => navigation.navigate('AccountSettings', undefined, { pop: true })}
             chevron
           />
         </Group>
@@ -131,7 +132,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation }) =>
             icon="bell"
             title={t('settings.notifications')}
             titleLines={0}
-            onPress={() => navigation.navigate('NotificationSettings')}
+            onPress={() => navigation.navigate('NotificationSettings', undefined, { pop: true })}
             chevron
           />
           <GroupRow

@@ -1,3 +1,4 @@
+import type { TextInputInstance } from 'react-native';
 import React from 'react';
 import {
   AccessibilityRole,
@@ -206,7 +207,7 @@ type FieldRowProps = Omit<TextInputProps, 'style'> & {
  */
 export const FieldRow: React.FC<FieldRowProps> = ({ label, trailing, editable = true, value, ...input }) => {
   const colors = useThemeColors();
-  const inputRef = React.useRef<TextInput>(null);
+  const inputRef = React.useRef<TextInputInstance>(null);
 
   if (!editable) {
     return (

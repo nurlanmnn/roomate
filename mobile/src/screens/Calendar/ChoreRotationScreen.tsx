@@ -171,7 +171,7 @@ export const ChoreRotationScreen: React.FC<{ navigation: any }> = ({ navigation 
             title={t('chores.noChores')}
             message={t('chores.noChoresDescription')}
             actionLabel={t('chores.addChore')}
-            onAction={() => navigation.navigate('CreateChore')}
+            onAction={() => navigation.navigate('CreateChore', undefined, { pop: true })}
             variant="minimal"
           />
         ) : (
@@ -187,7 +187,7 @@ export const ChoreRotationScreen: React.FC<{ navigation: any }> = ({ navigation 
                     referenceDate={new Date()}
                     onToggleComplete={handleToggleChoreComplete}
                     onGiveTo={handleGiveToChore}
-                    onPress={() => navigation.navigate('CreateChore', { editingChore: chore })}
+                    onPress={() => navigation.navigate('CreateChore', { editingChore: chore }, { pop: true })}
                     detail={next ? t('chores.upcoming', { list: next.label }) : undefined}
                     t={t}
                     colors={colors}
@@ -200,7 +200,7 @@ export const ChoreRotationScreen: React.FC<{ navigation: any }> = ({ navigation 
               <PrimaryButton
                 title={t('chores.addChore')}
                 icon="plus"
-                onPress={() => navigation.navigate('CreateChore')}
+                onPress={() => navigation.navigate('CreateChore', undefined, { pop: true })}
               />
             </View>
           </>

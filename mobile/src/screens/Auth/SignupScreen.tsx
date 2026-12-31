@@ -1,7 +1,8 @@
+import type { TextInputInstance } from 'react-native';
 import { openPrivacyPolicy, openTerms } from '../../utils/legalPages';
 import { authErrorMessage } from '../../utils/authErrorMessage';
 import React, { useRef, useState } from 'react';
-import { View, StyleSheet, Alert, TextInput, TouchableOpacity } from 'react-native';
+import { View, StyleSheet, Alert, TouchableOpacity } from 'react-native';
 import { AuthScreenLayout } from './AuthScreenLayout';
 import { FormTextInput } from '../../components/FormTextInput';
 import { PrimaryButton } from '../../components/PrimaryButton';
@@ -16,9 +17,9 @@ export const SignupScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const emailRef = useRef<TextInput>(null);
-  const passwordRef = useRef<TextInput>(null);
-  const confirmRef = useRef<TextInput>(null);
+  const emailRef = useRef<TextInputInstance>(null);
+  const passwordRef = useRef<TextInputInstance>(null);
+  const confirmRef = useRef<TextInputInstance>(null);
   const { signup } = useAuth();
   const { t } = useLanguage();
   const colors = useThemeColors();
@@ -46,7 +47,7 @@ export const SignupScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
     setLoading(true);
     try {
       await signup(nameTrim, emailTrim, password);
-      navigation.navigate('VerifyEmail', { email: emailTrim });
+      navigation.navigate('VerifyEmail', { email: emailTrim }, { pop: true });
     } catch (error: any) {
       Alert.alert(t('common.error'), authErrorMessage(error, t));
     } finally {
@@ -55,7 +56,7 @@ export const SignupScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   };
 
   return (
-    <AuthScreenLayout title={t('auth.createAccount')} onBack={() => navigation.navigate('Landing')}>
+    <AuthScreenLayout title={t('auth.createAccount')} onBack={() => navigation.navigate('Landing', undefined, { pop: true })}>
       <FormTextInput
         label={t('auth.name')}
         value={name}
@@ -116,7 +117,7 @@ export const SignupScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
 
       <View style={styles.footer}>
         <AppText style={[styles.footerText, { color: colors.textSecondary }]}>{t('auth.haveAccount')} </AppText>
-        <TouchableOpacity accessibilityRole="button" style={styles.footerAction} onPress={() => navigation.navigate('Login')}>
+        <TouchableOpacity accessibilityRole="button" style={styles.footerAction} onPress={() => navigation.navigate('Login', undefined, { pop: true })}>
           <AppText style={[styles.linkText, { color: colors.primary }]}>{t('auth.login')}</AppText>
         </TouchableOpacity>
         <View style={styles.legal}>

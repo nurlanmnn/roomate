@@ -90,7 +90,7 @@ export const HouseholdSelectScreen: React.FC<{ navigation: any }> = ({ navigatio
         title={firstTime ? t('household.setupTitle') : households.length > 0 ? t('household.yourHouseholds') : ''}
         right={<HeaderIconButton icon="sliders"
           accessibilityLabel={t('settings.title')}
-          onPress={() => navigation.navigate('Settings')} />}
+          onPress={() => navigation.navigate('Settings', undefined, { pop: true })} />}
       />
       {firstTime ? (
         <View style={styles.setup}>
