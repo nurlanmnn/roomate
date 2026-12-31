@@ -32,7 +32,7 @@ import { useHouseholdCurrency } from '../../utils/useHouseholdCurrency';
 
 const firstNameOf = (name: string) => name.trim().split(/\s+/)[0] || name;
 
-/** You and one flatmate: what is open, the one action that settles it, and how it came about. */
+/** You and one roommate: what is open, the one action that settles it, and how it came about. */
 export const PersonScreen: React.FC<{ navigation: any; route: any }> = ({ navigation, route }) => {
   const otherId: string = route.params.userId;
   const { selectedHousehold } = useHousehold();

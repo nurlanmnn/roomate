@@ -21,6 +21,7 @@ import { backfillAvatarVersion } from './utils/avatarBackfill';
 import choreRoutes from './routes/chores';
 import { schedulerService } from './services/schedulerService';
 import { globalApiLimiter } from './middleware/security';
+import { wordFilter } from './middleware/wordFilter';
 import { Household } from './models/Household';
 import { User, DEFAULT_NOTIFICATION_PREFERENCES } from './models/User';
 import { renderJoinPage } from './utils/joinPage';
@@ -256,6 +257,7 @@ app.use(globalApiLimiter);
 // Body size limit for base64 image data URLs. Note: Vercel caps request bodies
 // at 4.5 MB regardless of this setting.
 app.use(express.json({ limit: '10mb' }));
+app.use(wordFilter);
 
 // Routes
 app.use('/auth', authRoutes);
