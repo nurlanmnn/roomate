@@ -1,6 +1,8 @@
 # App Store listing (English, U.S.)
 
-Source of truth for the App Store Connect product page. Screenshots (6.3" slot, 1206 × 2622; Apple scales them for other iPhones) are in `screenshots/`, in upload order. They were captured on December 30, 2026 from an iPhone 17 Pro simulator against the local seed (`backend/scripts/seed-redesign-test.ts`), so all names and amounts are fictional.
+Source of truth for the App Store Connect product page. Screenshots (6.3" slot, 1206 × 2622; Apple scales them for other iPhones) are in `screenshots/`, in upload order, and the app preview video (886 × 1920, 27 s, silent) is in `preview/`. Both were made on December 31, 2026 from the real app in an iPhone 17 Pro simulator with fictional data on a local server.
+
+To change a headline or a screen, edit `source/screenshots.html` (one 7236 × 2622 canvas; the circles run across neighbouring screenshots), render it at that size, and cut it into six 1206 px columns.
 
 ## Subtitle (30, set in App Information)
 
