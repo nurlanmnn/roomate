@@ -31,6 +31,8 @@ export interface EmailOptions {
   to: string;
   subject: string;
   html: string;
+  /** Plain copy of a code email. Gmail and iPhone look for the code to offer "Copy code" or fill it in. */
+  text?: string;
 }
 
 function escapeHtml(s: string): string {
@@ -60,9 +62,16 @@ const heading = (text: string): string =>
 const paragraph = (html: string): string =>
   `<p class="soft" style="${FONT}font-size:16px;line-height:1.5;color:${TEXT_SECONDARY};margin:0 0 12px;">${html}</p>`;
 
-/** Large and plain, like the invite code on Home. */
+/**
+ * Large and plain, like the invite code on Home. Mail can't run a copy button, so one tap selects
+ * the whole code instead. Inline, because Gmail drops `user-select` from stylesheets. The code sits
+ * in its own box so nothing around it gets selected too.
+ */
 const codeBlock = (otp: string): string =>
-  `<p class="text" style="${FONT}font-size:48px;font-weight:700;letter-spacing:0.04em;line-height:1.1;color:${TEXT};margin:28px 0;">${escapeHtml(otp)}</p>`;
+  `<div style="margin:28px 0;"><span class="text" style="${FONT}display:inline-block;font-size:48px;font-weight:700;letter-spacing:0.04em;line-height:1.1;color:${TEXT};-webkit-user-select:all;user-select:all;">${escapeHtml(otp)}</span></div>`;
+
+const codeText = (otp: string, next: string): string =>
+  `Your Roomate verification code is ${otp}\n\n${next} It works for 10 minutes.\n\nIf you didn't ask for this, you can ignore this email.\nNeed help? ${SUPPORT_URL}\n`;
 
 function wrapEmailHtml(bodyInner: string, footer: string): string {
   const logo = escapeHtml(config.emailLogoUrl?.trim() || DEFAULT_LOGO_URL);
@@ -179,10 +188,11 @@ export const sendVerificationEmail = async (
 ): Promise<void> => {
   await sendEmail({
     to: email,
-    subject: 'Your Roomate code',
+    subject: `${otp} is your Roomate verification code`,
+    text: codeText(otp, 'Enter it in the app to confirm your email.'),
     html: wrapEmailHtml(
       heading(`Welcome, ${escapeHtml(name)}`)
-        + paragraph('Enter this code in the app to confirm your email.')
+        + paragraph('Your verification code is below. Enter it in the app to confirm your email.')
         + codeBlock(otp)
         + paragraph('It works for 10 minutes.'),
       `If you didn't sign up for Roomate, you can ignore this email. ${HELP}`,
@@ -197,10 +207,11 @@ export const sendEmailChangeVerificationEmail = async (
 ): Promise<void> => {
   await sendEmail({
     to: email,
-    subject: 'Confirm your new email for Roomate',
+    subject: `${otp} is your Roomate verification code`,
+    text: codeText(otp, 'Enter it in the app to use this address for your Roomate account.'),
     html: wrapEmailHtml(
       heading('Confirm your new email')
-        + paragraph(`Hi ${escapeHtml(name)}, enter this code in the app to use this address for your Roomate account.`)
+        + paragraph(`Hi ${escapeHtml(name)}, your verification code is below. Enter it in the app to use this address for your Roomate account.`)
         + codeBlock(otp)
         + paragraph('It works for 10 minutes. Until you confirm, your current email stays in place.'),
       `If you didn't ask for this, you can ignore this email and nothing will change. ${HELP}`,
@@ -229,10 +240,12 @@ export const sendPasswordResetEmail = async (
 ): Promise<void> => {
   await sendEmail({
     to: email,
-    subject: 'Reset your Roomate password',
+    // No code here: a subject can show on a locked phone, and this one opens the account.
+    subject: 'Your Roomate password reset code',
+    text: codeText(otp, 'Enter it in the app to choose a new password.'),
     html: wrapEmailHtml(
       heading('Reset your password')
-        + paragraph(`Hi ${escapeHtml(name)}, enter this code in the app to choose a new password.`)
+        + paragraph(`Hi ${escapeHtml(name)}, your verification code is below. Enter it in the app to choose a new password.`)
         + codeBlock(otp)
         + paragraph('It works for 10 minutes.'),
       `If you didn't ask for this, you can ignore this email. Your password stays the same. ${HELP}`,
