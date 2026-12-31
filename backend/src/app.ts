@@ -187,6 +187,11 @@ app.get('/legal/support', (req, res) => {
   res.sendFile(path.join(__dirname, '..', 'public', 'legal', 'support.html'));
 });
 
+/** The logo in our emails. */
+app.get('/email/icon.png', (_req, res) => {
+  res.sendFile(path.join(__dirname, '..', 'public', 'email', 'icon.png'), { maxAge: '7d' });
+});
+
 app.get('/privacy', (_req, res) => {
   res.redirect(301, '/legal/privacy');
 });
