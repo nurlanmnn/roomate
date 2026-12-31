@@ -76,7 +76,7 @@ Matches `mobile/ios/RoommateApp/PrivacyInfo.xcprivacy` and the privacy policy; c
 
 ## Age rating answers (App Information)
 
-Checked against Apple's definitions on December 30, 2026. Expected result: 4+ (Brazil and a few others show their own label).
+Checked against Apple's definitions on December 30, 2026. The answers alone give 4+, but our terms require people to be at least 13 and Apple wants the rating to match, so in the last step choose "Override to Higher Age Rating" > 13+ (Brazil, Vietnam and Korea show their own label). If the minimum age in the terms changes, change this too.
 
 | Question | Answer | Why |
 |---|---|---|
