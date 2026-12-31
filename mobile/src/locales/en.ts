@@ -262,7 +262,7 @@ export default {
     settledHero: 'All settled',
     monthTogether: '%{amount} together',
     yourShare: 'Your share',
-    settledHeroLabel: 'You and your flatmates',
+    settledHeroLabel: 'You and your roommates',
     youPaid: 'You paid %{amount}',
     personPaid: '%{name} paid %{amount}',
     owesYou: 'Owes you',
