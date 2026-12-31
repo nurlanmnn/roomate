@@ -125,7 +125,7 @@ export const PersonScreen: React.FC<{ navigation: any; route: any }> = ({ naviga
   const owedToMe = open?.toUserId === myId;
 
   const editExpense = useCallback(
-    (expense: Expense) => navigation.navigate('CreateExpense', { expense, mode: 'edit' }),
+    (expense: Expense) => navigation.navigate('CreateExpense', { expense, mode: 'edit' }, { pop: true }),
     [navigation]
   );
 

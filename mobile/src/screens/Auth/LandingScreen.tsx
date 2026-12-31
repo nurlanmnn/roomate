@@ -39,8 +39,8 @@ export const LandingScreen: React.FC<{ navigation: any }> = ({ navigation }) => 
         {pendingCode ? (
           <AppText style={[styles.invited, { color: colors.text }]} maxFontSizeMultiplier={1.6}>{t('household.invitedSignIn')}</AppText>
         ) : null}
-        <PrimaryButton title={t('auth.createAccount')} onPress={() => navigation.navigate('Signup')} />
-        <PrimaryButton title={t('auth.login')} onPress={() => navigation.navigate('Login')} variant="outline" style={{ backgroundColor: colors.tint }} />
+        <PrimaryButton title={t('auth.createAccount')} onPress={() => navigation.navigate('Signup', undefined, { pop: true })} />
+        <PrimaryButton title={t('auth.login')} onPress={() => navigation.navigate('Login', undefined, { pop: true })} variant="outline" style={{ backgroundColor: colors.tint }} />
       </View>
     </View>
   );

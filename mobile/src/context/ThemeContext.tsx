@@ -30,7 +30,7 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 
   // Keyboards, alerts and date pickers take the same appearance as the app.
   useEffect(() => {
-    Appearance.setColorScheme(preference === 'system' ? null : preference);
+    Appearance.setColorScheme(preference === 'system' ? 'auto' : preference);
   }, [preference]);
 
   const setPreference = useCallback(async (next: ThemePreference) => {

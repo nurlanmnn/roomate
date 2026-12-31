@@ -39,7 +39,7 @@ export const VerifyEmailScreen: React.FC<{ navigation: any; route: any }> = ({ n
     const signedIn = await finishSignup(email).catch(() => false);
     if (!signedIn) {
       setLoading(false);
-      navigation.navigate('Login');
+      navigation.navigate('Login', undefined, { pop: true });
     }
   };
 

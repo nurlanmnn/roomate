@@ -122,6 +122,8 @@ const MainNavigator = () => {
       initialRouteName={selectedHousehold ? 'Main' : 'HouseholdSelect'}
       screenOptions={{
         contentStyle: { backgroundColor: colors.background },
+        // Keep pushed screens as cards; CreateExpense explicitly opts into a modal below.
+        presentation: 'card',
         header: (props) => <PageHeader {...props} />,
       }}
     >

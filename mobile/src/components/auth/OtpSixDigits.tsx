@@ -1,3 +1,4 @@
+import type { TextInputInstance } from 'react-native';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, TextInput, StyleSheet, Platform } from 'react-native';
 import { useThemeColors, fontSizes, fontWeights, radii, inputReset, spacing } from '../../theme';
@@ -16,7 +17,7 @@ export type OtpSixDigitsProps = {
 export const OtpSixDigits: React.FC<OtpSixDigitsProps> = ({ value, onChange }) => {
   const colors = useThemeColors();
   const { t } = useLanguage();
-  const inputRefs = useRef<(TextInput | null)[]>([]);
+  const inputRefs = useRef<(TextInputInstance | null)[]>([]);
   const [focusedIndex, setFocusedIndex] = useState<number | null>(0);
 
   useEffect(() => {

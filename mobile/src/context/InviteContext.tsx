@@ -24,7 +24,7 @@ export const InviteProvider: React.FC<{ children: ReactNode }> = ({ children }) 
 
   useEffect(() => {
     let received = false;
-    const receive = (url: string | null): boolean => {
+    const receive = (url: string | null | undefined): boolean => {
       const code = url ? codeFromLink(url) : null;
       if (!code) return false;
       received = true;

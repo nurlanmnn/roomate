@@ -1,3 +1,4 @@
+import type { TextInputInstance } from 'react-native';
 import React from 'react';
 import { Dimensions, Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -47,7 +48,7 @@ export const FormHeader: React.FC<{ title: string; onCancel: () => void }> = ({ 
 type NameFieldProps = Omit<TextInputProps, 'style'> & { label: string };
 
 /** The one thing the form is about (event title, item name), typed straight onto the page. */
-export const NameField = React.forwardRef<TextInput, NameFieldProps>(function NameField({ label, placeholder, ...input }, ref) {
+export const NameField = React.forwardRef<TextInputInstance, NameFieldProps>(function NameField({ label, placeholder, ...input }, ref) {
   const colors = useThemeColors();
   return (
     <TextInput
@@ -104,7 +105,7 @@ type FormInputRowProps = Omit<TextInputProps, 'style'> & { label: string; separa
 /** A row typed into directly, the text on the right where the other rows show their value. */
 export const FormInputRow: React.FC<FormInputRowProps> = ({ label, separator = true, ...input }) => {
   const colors = useThemeColors();
-  const ref = React.useRef<TextInput>(null);
+  const ref = React.useRef<TextInputInstance>(null);
   return (
     <Pressable
       accessible={false}

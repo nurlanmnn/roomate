@@ -1,3 +1,4 @@
+import type { ScrollViewInstance } from 'react-native';
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Keyboard, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import * as Localization from 'expo-localization';
@@ -33,7 +34,7 @@ export const CreateHouseholdSheet: React.FC<CreateHouseholdSheetProps> = ({ visi
   );
   const [saving, setSaving] = useState(false);
   const [addressFocused, setAddressFocused] = useState(false);
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const addressYRef = useRef(0);
 
   // A closing sheet takes its fields with it, and they may never report losing focus.

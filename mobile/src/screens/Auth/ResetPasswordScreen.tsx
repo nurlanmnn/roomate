@@ -1,6 +1,7 @@
+import type { TextInputInstance } from 'react-native';
 import { authErrorMessage } from '../../utils/authErrorMessage';
 import React, { useRef, useState } from 'react';
-import { View, StyleSheet, TextInput, TouchableOpacity, Alert } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Alert } from 'react-native';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { AuthScreenLayout } from './AuthScreenLayout';
 import { AppText } from '../../components/AppText';
@@ -19,7 +20,7 @@ export const ResetPasswordScreen: React.FC<{ navigation: any; route: any }> = ({
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [resendLoading, setResendLoading] = useState(false);
-  const confirmRef = useRef<TextInput>(null);
+  const confirmRef = useRef<TextInputInstance>(null);
   const handleReset = async () => {
     if (loading) return;
     const otpString = otp.join('');
@@ -40,7 +41,7 @@ export const ResetPasswordScreen: React.FC<{ navigation: any; route: any }> = ({
     try {
       await authApi.resetPassword({ email, otp: otpString, newPassword });
       Alert.alert(t('common.success'), t('auth.passwordResetSuccess'), [
-        { text: t('common.ok'), onPress: () => navigation.navigate('Login') },
+        { text: t('common.ok'), onPress: () => navigation.navigate('Login', undefined, { pop: true }) },
       ]);
     } catch (error: any) {
       Alert.alert(t('common.error'), authErrorMessage(error, t));
@@ -67,7 +68,7 @@ export const ResetPasswordScreen: React.FC<{ navigation: any; route: any }> = ({
   const canSubmit = otpComplete && newPassword.length >= 8 && confirmPassword.length >= 8;
 
   return (
-    <AuthScreenLayout title={t('auth.resetPasswordTitle')} onBack={() => navigation.navigate('ForgotPassword')} subtitle={<>
+    <AuthScreenLayout title={t('auth.resetPasswordTitle')} onBack={() => navigation.navigate('ForgotPassword', undefined, { pop: true })} subtitle={<>
       {t('auth.resetPasswordSubtitle')}{'\n'}
       <AppText style={[styles.email, { color: colors.text }]}>{email}</AppText>
     </>}>

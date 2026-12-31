@@ -90,7 +90,7 @@ export const SettleUpScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
                 trailing={<Amount value={row.amount} currency={currency} size={17} weight="semibold" color={section.color} fit style={styles.amount} />}
                 chevron
                 separator={i < section.rows.length - 1}
-                onPress={() => navigation.navigate('Person', { userId: row.id, balances })}
+                onPress={() => navigation.navigate('Person', { userId: row.id, balances }, { pop: true })}
                 accessibilityLabel={t(section.line, { name, amount: formatCurrency(row.amount, currency) })}
               />
             );
@@ -99,7 +99,7 @@ export const SettleUpScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
       ))}
       <View style={styles.history}>
         <ListRow leading={<Icon name="clock" color={colors.textSecondary} />} title={t('expenses.settlementHistory')} chevron separator={false}
-          onPress={() => navigation.navigate('SettlementHistory')} />
+          onPress={() => navigation.navigate('SettlementHistory', undefined, { pop: true })} />
       </View>
     </ScrollView>
   );

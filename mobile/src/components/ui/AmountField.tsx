@@ -1,3 +1,4 @@
+import type { TextInputInstance } from 'react-native';
 import React from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { AppText } from '../AppText';
@@ -44,7 +45,7 @@ export const AmountField: React.FC<AmountFieldProps> = ({
   tone = 'neutral',
 }) => {
   const colors = useThemeColors();
-  const inputRef = React.useRef<TextInput>(null);
+  const inputRef = React.useRef<TextInputInstance>(null);
   const size = sizeFor(Math.max(value.length, 4));
   const figureColor = tone === 'owe' ? colors.owe : tone === 'owed' ? colors.owed : colors.text;
   const empty = value.length === 0;

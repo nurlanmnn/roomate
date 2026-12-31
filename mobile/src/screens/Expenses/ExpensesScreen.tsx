@@ -519,13 +519,13 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
 
   const handleEditExpense = useCallback(
     (expense: Expense) => {
-      navigation.navigate('CreateExpense', { expense, mode: 'edit' });
+      navigation.navigate('CreateExpense', { expense, mode: 'edit' }, { pop: true });
     },
     [navigation]
   );
 
   const handleQuickSettle = useCallback(() => {
-    navigation.navigate('SettleUp');
+    navigation.navigate('SettleUp', undefined, { pop: true });
   }, [navigation]);
 
   const getExpenseCategoryId = (category?: string): string | undefined => {
@@ -781,7 +781,7 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
   const settledMembers = selectedHousehold.members.filter(
     (m) => m._id !== user?._id && !mine.some((b) => b.fromUserId === m._id || b.toUserId === m._id)
   );
-  const openPerson = (userId: string) => navigation.navigate('Person', { userId, balances });
+  const openPerson = (userId: string) => navigation.navigate('Person', { userId, balances }, { pop: true });
   // A household with no expenses has nothing to settle or total.
   const nothingYet = hasLoaded && expenses.length === 0 && mine.length === 0;
   const moneyHeader = (
@@ -833,10 +833,10 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
         title={t('expenses.settlementHistory')}
         chevron
         separator={false}
-        onPress={() => navigation.navigate('SettlementHistory')}
+        onPress={() => navigation.navigate('SettlementHistory', undefined, { pop: true })}
       />
       <PressableScale
-        onPress={() => navigation.navigate('ExpenseDetails')}
+        onPress={() => navigation.navigate('ExpenseDetails', undefined, { pop: true })}
         accessibilityRole="button"
         accessibilityHint={t('home.spendingInsights')}
         style={({ pressed }) => [screen.monthRow, pressed && { opacity: 0.6 }]}
@@ -908,7 +908,7 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
           }
           variant="minimal"
           actionLabel={hasAnyExpenses ? undefined : t('expenses.addExpense')}
-          onAction={hasAnyExpenses ? undefined : () => navigation.navigate('CreateExpense')}
+          onAction={hasAnyExpenses ? undefined : () => navigation.navigate('CreateExpense', undefined, { pop: true })}
         />
       </View>
     ) : null;

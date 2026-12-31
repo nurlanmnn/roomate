@@ -1,3 +1,4 @@
+import type { ScrollViewInstance } from 'react-native';
 import { Icon } from './ui/Icon';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import React, { useMemo, useRef, useState } from 'react';
@@ -53,7 +54,7 @@ export const ExpenseFilters: React.FC<ExpenseFiltersProps> = ({
   const { theme } = useTheme();
   const { t, language } = useLanguage();
   const insets = useSafeAreaInsets();
-  const filterScrollRef = useRef<ScrollView>(null);
+  const filterScrollRef = useRef<ScrollViewInstance>(null);
   const filterScrollYRef = useRef(0);
   const [showFilters, setShowFilters] = useState(false);
   const [showDateFromPicker, setShowDateFromPicker] = useState(false); // Android dialog

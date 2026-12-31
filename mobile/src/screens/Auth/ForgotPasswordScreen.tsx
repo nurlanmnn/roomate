@@ -23,7 +23,7 @@ export const ForgotPasswordScreen: React.FC<{ navigation: any }> = ({ navigation
     setLoading(true);
     try {
       await authApi.requestPasswordReset(trimmed);
-      navigation.navigate('ResetPassword', { email: trimmed.toLowerCase() });
+      navigation.navigate('ResetPassword', { email: trimmed.toLowerCase() }, { pop: true });
     } catch (error: any) {
       Alert.alert(t('common.error'), authErrorMessage(error, t));
     } finally {
@@ -32,7 +32,7 @@ export const ForgotPasswordScreen: React.FC<{ navigation: any }> = ({ navigation
   };
 
   return (
-    <AuthScreenLayout title={t('auth.forgotPasswordTitle')} subtitle={t('auth.forgotPasswordHint')} onBack={() => navigation.navigate('Login')}>
+    <AuthScreenLayout title={t('auth.forgotPasswordTitle')} subtitle={t('auth.forgotPasswordHint')} onBack={() => navigation.navigate('Login', undefined, { pop: true })}>
       <FormTextInput
         label={t('auth.email')}
         value={email}

@@ -153,7 +153,7 @@ export const FloatingTabBar: React.FC<BottomTabBarProps> = ({ state, descriptors
           onPress={() => {
             // Shopping and Calendar know their open list and selected day, so they add for themselves.
             if (ADD_LABEL[current]) navigation.emit({ type: 'tabAdd' as 'tabPress', target: state.routes[state.index].key, canPreventDefault: true });
-            else navigation.getParent()?.navigate('CreateExpense');
+            else navigation.getParent()?.navigate('CreateExpense', undefined, { pop: true });
           }}
           style={[styles.add, styles.shadow, { backgroundColor: colors.primary }]}
         >

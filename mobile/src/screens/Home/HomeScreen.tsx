@@ -1,3 +1,4 @@
+import type { ScrollViewInstance } from 'react-native';
 import { fetchHomeDashboard, homeDashboardKey, HomeDashboardSnapshot } from '../../api/homeDashboard';
 import React, { useEffect, useState, useRef, useMemo } from 'react';
 import { Alert, View, StyleSheet, ScrollView, RefreshControl, useWindowDimensions } from 'react-native';
@@ -67,7 +68,7 @@ export const HomeScreen: React.FC = () => {
   const [creating, setCreating] = useState(false);
   // Tapped together with something that opens a page, the sheet can't appear; without this it would stay stuck.
   useFocusEffect(React.useCallback(() => () => setHouseholdOpen(false), []));
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   /** Only the latest home fetch may commit. */
   const loadGenRef = useRef(0);
   const prevHouseholdIdRef = useRef<string | undefined>(undefined);
@@ -302,11 +303,11 @@ export const HomeScreen: React.FC = () => {
   };
   const showSetup = dashboardLoadOk && !hasData;
 
-  const openPerson = (userId: string) => navigation.getParent()?.navigate('Person', { userId, balances });
+  const openPerson = (userId: string) => navigation.getParent()?.navigate('Person', { userId, balances }, { pop: true });
   // With one person to settle with there is nothing to pick.
   const openPeople = myBalances.filter((b) => b.amount >= 0.005);
   const openSettleUp = () =>
-    openPeople.length === 1 ? openPerson(openPeople[0].otherId) : navigation.getParent()?.navigate('SettleUp');
+    openPeople.length === 1 ? openPerson(openPeople[0].otherId) : navigation.getParent()?.navigate('SettleUp', undefined, { pop: true });
 
   return (
     <View style={[styles.root, { backgroundColor: colors.canvas }]}>
@@ -334,7 +335,7 @@ export const HomeScreen: React.FC = () => {
               <Icon name="chevron-down" size={18} color={colors.textSecondary} />
             </PressableScale>
             <PressableScale
-              onPress={() => navigation.getParent()?.navigate('Settings')}
+              onPress={() => navigation.getParent()?.navigate('Settings', undefined, { pop: true })}
               accessibilityRole="button"
               accessibilityLabel={t('settings.title')}
               hitSlop={6}
@@ -431,7 +432,7 @@ export const HomeScreen: React.FC = () => {
                   title={t('home.setupStep2Title')}
                   subtitle={t('home.setupStep2Subtitle')}
                   muted={setupExpenseDone}
-                  onPress={() => navigation.getParent()?.navigate('CreateExpense')}
+                  onPress={() => navigation.getParent()?.navigate('CreateExpense', undefined, { pop: true })}
                 />
                 <ListRow
                   leading={<RowIcon name={setupShoppingDone ? 'check-circle' : 'bag'} />}
@@ -477,7 +478,7 @@ export const HomeScreen: React.FC = () => {
                     title={chore.name}
                     muted={done}
                     value={t('home.yourTurn')}
-                    onPress={() => navigation.getParent()?.navigate('ChoreRotation')}
+                    onPress={() => navigation.getParent()?.navigate('ChoreRotation', undefined, { pop: true })}
                   />
                 );
               })}
@@ -505,7 +506,7 @@ export const HomeScreen: React.FC = () => {
         visible={householdOpen}
         onClose={() => setHouseholdOpen(false)}
         onSwitch={openHousehold}
-        onOpenSettings={() => navigation.getParent()?.navigate('HouseholdSettings')}
+        onOpenSettings={() => navigation.getParent()?.navigate('HouseholdSettings', undefined, { pop: true })}
         onCreate={() => setCreating(true)}
       />
       <CreateHouseholdSheet visible={creating} onClose={() => setCreating(false)} onCreated={openHousehold} />

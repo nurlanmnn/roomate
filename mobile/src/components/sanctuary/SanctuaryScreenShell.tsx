@@ -18,7 +18,7 @@ type SanctuaryScreenShellProps = {
  */
 export const SanctuaryBackground: React.FC<{ style?: ViewStyle }> = ({ style }) => {
   const colors = useThemeColors();
-  return <View style={[StyleSheet.absoluteFillObject, { backgroundColor: colors.background }, style]} />;
+  return <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }, style]} />;
 };
 
 /** Root container for a full screen: porcelain ground plus safe-area handling. */

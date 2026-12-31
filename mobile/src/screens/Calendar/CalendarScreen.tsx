@@ -1,3 +1,4 @@
+import type { ScrollViewInstance } from 'react-native';
 import React, { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import {
   AccessibilityInfo,
@@ -101,7 +102,7 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
   const [visibleMonth, setVisibleMonth] = useState(new Date());
   const [viewMode, setViewMode] = useState<ViewMode>('upcoming');
   const [calendarListVisibleCount, setCalendarListVisibleCount] = useState(CALENDAR_LIST_PAGE_SIZE);
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const loadEventsRef = useRef<((opts?: { allowStale?: boolean }) => void) | undefined>(undefined);
   const loadRequestIdRef = useRef(0);
 
@@ -190,7 +191,7 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
   }, [selectedHousehold?._id]);
 
   const handleEditEvent = (event: Event) => {
-    navigation.navigate('CreateEvent', { editingEvent: event });
+    navigation.navigate('CreateEvent', { editingEvent: event }, { pop: true });
   };
 
   const handleDeleteEvent = (event: Event) => {
@@ -219,7 +220,7 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
   };
 
   const handleAddEventOnDate = useCallback((date: Date) => {
-    navigation.navigate('CreateEvent', { preselectedDate: date.toISOString() });
+    navigation.navigate('CreateEvent', { preselectedDate: date.toISOString() }, { pop: true });
   }, [navigation]);
 
   useEffect(() => {
@@ -502,7 +503,7 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
               <TouchableOpacity
                 style={styles.sectionAction}
                 accessibilityRole="button"
-                onPress={() => navigation.getParent()?.navigate('ChoreRotation')}
+                onPress={() => navigation.getParent()?.navigate('ChoreRotation', undefined, { pop: true })}
               >
                 <AppText style={styles.actionText}>{t(chores.length > 0 ? 'chores.manage' : 'chores.setUp')}</AppText>
               </TouchableOpacity>
@@ -513,7 +514,7 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
                 title={t('chores.setUpDescription')}
                 leading={<RowIcon name="repeat" />}
                 separator={false}
-                onPress={() => navigation.getParent()?.navigate('ChoreRotation')}
+                onPress={() => navigation.getParent()?.navigate('ChoreRotation', undefined, { pop: true })}
               />
             ) : null}
           </> : null}
