@@ -6,7 +6,7 @@ import { Settlement } from '../models/Settlement';
 import { Expense } from '../models/Expense';
 import { authMiddleware } from '../middleware/auth';
 import { checkHouseholdMember } from '../utils/householdAccess';
-import { isoDateSchema, objectIdSchema, optionalTrimmedString } from '../utils/validation';
+import { isoDateSchema, objectIdSchema, optionalMultilineString, optionalTrimmedString } from '../utils/validation';
 import { photoLimits, takeQuota } from '../utils/quota';
 import { roundMoney } from '../utils/money';
 import { computeBalancesWithSince } from '../utils/balancesAggregate';
@@ -25,7 +25,7 @@ const createSettlementSchema = z.object({
   toUserId: objectIdSchema,
   amount: z.number().min(0.01).max(1e10),
   method: optionalTrimmedString(120),
-  note: optionalTrimmedString(2000),
+  note: optionalMultilineString(2000),
   date: isoDateSchema,
   /** The person owed is writing the debt off, so it can never exceed what is owed right now. */
   forgive: z.boolean().optional(),

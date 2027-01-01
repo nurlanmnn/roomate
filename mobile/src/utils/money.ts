@@ -8,6 +8,21 @@ export const cleanAmountInput = (text: string): string => {
   return rest.length ? `${whole}.${rest.join('').slice(0, 2)}` : whole;
 };
 
+/** Whole numbers only: a pasted 2.5 becomes 2, not 25. */
+export const cleanQuantityInput = (text: string): string =>
+  text.split(/[.,]/)[0].replace(/[^0-9]/g, '').replace(/^0+(?=\d)/, '').slice(0, MAX_WHOLE_DIGITS);
+
+/** Undefined for nothing or zero, which the server refuses. */
+export const parseOptionalQuantity = (text: string): number | undefined => {
+  const value = parseInt(cleanQuantityInput(text), 10);
+  return value > 0 ? value : undefined;
+};
+
+export const parseOptionalWeight = (text: string): number | undefined => {
+  const value = parseFloat(cleanAmountInput(text));
+  return value > 0 ? value : undefined;
+};
+
 /** Whole cents of a typed amount; 0 when it isn't a number. */
 export const parseCents = (text: string | undefined): number => {
   const value = parseFloat((text ?? '').replace(',', '.'));

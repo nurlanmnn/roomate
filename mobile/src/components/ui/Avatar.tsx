@@ -11,16 +11,17 @@ type AvatarProps = {
 };
 
 export const getInitials = (name?: string) => {
-  if (!name) return '?';
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return '?';
-  if (parts.length === 1) return parts[0].slice(0, 1).toUpperCase();
-  return (parts[0].slice(0, 1) + parts[parts.length - 1].slice(0, 1)).toUpperCase();
+  const text = name?.trim();
+  if (!text) return '?';
+  // Emoji are skipped: cutting one in half draws a broken character.
+  const letters = text.split(/\s+/).flatMap((word) => word.match(/[\p{L}\p{N}]/u)?.[0] ?? []);
+  if (letters.length === 0) return Array.from(text)[0];
+  return (letters.length === 1 ? letters[0] : letters[0] + letters[letters.length - 1]).toUpperCase();
 };
 
 export const Avatar: React.FC<AvatarProps> = ({ name, uri, size = 44 }) => {
   const colors = useThemeColors();
-  const initials = size < 30 ? getInitials(name).slice(0, 1) : getInitials(name);
+  const initials = size < 30 ? Array.from(getInitials(name))[0] : getInitials(name);
   const dim = { width: size, height: size, borderRadius: size / 2 };
 
   const styles = React.useMemo(() => StyleSheet.create({

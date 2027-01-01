@@ -433,6 +433,10 @@ export default {
 
   // Settle Up
   settleUp: {
+    overpaymentTitle: 'Fazla ödeme kaydedilsin mi?',
+    overpaymentPaid: 'Bu, borcundan %{amount} fazla. %{name} aradaki farkı sana borçlu olacak.',
+    overpaymentReceived: 'Bu, %{name} adlı kişinin sana borcundan %{amount} fazla. Aradaki farkı ona borçlu olacaksın.',
+    recordAnyway: 'Yine de kaydet',
     iPaidPerson: '%{name} kişisine ödedim',
     personPaidMe: '%{name} bana ödedi',
     youPaidPerson: '%{name} kişisine ödedin',
@@ -543,6 +547,7 @@ export default {
   },
   // Events (for CreateEventScreen)
   events: {
+    endBeforeStart: 'Etkinlik başlamadan bitemez.',
     addEvent: 'Etkinlik ekle',
     editEvent: 'Etkinlik düzenle',
     enterTitle: 'Lütfen bir başlık gir',

@@ -13,6 +13,7 @@ import { AppText } from '../AppText';
 import { CurrencyPicker } from '../CurrencyPicker';
 import { BottomSheetModal } from '../ui/BottomSheetModal';
 import { FormFooter, FormHeader, NameField } from '../ui/Form';
+import { TEXT_LIMITS } from '../../constants/limits';
 
 type CreateHouseholdSheetProps = {
   visible: boolean;
@@ -33,6 +34,7 @@ export const CreateHouseholdSheet: React.FC<CreateHouseholdSheetProps> = ({ visi
     guessDefaultCurrencyFromLocale(Localization.getLocales()[0]?.languageTag)
   );
   const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
   const [addressFocused, setAddressFocused] = useState(false);
   const scrollRef = useRef<ScrollViewInstance>(null);
   const addressYRef = useRef(0);
@@ -49,6 +51,8 @@ export const CreateHouseholdSheet: React.FC<CreateHouseholdSheetProps> = ({ visi
   };
 
   const create = async () => {
+    if (savingRef.current) return;
+    savingRef.current = true;
     setSaving(true);
     try {
       const household = await householdsApi.createHousehold({
@@ -70,6 +74,7 @@ export const CreateHouseholdSheet: React.FC<CreateHouseholdSheetProps> = ({ visi
         ? t('household.confirmEmailFirst')
         : err.response?.data?.error || t('alerts.somethingWentWrong'));
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   };
@@ -78,7 +83,7 @@ export const CreateHouseholdSheet: React.FC<CreateHouseholdSheetProps> = ({ visi
     <BottomSheetModal visible={visible} style={addressFocused ? styles.tallSheet : undefined} closeLabel={t('common.close')} onClose={onClose}>
       <FormHeader title={t('household.createHousehold')} onCancel={() => { Keyboard.dismiss(); onClose(); }} />
       <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" style={[styles.scroll, addressFocused && styles.scrollFill]}>
-        <NameField label={t('householdSettingsScreen.householdName')} value={name} onChangeText={setName}
+        <NameField label={t('householdSettingsScreen.householdName')} value={name} maxLength={TEXT_LIMITS.householdName} onChangeText={setName}
           placeholder={t('household.householdName')} returnKeyType="done" autoFocus />
         <View style={styles.body} onLayout={(e) => { addressYRef.current = e.nativeEvent.layout.y; }}>
           <AddressField

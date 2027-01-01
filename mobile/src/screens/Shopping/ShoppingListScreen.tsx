@@ -42,6 +42,8 @@ import { FormHeader, NameField, FormRow, FormInputRow, FormFooter } from '../../
 import { matchesSearch } from '../../utils/searchText';
 import { EMPTY_PAGE, hasItem, insertItem, patchItem, removeItem, settle, ShoppingItemsPage, withLoadedTail } from '../../utils/shoppingPage';
 import { DEFAULT_STALE_TIME_MS, getCached, dedupedFetch, invalidateCache, setCached, updateCached } from '../../utils/queryCache';
+import { TEXT_LIMITS } from '../../constants/limits';
+import { cleanAmountInput, cleanQuantityInput, parseOptionalQuantity, parseOptionalWeight } from '../../utils/money';
 
 const weightUnits: WeightUnit[] = ['lbs', 'kg', 'g', 'oz', 'liter', 'ml', 'fl oz', 'cup', 'pint', 'quart', 'gallon'];
 
@@ -118,6 +120,8 @@ export const ShoppingListScreen: React.FC = () => {
   const [showQuickAdd, setShowQuickAdd] = useState(false);
   const [showListSwitcher, setShowListSwitcher] = useState(false);
   const createAfterSwitcherRef = useRef(false);
+  const listSavingRef = useRef(false);
+  const [listSaving, setListSaving] = useState(false);
   const [quantity, setQuantity] = useState('');
   const [weight, setWeight] = useState('');
   const [weightUnit, setWeightUnit] = useState<WeightUnit | ''>('');
@@ -479,6 +483,9 @@ export const ShoppingListScreen: React.FC = () => {
       return;
     }
 
+    if (listSavingRef.current) return;
+    listSavingRef.current = true;
+    setListSaving(true);
     try {
       const newList = await shoppingApi.createShoppingList({
         householdId: selectedHousehold._id,
@@ -493,6 +500,9 @@ export const ShoppingListScreen: React.FC = () => {
       setSelectedList(newList);
     } catch (error: any) {
       Alert.alert(t('common.error'), error.response?.data?.error || t('shoppingList.failedToCreateList'));
+    } finally {
+      listSavingRef.current = false;
+      setListSaving(false);
     }
   };
 
@@ -508,6 +518,9 @@ export const ShoppingListScreen: React.FC = () => {
       return;
     }
 
+    if (listSavingRef.current) return;
+    listSavingRef.current = true;
+    setListSaving(true);
     try {
       const updatedList = await shoppingApi.updateShoppingList(editingList._id, {
         name: newListName.trim(),
@@ -520,6 +533,9 @@ export const ShoppingListScreen: React.FC = () => {
       setSelectedList((current) => (current?._id === updatedList._id ? updatedList : current));
     } catch (error: any) {
       Alert.alert(t('common.error'), error.response?.data?.error || t('shoppingList.failedToUpdateList'));
+    } finally {
+      listSavingRef.current = false;
+      setListSaving(false);
     }
   };
 
@@ -548,8 +564,8 @@ export const ShoppingListScreen: React.FC = () => {
     const before = editingItem;
     const changed: Partial<ShoppingItem> = {
       name: editItemName.trim(),
-      quantity: editItemQuantity ? parseInt(editItemQuantity, 10) : undefined,
-      weight: editItemWeight ? parseInt(editItemWeight, 10) : undefined,
+      quantity: parseOptionalQuantity(editItemQuantity),
+      weight: parseOptionalWeight(editItemWeight),
       weightUnit: editItemWeightUnit || undefined,
       isShared: editItemIsShared,
       ownerId: editItemIsShared
@@ -617,8 +633,8 @@ export const ShoppingListScreen: React.FC = () => {
     // Insert a pending row; replace it with the server result or roll it back.
     const tempId = `pending-${++tempCountRef.current}`;
     const itemName = name.trim();
-    const itemQuantity = quantity ? parseInt(quantity, 10) : undefined;
-    const itemWeight = weight ? parseInt(weight, 10) : undefined;
+    const itemQuantity = parseOptionalQuantity(quantity);
+    const itemWeight = parseOptionalWeight(weight);
     const itemWeightUnit = (weightUnit || undefined) as WeightUnit | undefined;
     const itemIsShared = isShared;
     const itemOwnerId = isShared ? undefined : ownerId;
@@ -1029,7 +1045,7 @@ export const ShoppingListScreen: React.FC = () => {
               <View style={styles.addBarRow}>
                 <TextInput
                   ref={quickInputRef}
-                  value={name}
+                  value={name} maxLength={TEXT_LIMITS.itemName}
                   onChangeText={setName}
                   accessibilityLabel={t('shopping.itemName')}
                   placeholder={t('shopping.itemNamePlaceholder')}
@@ -1107,6 +1123,7 @@ export const ShoppingListScreen: React.FC = () => {
           </ScrollView>
         </BottomSheetModal>
         <AddListSheet
+          loading={listSaving}
           visible={showListModal}
           title={editingList ? t('shopping.editList') : t('shopping.createList')}
           name={newListName}
@@ -1177,14 +1194,14 @@ export const ShoppingListScreen: React.FC = () => {
           <FormHeader title={t('shopping.editItem')} onCancel={closeEditItem} />
           <ScrollView contentContainerStyle={styles.modalScrollContent} style={styles.modalScrollView}
             keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false}>
-            <NameField value={editItemName} onChangeText={setEditItemName} label={t('shopping.itemName')}
+            <NameField value={editItemName} maxLength={TEXT_LIMITS.itemName} onChangeText={setEditItemName} label={t('shopping.itemName')}
               placeholder={t('shopping.itemNamePlaceholder')} autoFocus={false} />
             <FormInputRow value={editItemQuantity}
-              onChangeText={(text) => setEditItemQuantity(text.replace(/[^0-9]/g, ''))}
+              onChangeText={(text) => setEditItemQuantity(cleanQuantityInput(text))}
               label={t('shopping.quantity')} placeholder={t('common.optional')} keyboardType="number-pad" />
             <FormInputRow value={editItemWeight}
-              onChangeText={(text) => setEditItemWeight(text.replace(/[^0-9]/g, ''))}
-              label={t('shopping.weight')} placeholder={t('common.optional')} keyboardType="number-pad" />
+              onChangeText={(text) => setEditItemWeight(cleanAmountInput(text))}
+              label={t('shopping.weight')} placeholder={t('common.optional')} keyboardType="decimal-pad" />
             <View accessible accessibilityRole="button"
               accessibilityLabel={`${t('shopping.unit')}: ${editItemWeightUnit || t('common.none')}`}
               accessibilityState={{ expanded: showEditUnitPicker }} onAccessibilityTap={() => setShowEditUnitPicker(true)}>
