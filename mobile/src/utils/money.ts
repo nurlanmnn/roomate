@@ -1,6 +1,10 @@
-/** Keep digits and one decimal point with at most two places. Accepts the comma key used by many locales. */
+/** Enough for any currency, still fits on the screen, and stays under the server's own limit. */
+const MAX_WHOLE_DIGITS = 9;
+
+/** Keep up to nine digits and one decimal point with at most two places. Accepts the comma key used by many locales. */
 export const cleanAmountInput = (text: string): string => {
-  const [whole, ...rest] = text.replace(/,/g, '.').replace(/[^0-9.]/g, '').split('.');
+  const [typed, ...rest] = text.replace(/,/g, '.').replace(/[^0-9.]/g, '').split('.');
+  const whole = typed.replace(/^0+(?=\d)/, '').slice(0, MAX_WHOLE_DIGITS);
   return rest.length ? `${whole}.${rest.join('').slice(0, 2)}` : whole;
 };
 
