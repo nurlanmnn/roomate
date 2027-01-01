@@ -49,6 +49,7 @@ export const AmountField: React.FC<AmountFieldProps> = ({
   const size = sizeFor(Math.max(value.length, 4));
   const figureColor = tone === 'owe' ? colors.owe : tone === 'owed' ? colors.owed : colors.text;
   const empty = value.length === 0;
+  const [focused, setFocused] = React.useState(false);
   // iOS doesn't grow a TextInput reliably as digits are typed, so a hidden copy sets its width.
   const [textWidth, setTextWidth] = React.useState(0);
 
@@ -71,6 +72,10 @@ export const AmountField: React.FC<AmountFieldProps> = ({
         </AppText>
         <TextInput
           ref={inputRef}
+          // The first tap goes to the block, which puts the cursor after the figure; iOS would put it in front.
+          pointerEvents={focused ? 'auto' : 'none'}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
           value={value}
           onChangeText={(text) => onChangeText(cleanAmountInput(text))}
           placeholder="0"

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Keyboard, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { householdsApi, REPORT_REASONS, ReportReason } from '../../api/householdsApi';
 import { useLanguage } from '../../context/LanguageContext';
 import { spacing, useThemeColors } from '../../theme';
@@ -53,7 +53,7 @@ export const ReportSheet: React.FC<ReportSheetProps> = ({ visible, householdId, 
   return (
     <BottomSheetModal visible={visible} style={[styles.sheet, { backgroundColor: colors.canvas }]} closeLabel={t('common.close')} onClose={close}>
       <FormHeader title={t('report.title', { name: person.firstName })} onCancel={close} />
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
         <AppText style={[styles.body, { color: colors.textSecondary }]}>{t('report.body')}</AppText>
         <View accessibilityRole="radiogroup">
           {REPORT_REASONS.map((option) => {
@@ -63,7 +63,7 @@ export const ReportSheet: React.FC<ReportSheetProps> = ({ visible, householdId, 
                 key={option}
                 accessibilityRole="radio"
                 accessibilityState={{ checked: chosen }}
-                onPress={() => setReason(option)}
+                onPress={() => { Keyboard.dismiss(); setReason(option); }}
                 style={({ pressed }) => [styles.row, { borderBottomColor: colors.border }, pressed && styles.pressed]}
               >
                 <AppText style={[styles.label, { color: colors.text }]}>{t(`report.reason_${option}`)}</AppText>

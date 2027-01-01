@@ -140,7 +140,7 @@ export const PaymentSheet: React.FC<PaymentSheetProps> = ({ kind, householdId, m
   return (
     <BottomSheetModal visible={kind !== null} style={[styles.sheet, { backgroundColor: colors.canvas }]} closeLabel={t('common.close')} onClose={close}>
       <FormHeader title={title} onCancel={close} />
-      <ScrollView style={styles.fill} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
+      <ScrollView style={styles.fill} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
         <AmountField
           value={amount}
           onChangeText={setAmount}
@@ -156,7 +156,7 @@ export const PaymentSheet: React.FC<PaymentSheetProps> = ({ kind, householdId, m
               <ChipRow
                 options={[{ value: 'full', label: t('settleUp.fullAmount') }, { value: 'half', label: t('settleUp.halfAmount') }]}
                 selected={portion}
-                onSelect={(p) => setAmount((p === 'half' ? half : owed).toFixed(2))}
+                onSelect={(p) => { Keyboard.dismiss(); setAmount((p === 'half' ? half : owed).toFixed(2)); }}
                 inset={spacing.xl}
                 style={styles.centered}
               />
@@ -168,7 +168,7 @@ export const PaymentSheet: React.FC<PaymentSheetProps> = ({ kind, householdId, m
             <ChipRow
               options={METHODS.map((m) => ({ value: m as Method | '', label: t(`settleUp.method_${m}`) }))}
               selected={method}
-              onSelect={(m) => setMethod((current) => (current === m ? '' : m))}
+              onSelect={(m) => { Keyboard.dismiss(); setMethod((current) => (current === m ? '' : m)); }}
               inset={spacing.xl}
               style={styles.centered}
             />

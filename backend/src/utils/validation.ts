@@ -17,6 +17,11 @@ export const otpSchema = z
 
 export const emailSchema = z.string().email().transform((value) => value.trim().toLowerCase());
 
+/** A password being chosen. Spaces are allowed in it, but not on their own. Never used to check an existing one. */
+export const newPasswordSchema = z.string().min(8).refine((value) => value.trim().length > 0, {
+  message: 'Password cannot be only spaces',
+});
+
 export const trimmedString = (min = 1, max = 500) =>
   z.string().transform(collapseWhitespace).pipe(z.string().min(min).max(max));
 

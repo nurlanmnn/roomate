@@ -137,7 +137,7 @@ export const AccountSettingsScreen: React.FC<{ navigation: any }> = ({ navigatio
 
   const passwordValid = useMemo(() => {
     if (currentPassword.length === 0) return false;
-    if (newPassword.length < 8) return false;
+    if (newPassword.length < 8 || !newPassword.trim()) return false;
     if (newPassword !== confirmPassword) return false;
     return true;
   }, [currentPassword, newPassword, confirmPassword]);
@@ -357,6 +357,7 @@ export const AccountSettingsScreen: React.FC<{ navigation: any }> = ({ navigatio
   const invalidEmail = email.trim().length > 0 && !emailLooksValid;
   const passwordsMismatch = newPassword.length > 0 && confirmPassword.length > 0 && newPassword !== confirmPassword;
   const passwordTooShort = newPassword.length > 0 && newPassword.length < 8;
+  const passwordBlank = newPassword.length >= 8 && !newPassword.trim();
 
   return (
     <SanctuaryScreenShell edges={[]} innerStyle={styles.container}>
@@ -519,8 +520,10 @@ export const AccountSettingsScreen: React.FC<{ navigation: any }> = ({ navigatio
             loading={changingPassword}
           />
         </Group>
-        <GroupFooter tone={passwordsMismatch || passwordTooShort ? 'danger' : 'default'}>
-          {passwordsMismatch
+        <GroupFooter tone={passwordsMismatch || passwordTooShort || passwordBlank ? 'danger' : 'default'}>
+          {passwordBlank
+            ? t('auth.weakPassword')
+            : passwordsMismatch
             ? t('accountSettingsScreen.passwordsMismatch')
             : passwordTooShort
             ? t('accountSettingsScreen.passwordMinLength')

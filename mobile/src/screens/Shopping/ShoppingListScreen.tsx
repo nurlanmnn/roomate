@@ -1176,7 +1176,7 @@ export const ShoppingListScreen: React.FC = () => {
           closeLabel={t('common.cancel')} onClose={closeEditItem}>
           <FormHeader title={t('shopping.editItem')} onCancel={closeEditItem} />
           <ScrollView contentContainerStyle={styles.modalScrollContent} style={styles.modalScrollView}
-            keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+            keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false}>
             <NameField value={editItemName} onChangeText={setEditItemName} label={t('shopping.itemName')}
               placeholder={t('shopping.itemNamePlaceholder')} autoFocus={false} />
             <FormInputRow value={editItemQuantity}
@@ -1194,7 +1194,7 @@ export const ShoppingListScreen: React.FC = () => {
             <FormRow label={t('shopping.shared')}>
               <Switch value={editItemIsShared} accessibilityLabel={t('shopping.shared')}
                 trackColor={{ false: colors.border, true: colors.primary }}
-                onValueChange={(shared) => { setEditItemIsShared(shared); if (shared) setEditItemOwnerId(''); }} />
+                onValueChange={(shared) => { Keyboard.dismiss(); setEditItemIsShared(shared); if (shared) setEditItemOwnerId(''); }} />
             </FormRow>
             {!editItemIsShared && selectedHousehold && (
               <View style={styles.ownerSelect}>
@@ -1202,7 +1202,7 @@ export const ShoppingListScreen: React.FC = () => {
                 {selectedHousehold.members.map((member) => (
                   <TouchableOpacity key={member._id} accessibilityRole="radio"
                     accessibilityState={{ checked: editItemOwnerId === member._id }} style={styles.ownerOption}
-                    onPress={() => setEditItemOwnerId(member._id)}>
+                    onPress={() => { Keyboard.dismiss(); setEditItemOwnerId(member._id); }}>
                     <Avatar name={member.name} uri={member.avatarUrl} size={32} />
                     <AppText style={[styles.ownerOptionText, editItemOwnerId === member._id && styles.ownerOptionTextSelected]}>{member.name}</AppText>
                     {editItemOwnerId === member._id ? <Icon name="check" size={22} color={colors.primary} /> : null}

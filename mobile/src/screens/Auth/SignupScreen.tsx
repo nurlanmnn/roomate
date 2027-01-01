@@ -34,7 +34,7 @@ export const SignupScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
       return;
     }
 
-    if (password.length < 8) {
+    if (password.length < 8 || !password.trim()) {
       Alert.alert(t('common.error'), t('auth.weakPassword'));
       return;
     }

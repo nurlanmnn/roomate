@@ -9,7 +9,7 @@ import { notificationService } from '../services/notificationService';
 import { authMiddleware, invalidateSessionCache } from '../middleware/auth';
 import { sendVerificationEmail, sendEmailChangeVerificationEmail, sendEmailChangedNotice, sendPasswordResetEmail } from '../config/mail';
 import mongoose from 'mongoose';
-import { emailSchema, optionalTrimmedString, otpSchema, trimmedString } from '../utils/validation';
+import { emailSchema, newPasswordSchema, optionalTrimmedString, otpSchema, trimmedString } from '../utils/validation';
 import { createSessionToken, endSessionUpdate, isSessionRevoked, sessionRevocationTime } from '../utils/sessions';
 import { parseImageDataUrl } from '../utils/mediaLinks';
 import { backfillAvatarVersion } from '../utils/avatarBackfill';
@@ -85,7 +85,7 @@ const TOO_MANY = { error: 'Too many attempts. Please try again later.' };
 const signupSchema = z.object({
   name: trimmedString(1, 80),
   email: emailSchema,
-  password: z.string().min(8),
+  password: newPasswordSchema,
 });
 
 const loginSchema = z.object({
@@ -120,7 +120,7 @@ const confirmEmailChangeSchema = z.object({
 
 const changePasswordSchema = z.object({
   currentPassword: z.string().min(1),
-  newPassword: z.string().min(8),
+  newPassword: newPasswordSchema,
   signOutOthers: z.boolean().optional(),
 });
 
@@ -135,7 +135,7 @@ const forgotPasswordSchema = z.object({
 const resetPasswordSchema = z.object({
   email: emailSchema,
   otp: otpSchema,
-  newPassword: z.string().min(8),
+  newPassword: newPasswordSchema,
 });
 
 // POST /auth/signup

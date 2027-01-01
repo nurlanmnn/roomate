@@ -542,8 +542,8 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
   const filteredAndSortedExpenses = useMemo(() => {
     let filtered = [...expenses];
 
-    if (filters.search) {
-      const searchLower = filters.search.toLowerCase();
+    const searchLower = filters.search.trim().toLowerCase();
+    if (searchLower) {
       filtered = filtered.filter((e) => {
         const description = (e.description || '').toLowerCase();
         const category = (e.category || '').toLowerCase();

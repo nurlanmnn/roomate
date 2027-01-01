@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  Keyboard,
   View,
   TouchableOpacity,
   ScrollView,
@@ -117,6 +118,7 @@ export const AddItemSheet: React.FC<AddItemSheetProps> = (props) => {
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         showsVerticalScrollIndicator={false}
       >
         <NameField value={name} onChangeText={onNameChange} label={namePlaceholder}
@@ -132,7 +134,7 @@ export const AddItemSheet: React.FC<AddItemSheetProps> = (props) => {
             onPress={() => setUnitModalVisible(true)} />
         </View>
         <FormRow label={sharedLabel}>
-          <Switch value={isShared} onValueChange={onSharedChange}
+          <Switch value={isShared} onValueChange={(shared) => { Keyboard.dismiss(); onSharedChange(shared); }}
             accessibilityLabel={sharedLabel}
             trackColor={{ false: colors.border, true: colors.primary }} />
         </FormRow>
@@ -142,7 +144,7 @@ export const AddItemSheet: React.FC<AddItemSheetProps> = (props) => {
             {members.map((member) => (
               <TouchableOpacity key={member._id} accessibilityRole="radio"
                 accessibilityState={{ checked: ownerId === member._id }} style={styles.ownerRow}
-                onPress={() => onOwnerSelect(member._id)} activeOpacity={0.7}>
+                onPress={() => { Keyboard.dismiss(); onOwnerSelect(member._id); }} activeOpacity={0.7}>
                 <Avatar name={member.name} uri={member.avatarUrl} size={32} />
                 <AppText style={[styles.ownerText, ownerId === member._id && styles.ownerTextSelected]}>{member.name}</AppText>
                 {ownerId === member._id ? <Icon name="check" size={22} color={colors.primary} /> : null}

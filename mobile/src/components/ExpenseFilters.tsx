@@ -212,7 +212,7 @@ export const ExpenseFilters: React.FC<ExpenseFiltersProps> = ({
 
   const clearFilters = () => setDraft({ search: '', sortBy: 'newest', groupBy: 'none' });
 
-  const isActive = (f: ExpenseFilters) => Boolean(f.search || f.dateFrom || f.dateTo || f.category ||
+  const isActive = (f: ExpenseFilters) => Boolean(f.search.trim() || f.dateFrom || f.dateTo || f.category ||
     f.personId || f.amountMin || f.amountMax || f.sortBy !== 'newest' || f.groupBy !== 'none');
   const hasActiveFilters = isActive(filters);
 

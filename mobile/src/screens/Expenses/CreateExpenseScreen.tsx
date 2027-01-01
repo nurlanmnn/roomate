@@ -5,6 +5,7 @@ import {
   StyleSheet,
   ScrollView,
   Alert,
+  Keyboard,
   TouchableOpacity,
   Platform,
 } from 'react-native';
@@ -539,7 +540,7 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: CreateExpen
           contentContainerStyle={styles.scrollContent}
           contentInsetAdjustmentBehavior="automatic"
           keyboardShouldPersistTaps="handled"
-          keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+          keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
         >
           <AmountField
@@ -555,7 +556,8 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: CreateExpen
             autoFocus={!isEditing}
           />
           <FormInputRow label={t('expenses.whatFor')} value={description} onChangeText={setDescription}
-            multiline placeholder={t('expenses.descriptionPlaceholder')} autoCapitalize="sentences" />
+            multiline submitBehavior="blurAndSubmit" returnKeyType="done"
+            placeholder={t('expenses.descriptionPlaceholder')} autoCapitalize="sentences" />
           <FormRow label={t('expenses.sectionPaidBy')}
             value={paidBy === user?._id ? t('expenses.you') : paidByMember?.name} onPress={() => setActivePicker('paidBy')} />
           <FormRow label={t(splitMethod === 'even' ? 'expenses.splitEquallyBetween' : 'expenses.splitMethod')}
@@ -583,10 +585,10 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: CreateExpen
             onPress={() => setActivePicker('category')} />
             <View style={styles.templateLinks}>
               <TouchableOpacity style={styles.templateLink} accessibilityRole="button" disabled={loadingTemplates}
-                accessibilityState={{ disabled: loadingTemplates, busy: loadingTemplates }} onPress={() => setShowTemplatesModal(true)}>
+                accessibilityState={{ disabled: loadingTemplates, busy: loadingTemplates }} onPress={() => { Keyboard.dismiss(); setShowTemplatesModal(true); }}>
                 <AppText style={styles.templateLinkText}>{templates.length > 0 ? `${t('expenses.loadTemplate')} (${templates.length})` : t('expenses.loadTemplate')}</AppText>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.templateLink} accessibilityRole="button" onPress={() => setShowSaveTemplateModal(true)}>
+              <TouchableOpacity style={styles.templateLink} accessibilityRole="button" onPress={() => { Keyboard.dismiss(); setShowSaveTemplateModal(true); }}>
                 <AppText style={styles.templateLinkText}>{t('expenses.saveAsTemplate')}</AppText>
               </TouchableOpacity>
             </View>
@@ -640,13 +642,13 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: CreateExpen
 
           {activePicker === 'split' ? (
             <>
-              <ScrollView style={styles.templateFormScroll} contentContainerStyle={styles.pickerBody} keyboardShouldPersistTaps="handled">
+              <ScrollView style={styles.templateFormScroll} contentContainerStyle={styles.pickerBody} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
                 <View style={styles.segment}>
                   <TouchableOpacity
                     style={styles.segmentOption}
                     accessibilityRole="radio"
                     accessibilityState={{ selected: splitMethod === 'even', checked: splitMethod === 'even' }}
-                    onPress={() => setSplitMethod('even')}
+                    onPress={() => { Keyboard.dismiss(); setSplitMethod('even'); }}
                   >
                     <AppText style={[styles.segmentText, splitMethod === 'even' && styles.segmentTextActive]}>
                       {t('expenses.splitEvenly')}
@@ -657,7 +659,7 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: CreateExpen
                     style={styles.segmentOption}
                     accessibilityRole="radio"
                     accessibilityState={{ selected: splitMethod === 'manual', checked: splitMethod === 'manual' }}
-                    onPress={() => setSplitMethod('manual')}
+                    onPress={() => { Keyboard.dismiss(); setSplitMethod('manual'); }}
                   >
                     <AppText style={[styles.segmentText, splitMethod === 'manual' && styles.segmentTextActive]}>
                       {t('expenses.splitManually')}
@@ -668,7 +670,7 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: CreateExpen
                 <View style={styles.participantsHeaderRow}>
                   <AppText style={styles.participantHeading}>{t('expenses.participants')}</AppText>
                   <TouchableOpacity accessibilityRole="checkbox" accessibilityState={{ checked: allSelected }}
-                    style={{ minHeight: 44, justifyContent: 'center' }} onPress={toggleSelectAll}>
+                    style={{ minHeight: 44, justifyContent: 'center' }} onPress={() => { Keyboard.dismiss(); toggleSelectAll(); }}>
                     <AppText style={styles.selectAllText}>
                       {allSelected ? t('common.deselectAll') : t('common.selectAll')}
                     </AppText>
@@ -683,7 +685,7 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: CreateExpen
                         accessibilityState={{ checked: selected }}
                         key={member._id}
                         style={styles.selectableRow}
-                        onPress={() => toggleParticipant(member._id)}
+                        onPress={() => { Keyboard.dismiss(); toggleParticipant(member._id); }}
                       >
                         <Avatar name={member.name} uri={member.avatarUrl} size={32} />
                         <AppText style={[styles.rowName, selected && styles.rowNameSelected]}>{member.name}</AppText>
