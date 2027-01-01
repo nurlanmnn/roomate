@@ -205,6 +205,9 @@ export const PersonScreen: React.FC<{ navigation: any; route: any }> = ({ naviga
             )}
           </View>
         )}
+        {failed && history ? (
+          <AppText accessibilityLiveRegion="polite" style={[styles.outdated, { color: colors.textSecondary }]}>{t('common.updateFailed')}</AppText>
+        ) : null}
       </View>
       {amount ? (
         <View style={styles.actions}>
@@ -286,6 +289,7 @@ const styles = StyleSheet.create({
   heroText: { marginTop: spacing.md },
   heroLabel: { fontSize: 17, lineHeight: 22 },
   heroSettled: { fontSize: 44, lineHeight: 56, fontWeight: fontWeights.bold, letterSpacing: -1 },
+  outdated: { fontSize: fontSizes.md, marginTop: spacing.xs },
   actions: { paddingHorizontal: spacing.xl, paddingTop: spacing.lg },
   quiet: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   quietText: { fontSize: 17 },
