@@ -227,13 +227,15 @@ async function aggregateChecks() {
   };
   let combinedCalls = 0;
   let separateCalls = 0;
+  let sentTimeZone;
   let fail;
   const dashboard = { homeSummary: { expenseCount: 4 }, balances: [], events: [], shoppingStats: { total: 3, pending: 2 },
     settlements: { items: [{ _id: 'payment' }], total: 9 } };
   const fallback = load('src/api/homeDashboardFallback.ts', {});
   const { fetchHomeDashboard } = load('src/api/homeDashboard.ts', {
     './homeDashboardFallback': fallback,
-    './apiClient': { apiClient: { instance: { get: async () => { combinedCalls += 1; if (fail) throw fail; return { data: dashboard }; } } } },
+    '../utils/deviceTimeZone': { deviceTimeZone: () => 'Asia/Baku' },
+    './apiClient': { apiClient: { instance: { get: async (_url, options) => { combinedCalls += 1; sentTimeZone = options?.params?.timeZone; if (fail) throw fail; return { data: dashboard }; } } } },
     './expensesApi': { expensesApi: {
       getHomeExpenseSummary: async () => { separateCalls += 1; return dashboard.homeSummary; },
       getBalances: async () => { separateCalls += 1; return []; },
@@ -245,6 +247,7 @@ async function aggregateChecks() {
   });
   await Promise.all([fetchHomeDashboard('h1'), fetchHomeDashboard('h1')]);
   assert.equal(combinedCalls, 1);
+  assert.equal(sentTimeZone, 'Asia/Baku', 'month totals follow the phone\'s clock');
   assert.equal(separateCalls, 0);
   assert.equal(entries.get('expenses:h1:summary').expenseCount, 4);
   assert.equal(entries.get('settlements:h1:history:all:page0').total, 9);

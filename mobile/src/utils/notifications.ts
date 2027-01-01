@@ -1,4 +1,5 @@
 import * as Notifications from 'expo-notifications';
+import { deviceTimeZone } from './deviceTimeZone';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import { apiClient } from '../api/apiClient';
@@ -62,7 +63,7 @@ export async function registerPushTokenWithBackend(): Promise<boolean> {
   try {
     const token = await getPushToken();
     if (!token) return false;
-    await authApi.registerPushToken(token, i18n.locale, Intl.DateTimeFormat().resolvedOptions().timeZone);
+    await authApi.registerPushToken(token, i18n.locale, deviceTimeZone());
     await AsyncStorage.setItem(TOKEN_KEY, token);
     return true;
   } catch (error) {

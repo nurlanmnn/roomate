@@ -1,4 +1,5 @@
 import { apiClient } from './apiClient';
+import { deviceTimeZone } from '../utils/deviceTimeZone';
 
 export interface ExpenseShare {
   userId: string;
@@ -71,7 +72,7 @@ export interface HomeExpenseSummary {
 
 export const expensesApi = {
   getHomeExpenseSummary: async (householdId: string): Promise<HomeExpenseSummary> => {
-    const response = await apiClient.instance.get(`/expenses/household/${householdId}/home-summary`);
+    const response = await apiClient.instance.get(`/expenses/household/${householdId}/home-summary`, { params: { timeZone: deviceTimeZone() } });
     return response.data;
   },
 
@@ -109,7 +110,7 @@ export const expensesApi = {
   },
 
   getInsights: async (householdId: string): Promise<ExpenseInsightsPayload> => {
-    const response = await apiClient.instance.get(`/expenses/household/${householdId}/insights`);
+    const response = await apiClient.instance.get(`/expenses/household/${householdId}/insights`, { params: { timeZone: deviceTimeZone() } });
     return response.data;
   },
 };

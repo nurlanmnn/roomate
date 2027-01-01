@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import { Expense } from '../models/Expense';
 import type { CategorySpending, ExpenseInsights } from './expenseInsights';
 import { buildInsightsFromAggregates } from './expenseInsights';
+import { localDates } from './localDates';
 
 function normalizeCategory(raw: unknown): string {
   const s = typeof raw === 'string' ? raw.trim() : '';
@@ -15,7 +16,7 @@ interface CategoryRow {
 }
 
 interface MonthRow {
-  _id: string | null;
+  _id: Date;
   amount: number;
 }
 
@@ -25,17 +26,16 @@ interface MonthRow {
  * sum it. Matches the dashboard insights pattern in `expenseHomeSummary`.
  */
 export async function computeExpenseInsights(
-  householdId: string | mongoose.Types.ObjectId
+  householdId: string | mongoose.Types.ObjectId,
+  timeZone: unknown
 ): Promise<ExpenseInsights> {
   const oid =
     typeof householdId === 'string' ? new mongoose.Types.ObjectId(householdId) : householdId;
-  const now = new Date();
-  // This month and the five before it, matching the months in the chart below.
-  const sixMonthsAgo = new Date(now.getFullYear(), now.getMonth() - 5, 1);
-  const nextMonthStart = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+  const { month, sixMonths } = localDates(new Date(), timeZone);
+  const nextMonthStart = month(1);
 
   const [facet] = await Expense.aggregate([
-    { $match: { householdId: oid, date: { $gte: sixMonthsAgo, $lt: nextMonthStart } } },
+    { $match: { householdId: oid, date: { $gte: sixMonths[0].start, $lt: nextMonthStart } } },
     {
       $facet: {
         byCategory: [
@@ -43,9 +43,10 @@ export async function computeExpenseInsights(
         ],
         byMonth: [
           {
-            $group: {
-              _id: { $dateToString: { format: '%Y-%m', date: '$date' } },
-              amount: { $sum: '$totalAmount' },
+            $bucket: {
+              groupBy: '$date',
+              boundaries: [...sixMonths.map((month) => month.start), nextMonthStart],
+              output: { amount: { $sum: '$totalAmount' } },
             },
           },
         ],
@@ -64,17 +65,14 @@ export async function computeExpenseInsights(
     }))
     .sort((a, b) => b.amount - a.amount);
 
-  const monthAmountMap = new Map<string, number>();
+  const monthAmountMap = new Map<number, number>();
   for (const row of (facet?.byMonth ?? []) as MonthRow[]) {
-    if (row._id) monthAmountMap.set(row._id, row.amount);
+    monthAmountMap.set(row._id.getTime(), row.amount);
   }
 
-  const monthlyTrend: Array<{ month: string; amount: number }> = [];
-  for (let i = 5; i >= 0; i--) {
-    const dt = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    const monthKey = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
-    monthlyTrend.push({ month: monthKey, amount: monthAmountMap.get(monthKey) || 0 });
-  }
+  const monthlyTrend = sixMonths.map(({ key, start }) => ({
+    month: key, amount: monthAmountMap.get(start.getTime()) || 0,
+  }));
 
   return buildInsightsFromAggregates({ byCategory, monthlyTrend, totalSpent: totalAmount });
 }
