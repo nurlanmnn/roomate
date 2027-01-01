@@ -20,6 +20,7 @@ export default {
     retry: 'Reintentar',
     loadFailed: 'No se pudo cargar',
     loadFailedHint: 'Comprueba tu conexión e inténtalo de nuevo.',
+    updateFailed: 'No se pudo actualizar. Puede que no esté al día.',
     seeAll: 'Ver todo',
     copied: '¡Copiado!',
     close: 'Cerrar',

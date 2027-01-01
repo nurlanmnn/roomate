@@ -29,3 +29,27 @@ export const historyBetween = (me: string, other: string, expenses: Expense[], s
   }
   return entries.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 };
+
+/** Under `expenses:<household>`, so everything that drops the expenses drops this too. */
+export const personHistoryKey = (householdId: string, otherId: string) => `expenses:${householdId}:person:${otherId}`;
+
+const SAVED_ROWS = 50;
+const nameOnly = <T,>(ref: T): T =>
+  (ref && typeof ref === 'object' ? { _id: (ref as { _id?: string })._id, name: (ref as { name?: string }).name } : ref) as T;
+
+/** The newest rows, small enough to keep on the phone and show while the full list loads. */
+export const rowsToSave = (history: PersonEntry[]): PersonEntry[] =>
+  history.slice(0, SAVED_ROWS).map((entry) => (entry.kind === 'expense'
+    ? {
+        ...entry,
+        expense: {
+          ...entry.expense,
+          createdBy: nameOnly(entry.expense.createdBy),
+          paidBy: nameOnly(entry.expense.paidBy),
+          participants: entry.expense.participants.map(nameOnly),
+        },
+      }
+    : {
+        ...entry,
+        settlement: { ...entry.settlement, fromUserId: nameOnly(entry.settlement.fromUserId), toUserId: nameOnly(entry.settlement.toUserId) },
+      }));

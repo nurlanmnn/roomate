@@ -20,6 +20,7 @@ export default {
     retry: 'Retry',
     loadFailed: 'Couldn’t load this',
     loadFailedHint: 'Check your connection and try again.',
+    updateFailed: 'Couldn’t update. This may be out of date.',
     seeAll: 'See all',
     copied: 'Copied!',
     close: 'Close',

@@ -14,6 +14,10 @@ export const connectDB = async (): Promise<void> => {
       // M0's connection limit is never close.
       maxPoolSize: 5,
       serverSelectionTimeoutMS: 10000,
+      // Opening the app wakes several instances at once. If each one checked every collection and
+      // index, requests would queue behind that work; `ensureIndexes` runs on the schedule instead.
+      autoIndex: !process.env.VERCEL,
+      autoCreate: !process.env.VERCEL,
     });
     const { host, name } = mongoose.connection;
     console.log(`MongoDB connected successfully (host=${host}, db=${name})`);
@@ -21,4 +25,9 @@ export const connectDB = async (): Promise<void> => {
     console.error('MongoDB connection error:', error);
     throw error;
   }
+};
+
+/** Builds indexes added since the last deploy. Does nothing for the ones that already exist. */
+export const ensureIndexes = async (): Promise<void> => {
+  for (const model of Object.values(mongoose.models)) await model.createIndexes();
 };

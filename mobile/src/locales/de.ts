@@ -20,6 +20,7 @@ export default {
     retry: 'Wiederholen',
     loadFailed: 'Laden fehlgeschlagen',
     loadFailedHint: 'Prüfe deine Verbindung und versuche es erneut.',
+    updateFailed: 'Aktualisierung fehlgeschlagen. Die Angaben sind evtl. veraltet.',
     seeAll: 'Alle anzeigen',
     copied: 'Kopiert!',
     close: 'Schließen',

@@ -20,6 +20,7 @@ export default {
     retry: 'Réessayer',
     loadFailed: 'Impossible de charger',
     loadFailedHint: 'Vérifie ta connexion et réessaie.',
+    updateFailed: 'Mise à jour impossible. Ces infos peuvent être anciennes.',
     seeAll: 'Voir tout',
     copied: 'Copié !',
     close: 'Fermer',

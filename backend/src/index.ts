@@ -3,13 +3,13 @@
  * served from api/index.ts instead, and the scheduler runs via Vercel Cron.
  */
 import { config } from './config/env';
-import app, { ensureReady, startBackgroundBackfills } from './app';
+import app, { ensureReady, startMaintenance } from './app';
 import { schedulerService } from './services/schedulerService';
 
 const startServer = async () => {
   try {
     await ensureReady();
-    startBackgroundBackfills();
+    startMaintenance();
     const port = typeof config.port === 'string' ? parseInt(config.port, 10) : config.port;
     app.listen(port, '0.0.0.0', () => {
       console.log(`Server running on port ${port}`);

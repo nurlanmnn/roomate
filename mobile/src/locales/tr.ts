@@ -20,6 +20,7 @@ export default {
     retry: 'Tekrar dene',
     loadFailed: 'Yüklenemedi',
     loadFailedHint: 'Bağlantını kontrol edip tekrar dene.',
+    updateFailed: 'Güncellenemedi. Bilgiler eski olabilir.',
     seeAll: 'Tümünü gör',
     copied: 'Kopyalandı!',
     close: 'Kapat',

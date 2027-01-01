@@ -4,7 +4,7 @@ import express, { NextFunction, Request, Response } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import { config } from './config/env';
-import { connectDB } from './config/db';
+import { connectDB, ensureIndexes } from './config/db';
 import authRoutes from './routes/auth';
 import householdRoutes from './routes/households';
 import geoRoutes from './routes/geo';
@@ -100,16 +100,18 @@ export const ensureReady = (): Promise<void> => {
   return readyPromise;
 };
 
-let backfillsStarted = false;
-export const startBackgroundBackfills = (): void => {
-  if (backfillsStarted) return;
-  backfillsStarted = true;
+let maintenanceStarted = false;
+/** Once per instance, and never from a user's request: they would wait for it. */
+export const startMaintenance = (): void => {
+  if (maintenanceStarted) return;
+  maintenanceStarted = true;
   runInBackground(Promise.all([
+    ensureIndexes(),
     backfillHouseholdCurrency(),
     backfillNotificationPreferences(),
     backfillHouseholdNotificationMute(),
     backfillAvatarVersion(),
-  ]), 'Legacy backfills');
+  ]), 'Maintenance');
 };
 
 /** Constant-time check of `Authorization: Bearer <CRON_SECRET>`. */
@@ -225,7 +227,6 @@ app.get('/join/:code', (req, res) => {
 app.use(async (_req, res, next) => {
   try {
     await ensureReady();
-    startBackgroundBackfills();
     next();
   } catch (err) {
     console.error('Database not ready:', err);
@@ -244,6 +245,7 @@ app.get('/internal/run-scheduler', async (req, res) => {
     res.status(401).json({ error: 'Unauthorized' });
     return;
   }
+  startMaintenance();
   if (!config.notificationsEnabled) {
     res.json({ ran: false, reason: 'notifications disabled' });
     return;
