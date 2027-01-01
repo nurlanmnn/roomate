@@ -324,7 +324,7 @@ router.get('/household/:householdId/home-summary', authMiddleware, async (req: R
       return res.status(access.status).json({ error: access.error });
     }
 
-    const summary = await computeHomeExpenseSummary(householdId);
+    const summary = await computeHomeExpenseSummary(householdId, req.query.timeZone);
     res.json(summary);
   } catch (error) {
     if (error instanceof z.ZodError) {
@@ -349,7 +349,7 @@ router.get('/household/:householdId/insights', authMiddleware, async (req: Reque
       return res.status(access.status).json({ error: access.error });
     }
 
-    const insights = await computeExpenseInsights(householdId);
+    const insights = await computeExpenseInsights(householdId, req.query.timeZone);
 
     res.json(insights);
   } catch (error) {

@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import { Expense } from '../models/Expense';
 import type { CategorySpending, ExpenseInsights } from './expenseInsights';
 import { buildInsightsFromAggregates } from './expenseInsights';
+import { localDates } from './localDates';
 
 function normalizeCategory(raw: string | null | undefined): string {
   const s = (raw ?? '').trim();
@@ -43,22 +44,19 @@ export interface HomeExpenseSummary {
  * Single aggregation pass for dashboard: counts, calendar-month total, category breakdowns, insights.
  */
 export async function computeHomeExpenseSummary(
-  householdId: string
+  householdId: string,
+  timeZone: unknown
 ): Promise<HomeExpenseSummary> {
   const oid = new mongoose.Types.ObjectId(householdId);
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = now.getMonth();
-  const d = now.getDate();
-  const d7 = new Date(y, m, d - 7);
-  const d30 = new Date(y, m, d - 30);
-  const d365 = new Date(y, m, d - 365);
-  const monthStart = new Date(y, m, 1);
-  const nextMonthStart = new Date(y, m + 1, 1);
-  // Expenses can be dated ahead; "now" on a phone may already be tomorrow here.
-  const tomorrowEnd = new Date(y, m, d + 2);
-  // This month and the five before it, matching the months in the chart below.
-  const sixMonthsAgo = new Date(y, m - 5, 1);
+  const { day, month, sixMonths } = localDates(new Date(), timeZone);
+  const d7 = day(-7);
+  const d30 = day(-30);
+  const d365 = day(-365);
+  const monthStart = month(0);
+  const nextMonthStart = month(1);
+  // Expenses can be dated ahead, and older apps don't say which time zone they are in.
+  const tomorrowEnd = day(2);
+  const sixMonthsAgo = sixMonths[0].start;
 
   const [facet] = await Expense.aggregate([
     { $match: { householdId: oid } },
@@ -87,9 +85,10 @@ export async function computeHomeExpenseSummary(
         sixMonthByMonth: [
           { $match: { date: { $gte: sixMonthsAgo, $lt: nextMonthStart } } },
           {
-            $group: {
-              _id: { $dateToString: { format: '%Y-%m', date: '$date' } },
-              amount: { $sum: '$totalAmount' },
+            $bucket: {
+              groupBy: '$date',
+              boundaries: [...sixMonths.map((month) => month.start), nextMonthStart],
+              output: { amount: { $sum: '$totalAmount' } },
             },
           },
         ],
@@ -111,20 +110,14 @@ export async function computeHomeExpenseSummary(
     all: rowsToCategorySpending(facet?.all ?? []),
   };
 
-  const monthAmountMap = new Map<string, number>();
+  const monthAmountMap = new Map<number, number>();
   for (const row of facet?.sixMonthByMonth ?? []) {
-    if (row._id) monthAmountMap.set(row._id, row.amount);
+    monthAmountMap.set(row._id.getTime(), row.amount);
   }
 
-  const monthlyTrend: Array<{ month: string; amount: number }> = [];
-  for (let i = 5; i >= 0; i--) {
-    const dt = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    const monthKey = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
-    monthlyTrend.push({
-      month: monthKey,
-      amount: monthAmountMap.get(monthKey) || 0,
-    });
-  }
+  const monthlyTrend = sixMonths.map(({ key, start }) => ({
+    month: key, amount: monthAmountMap.get(start.getTime()) || 0,
+  }));
 
   const byCategorySixMonth = rowsToCategorySpending(facet?.sixMonthByCategory ?? []);
   const totalSpent = byCategorySixMonth.reduce((s, c) => s + c.amount, 0);

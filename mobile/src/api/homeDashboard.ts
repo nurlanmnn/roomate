@@ -1,4 +1,5 @@
 import { isMissingAggregateRoute } from './homeDashboardFallback';
+import { deviceTimeZone } from '../utils/deviceTimeZone';
 import { apiClient } from './apiClient';
 import { expensesApi, HomeExpenseSummary, PairwiseBalance } from './expensesApi';
 import { eventsApi, Event } from './eventsApi';
@@ -22,7 +23,7 @@ export const fetchHomeDashboard = async (id: string, staleTime = 0): Promise<Hom
   const cachedBefore = getCachedAt(key);
   const snapshot = await dedupedFetch(key, async (): Promise<HomeDashboardSnapshot> => {
     try {
-      return (await apiClient.instance.get(`/households/${id}/dashboard`)).data;
+      return (await apiClient.instance.get(`/households/${id}/dashboard`, { params: { timeZone: deviceTimeZone() } })).data;
     } catch (error) {
       if (!isMissingAggregateRoute(error)) throw error;
       const [homeSummary, balances, eventsRaw, shoppingStats] = await Promise.all([

@@ -369,7 +369,7 @@ router.get('/:id/dashboard', authMiddleware, async (req: Request, res: Response)
     if (!access.ok) return res.status(access.status).json({ error: access.error });
 
     const [homeSummary, balances, events, shoppingStats, settlements] = await Promise.all([
-      computeHomeExpenseSummary(id),
+      computeHomeExpenseSummary(id, req.query.timeZone),
       computeBalancesWithSince(id),
       getEventsPage(id, true, 40),
       getShoppingStats(id),
