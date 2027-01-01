@@ -26,8 +26,8 @@ import { expensesFullCacheKey, ExpensesFullSnapshot, fetchExpensesFullSnapshot }
 import { getDateFnsLocale, shortDatePattern } from '../../utils/dateLocales';
 import { fetchAll } from '../../utils/fetchAll';
 import { formatCurrency } from '../../utils/formatCurrency';
-import { historyBetween, idOf, PersonEntry } from '../../utils/personHistory';
-import { dedupedFetch, DEFAULT_STALE_TIME_MS, getCached, invalidateCache } from '../../utils/queryCache';
+import { historyBetween, idOf, PersonEntry, personHistoryKey, rowsToSave } from '../../utils/personHistory';
+import { dedupedFetch, DEFAULT_STALE_TIME_MS, getCached, invalidateCache, setCached } from '../../utils/queryCache';
 import { useHouseholdCurrency } from '../../utils/useHouseholdCurrency';
 
 const firstNameOf = (name: string) => name.trim().split(/\s+/)[0] || name;
@@ -46,6 +46,7 @@ export const PersonScreen: React.FC<{ navigation: any; route: any }> = ({ naviga
   const householdId = selectedHousehold?._id ?? '';
   const myId = user?._id ?? '';
   const balancesKey = `settle-up:${householdId}:${myId}:balances`;
+  const memberIds = selectedHousehold?.members.map((m) => m._id).join(',') ?? '';
   const paymentsKey = `settlements:${householdId}:all`;
   const [balances, setBalances] = useState<PairwiseBalance[] | undefined>(
     () => getCached<PairwiseBalance[]>(balancesKey) ?? route.params.balances
@@ -54,6 +55,7 @@ export const PersonScreen: React.FC<{ navigation: any; route: any }> = ({ naviga
     () => getCached<ExpensesFullSnapshot>(expensesFullCacheKey(householdId))?.expenses
   );
   const [payments, setPayments] = useState<Settlement[] | undefined>(() => getCached<Settlement[]>(paymentsKey));
+  const [savedHistory] = useState(() => getCached<PersonEntry[]>(personHistoryKey(householdId, otherId)));
   const [failed, setFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [sheet, setSheet] = useState<PaymentKind | null>(null);
@@ -72,13 +74,21 @@ export const PersonScreen: React.FC<{ navigation: any; route: any }> = ({ naviga
     const results = await Promise.allSettled([
       dedupedFetch(balancesKey, () => expensesApi.getBalances(householdId), fresh).then((b) => { if (current()) setBalances(b); }),
       dedupedFetch(expensesFullCacheKey(householdId), () => fetchExpensesFullSnapshot(householdId), fresh)
-        .then((s) => { if (current()) setExpenses(s.expenses); }),
+        .then((s) => { if (current()) setExpenses(s.expenses); return s.expenses; }),
       dedupedFetch(paymentsKey, () => fetchAll<Settlement>((page) =>
         settlementsApi.getSettlements(householdId, { ...page, includeProof: true })), fresh)
-        .then((p) => { if (current()) setPayments(p); }),
+        .then((p) => { if (current()) setPayments(p); return p; }),
     ]);
-    if (current()) setFailed(results.some((r) => r.status === 'rejected'));
-  }, [householdId, myId, balancesKey, paymentsKey]);
+    if (!current()) return;
+    setFailed(results.some((r) => r.status === 'rejected'));
+    const [, loadedExpenses, loadedPayments] = results;
+    if (loadedExpenses.status === 'rejected' || loadedPayments.status === 'rejected') return;
+    // One load covers everyone, so the next person opens at once too.
+    for (const id of new Set([otherId, ...memberIds.split(',')])) {
+      if (!id || id === myId) continue;
+      setCached(personHistoryKey(householdId, id), rowsToSave(historyBetween(myId, id, loadedExpenses.value, loadedPayments.value)));
+    }
+  }, [householdId, myId, otherId, memberIds, balancesKey, paymentsKey]);
 
   useFocusEffect(useCallback(() => {
     void load();
@@ -96,8 +106,8 @@ export const PersonScreen: React.FC<{ navigation: any; route: any }> = ({ naviga
   }, [householdId, load]);
 
   const history = useMemo(
-    () => (expenses && payments ? historyBetween(myId, otherId, expenses, payments) : undefined),
-    [expenses, payments, myId, otherId]
+    () => (expenses && payments ? historyBetween(myId, otherId, expenses, payments) : savedHistory),
+    [expenses, payments, myId, otherId, savedHistory]
   );
 
   const member = selectedHousehold?.members.find((m) => m._id === otherId);

@@ -16,7 +16,7 @@ let generation = 0;
 let writeTimer: ReturnType<typeof setTimeout> | undefined;
 let diskQueue: Promise<unknown> = Promise.resolve();
 const MAX_DISK_ENTRIES = 30;
-const allowed = (key: string) => /^(home:(dashboard|chores):[^:]+|expenses:[^:]+:(page0|summary)|shopping:overview:[^:]+|calendar:[^:]+:.+|households:list|settlements:[^:]+:history:[^:]+:page0)$/.test(key);
+const allowed = (key: string) => /^(home:(dashboard|chores):[^:]+|expenses:[^:]+:(page0|summary|person:[^:]+)|shopping:overview:[^:]+|calendar:[^:]+:.+|households:list|settlements:[^:]+:history:[^:]+:page0)$/.test(key);
 const safeEntry = (entry: DiskEntry) => {
   const json = JSON.stringify(entry);
   // Count UTF-8 bytes conservatively without depending on a native TextEncoder.

@@ -158,10 +158,11 @@ async function cacheChecks() {
   cache.setCached('expenses:h1:page0', { avatarUrl: 'data:image/jpeg;base64,abc' });
   cache.setCached('expenses:h1:summary', { large: 'x'.repeat(256_001) });
   cache.setCached('calendar:h1:week', { events: [] });
+  cache.setCached('expenses:h1:person:jo', [{ id: 'e1' }]);
   await runWrites();
   let snapshot = JSON.parse(disk.get('query_cache_v1'));
   assert.equal(snapshot.userId, 'alice');
-  assert.deepEqual(Object.keys(snapshot.entries).sort(), ['calendar:h1:week', 'home:dashboard:h1']);
+  assert.deepEqual(Object.keys(snapshot.entries).sort(), ['calendar:h1:week', 'expenses:h1:person:jo', 'home:dashboard:h1']);
   snapshot.entries['households:list'] = { data: ['expired'], savedAt: Date.now() - 15 * 86400000 };
   disk.set('query_cache_v1', JSON.stringify(snapshot));
 
@@ -185,6 +186,7 @@ async function cacheChecks() {
   old.resolve({ stale: true });
   await request;
   assert.equal(cache.getCached('expenses:h1:page0'), undefined);
+  assert.equal(cache.getCached('expenses:h1:person:jo'), undefined);
   const late = deferred();
   const lateRequest = cache.dedupedFetch('home:dashboard:h1', () => late.promise);
   await flush();
