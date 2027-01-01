@@ -433,6 +433,10 @@ export default {
 
   // Settle Up
   settleUp: {
+    overpaymentTitle: 'Überzahlung erfassen?',
+    overpaymentPaid: 'Das sind %{amount} mehr, als du schuldest. %{name} schuldet dir dann die Differenz.',
+    overpaymentReceived: 'Das sind %{amount} mehr, als %{name} dir schuldet. Du schuldest dann die Differenz.',
+    recordAnyway: 'Trotzdem erfassen',
     iPaidPerson: 'Ich habe %{name} bezahlt',
     personPaidMe: '%{name} hat mich bezahlt',
     youPaidPerson: 'Du hast %{name} bezahlt',
@@ -543,6 +547,7 @@ export default {
   },
   // Events (for CreateEventScreen)
   events: {
+    endBeforeStart: 'Das Ereignis kann nicht vor dem Start enden.',
     addEvent: 'Ereignis hinzufügen',
     editEvent: 'Ereignis bearbeiten',
     enterTitle: 'Bitte gib einen Titel ein',

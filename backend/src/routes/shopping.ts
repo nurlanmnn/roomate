@@ -245,8 +245,8 @@ const createShoppingItemSchema = z.object({
     z.string().transform((val) => typedAmount(val, (text) => parseInt(text, 10))),
   ]).optional(),
   weight: z.union([
-    positiveAmount.int(),
-    z.string().transform((val) => typedAmount(val, (text) => parseInt(text, 10))),
+    positiveAmount,
+    z.string().transform((val) => typedAmount(val, parseFloat)),
   ]).optional(),
   weightUnit: z.enum(['lbs', 'kg', 'g', 'oz', 'liter', 'ml', 'fl oz', 'cup', 'pint', 'quart', 'gallon']).optional(),
   category: optionalTrimmedString(80),

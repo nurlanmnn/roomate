@@ -3,6 +3,7 @@ import { StyleSheet, ScrollView } from 'react-native';
 import { BottomSheetModal } from '../ui/BottomSheetModal';
 import { FormHeader, NameField, FormFooter } from '../ui/Form';
 import { useThemeColors } from '../../theme';
+import { TEXT_LIMITS } from '../../constants/limits';
 
 interface AddListSheetProps {
   visible: boolean;
@@ -16,6 +17,7 @@ interface AddListSheetProps {
   onCancel: () => void;
   onClose: () => void;
   isEditing?: boolean;
+  loading?: boolean;
 }
 
 export const AddListSheet: React.FC<AddListSheetProps> = ({
@@ -30,6 +32,7 @@ export const AddListSheet: React.FC<AddListSheetProps> = ({
   onCancel,
   onClose,
   isEditing = false,
+  loading = false,
 }) => {
   const colors = useThemeColors();
   const styles = React.useMemo(() => StyleSheet.create({
@@ -41,10 +44,10 @@ export const AddListSheet: React.FC<AddListSheetProps> = ({
     <BottomSheetModal visible={visible} onClose={onClose} closeLabel={cancelLabel} style={styles.sheet}>
       <FormHeader title={title} onCancel={onCancel} />
       <ScrollView style={styles.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-        <NameField value={name} onChangeText={onNameChange} label={placeholder}
+        <NameField value={name} maxLength={TEXT_LIMITS.listName} onChangeText={onNameChange} label={placeholder}
           placeholder={placeholder} autoCapitalize="words" autoFocus={!isEditing} />
       </ScrollView>
-      <FormFooter title={submitLabel} onPress={onSubmit} disabled={!name.trim()} />
+      <FormFooter title={submitLabel} onPress={onSubmit} loading={loading} disabled={!name.trim() || loading} />
     </BottomSheetModal>
   );
 };

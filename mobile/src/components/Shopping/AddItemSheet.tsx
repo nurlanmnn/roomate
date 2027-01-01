@@ -16,6 +16,8 @@ import { useThemeColors, fontSizes, fontWeights, spacing } from '../../theme';
 import { HouseholdMember } from '../../api/householdsApi';
 import { BottomSheetModal } from '../ui/BottomSheetModal';
 import { UnitPickerModal } from './UnitPickerModal';
+import { TEXT_LIMITS } from '../../constants/limits';
+import { cleanAmountInput, cleanQuantityInput } from '../../utils/money';
 
 interface AddItemSheetProps {
   visible: boolean;
@@ -121,12 +123,12 @@ export const AddItemSheet: React.FC<AddItemSheetProps> = (props) => {
         keyboardDismissMode="on-drag"
         showsVerticalScrollIndicator={false}
       >
-        <NameField value={name} onChangeText={onNameChange} label={namePlaceholder}
+        <NameField value={name} maxLength={TEXT_LIMITS.itemName} onChangeText={onNameChange} label={namePlaceholder}
           placeholder={namePlaceholder} autoCapitalize="words" autoFocus />
-        <FormInputRow value={quantity} onChangeText={(text) => onQuantityChange(text.replace(/[^0-9]/g, ''))}
+        <FormInputRow value={quantity} onChangeText={(text) => onQuantityChange(cleanQuantityInput(text))}
           label={quantityPlaceholder} placeholder={t('common.optional')} keyboardType="number-pad" />
-        <FormInputRow value={weight} onChangeText={(text) => onWeightChange(text.replace(/[^0-9]/g, ''))}
-          label={weightPlaceholder} placeholder={t('common.optional')} keyboardType="number-pad" />
+        <FormInputRow value={weight} onChangeText={(text) => onWeightChange(cleanAmountInput(text))}
+          label={weightPlaceholder} placeholder={t('common.optional')} keyboardType="decimal-pad" />
         <View accessible accessibilityRole="button"
           accessibilityLabel={`${unitPlaceholder}: ${weightUnit || noneUnitLabel || '—'}`}
           accessibilityState={{ expanded: unitModalVisible }} onAccessibilityTap={() => setUnitModalVisible(true)}>

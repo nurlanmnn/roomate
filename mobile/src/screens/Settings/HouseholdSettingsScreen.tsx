@@ -24,6 +24,7 @@ import { Group, GroupRow, FieldRow, GroupFooter, SectionHeading } from '../../co
 import { ToggleRow } from '../../components/Settings/ToggleRow';
 import { MemberRow } from '../../components/Settings/MemberRow';
 import { useThemeColors, fontWeights, spacing } from '../../theme';
+import { TEXT_LIMITS } from '../../constants/limits';
 
 export const HouseholdSettingsScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const { selectedHousehold, setSelectedHousehold, refreshHousehold } = useHousehold();
@@ -471,7 +472,7 @@ export const HouseholdSettingsScreen: React.FC<{ navigation: any }> = ({ navigat
         <Group>
           <FieldRow
             label={t('householdSettingsScreen.householdName')}
-            value={isOwner ? editName : selectedHousehold.name}
+            value={isOwner ? editName : selectedHousehold.name} maxLength={TEXT_LIMITS.householdName}
             onChangeText={setEditName}
             placeholder={t('household.householdName')}
             editable={isOwner}

@@ -34,6 +34,7 @@ import { invalidateCache, updateCached } from '../../utils/queryCache';
 import { toBcp47Locale } from '../../utils/dateLocales';
 import { cleanAmountInput, parseAmount, parseCents, splitEvenly } from '../../utils/money';
 import { newClientId } from '../../utils/clientId';
+import { TEXT_LIMITS } from '../../constants/limits';
 
 /** Mirrors the snapshot shape cached by ExpensesScreen — keep in sync. */
 type ExpensesSnapshot = {
@@ -237,15 +238,19 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: CreateExpen
   };
 
   const handleLoadTemplate = (template: ExpenseTemplate) => {
-    setDescription(template.description || '');
+    if (!selectedHousehold) return;
+    setDescription((template.description || '').slice(0, TEXT_LIMITS.expenseDescription));
     setCategory(template.category || '');
-    setSplitMethod(template.splitMethod);
-    setSelectedParticipants(template.defaultParticipants.map(p => p._id));
+    const memberIds = selectedHousehold.members.map(member => member._id);
+    const keptIds = template.defaultParticipants.map(p => p._id).filter(id => memberIds.includes(id));
+    const participantIds = keptIds.length ? keptIds : memberIds;
+    setSplitMethod(keptIds.length ? template.splitMethod : 'even');
+    setSelectedParticipants(participantIds);
     
-    if (template.splitMethod === 'manual' && template.defaultShares) {
+    if (keptIds.length && template.splitMethod === 'manual' && template.defaultShares) {
       const shares: Record<string, string> = {};
       template.defaultShares.forEach(share => {
-        if (share.amount !== undefined) {
+        if (participantIds.includes(share.userId) && share.amount !== undefined) {
           shares[share.userId] = share.amount.toString();
         }
       });
@@ -254,13 +259,7 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: CreateExpen
       setManualShares({});
     }
 
-    // Set paidBy to current user if they're in participants, otherwise first participant
-    const participantIds = template.defaultParticipants.map(p => p._id);
-    if (user && participantIds.includes(user._id)) {
-      setPaidBy(user._id);
-    } else if (participantIds.length > 0) {
-      setPaidBy(participantIds[0]);
-    }
+    setPaidBy(user && participantIds.includes(user._id) ? user._id : participantIds[0] ?? '');
 
     setShowTemplatesModal(false);
   };
@@ -555,7 +554,7 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: CreateExpen
               : undefined}
             autoFocus={!isEditing}
           />
-          <FormInputRow label={t('expenses.whatFor')} value={description} onChangeText={setDescription}
+          <FormInputRow label={t('expenses.whatFor')} value={description} maxLength={TEXT_LIMITS.expenseDescription} onChangeText={setDescription}
             multiline submitBehavior="blurAndSubmit" returnKeyType="done"
             placeholder={t('expenses.descriptionPlaceholder')} autoCapitalize="sentences" />
           <FormRow label={t('expenses.sectionPaidBy')}
@@ -872,7 +871,7 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: CreateExpen
       style={styles.templateFormSheet}>
           <FormHeader title={t('expenses.saveAsTemplate')} onCancel={closeSaveTemplateModal} />
           <ScrollView style={styles.templateFormScroll} contentContainerStyle={styles.templateFormContent} keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}>
-            <NameField label={t('expenses.templateName')} value={templateName} onChangeText={setTemplateName}
+            <NameField label={t('expenses.templateName')} value={templateName} maxLength={TEXT_LIMITS.templateName} onChangeText={setTemplateName}
               placeholder={t('expenses.templateNamePlaceholder')} autoCapitalize="sentences" returnKeyType="done" multiline autoFocus />
             <AppText style={styles.saveTemplateModalDescription}>{t('expenses.saveTemplateDescription')}</AppText>
           </ScrollView>
@@ -884,7 +883,7 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: CreateExpen
       style={styles.templateFormSheet}>
           <FormHeader title={t('expenses.editTemplate')} onCancel={closeEditTemplateModal} />
           <ScrollView style={styles.templateFormScroll} contentContainerStyle={styles.templateFormContent} keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}>
-            <NameField label={t('expenses.templateName')} value={templateName} onChangeText={setTemplateName}
+            <NameField label={t('expenses.templateName')} value={templateName} maxLength={TEXT_LIMITS.templateName} onChangeText={setTemplateName}
               placeholder={t('expenses.templateNamePlaceholder')} autoCapitalize="sentences" returnKeyType="done" multiline />
             <AppText style={styles.saveTemplateModalDescription}>{t('expenses.updateTemplateDescription')}</AppText>
           </ScrollView>

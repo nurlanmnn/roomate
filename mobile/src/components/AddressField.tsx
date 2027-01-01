@@ -6,6 +6,7 @@ import { FormTextInput } from './FormTextInput';
 import { useLanguage } from '../context/LanguageContext';
 import { useThemeColors, spacing } from '../theme';
 import { geoApi, AddressLocation, AddressSearchResult, AddressSuggestion } from '../api/geoApi';
+import { TEXT_LIMITS } from '../constants/limits';
 
 type AddressFieldProps = {
   label: string;
@@ -103,7 +104,7 @@ export const AddressField: React.FC<AddressFieldProps> = ({
     requestRef.current = controller;
     Keyboard.dismiss();
     setResults([]);
-    onChange(s.label, s.location);
+    onChange(s.label.slice(0, TEXT_LIMITS.address), s.location);
     if (s.location) {
       setStatus('idle');
       return;
@@ -113,7 +114,7 @@ export const AddressField: React.FC<AddressFieldProps> = ({
       const picked = await geoApi.resolveAddress(s);
       // Typed over in the meantime: what is typed now wins.
       if (controller.signal.aborted) return;
-      onChange(picked.label, picked.location);
+      onChange(picked.label.slice(0, TEXT_LIMITS.address), picked.location);
       setStatus('idle');
     } catch {
       if (!controller.signal.aborted) setStatus('failed');
@@ -143,7 +144,7 @@ export const AddressField: React.FC<AddressFieldProps> = ({
     <View>
       <FormTextInput
         label={label}
-        value={value}
+        value={value} maxLength={TEXT_LIMITS.address}
         onChangeText={handleChangeText}
         placeholder={placeholder}
         variant="inset"

@@ -7,7 +7,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { fontSizes, radii, spacing, useThemeColors } from '../../theme';
 import { formatCurrency } from '../../utils/formatCurrency';
 import { alertOpenSettingsForPhotoLibrary, ensureMediaLibraryPermission } from '../../utils/mediaLibraryPermission';
-import { parseAmount } from '../../utils/money';
+import { parseAmount, parseCents } from '../../utils/money';
 import { prepareReceipt } from '../../utils/preparePhoto';
 import { AppText } from '../AppText';
 import { AmountField } from '../ui/AmountField';
@@ -89,19 +89,35 @@ export const PaymentSheet: React.FC<PaymentSheetProps> = ({ kind, householdId, m
   };
 
   const save = async () => {
-    if (value <= 0) {
+    if (savingRef.current) return;
+    const amountCents = parseCents(amount);
+    const owedCents = Math.round(owed * 100);
+    if (amountCents <= 0) {
       Alert.alert(t('common.error'), t('alerts.invalidAmount'));
       return;
     }
-    if (forgiving && value > owed) {
+    if (forgiving && amountCents > owedCents) {
       Alert.alert(t('common.error'), t('alerts.amountExceedsDebt'));
       return;
     }
-    if (savingRef.current) return;
     savingRef.current = true;
     setSaving(true);
     const iPaid = shown === 'paid';
+    let attempted = false;
     try {
+      if (!forgiving && amountCents > owedCents) {
+        const confirmed = await new Promise<boolean>((resolve) => {
+          Alert.alert(t('settleUp.overpaymentTitle'), t(iPaid ? 'settleUp.overpaymentPaid' : 'settleUp.overpaymentReceived', {
+            name: other.firstName,
+            amount: formatCurrency((amountCents - owedCents) / 100, currency),
+          }), [
+            { text: t('common.cancel'), style: 'cancel', onPress: () => resolve(false) },
+            { text: t('settleUp.recordAnyway'), onPress: () => resolve(true) },
+          ], { cancelable: true, onDismiss: () => resolve(false) });
+        });
+        if (!confirmed) return;
+      }
+      attempted = true;
       await settlementsApi.createSettlement({
         clientId: idRef.current,
         householdId,
@@ -127,10 +143,10 @@ export const PaymentSheet: React.FC<PaymentSheetProps> = ({ kind, householdId, m
     } catch (error: any) {
       Alert.alert(t('common.error'), error.response?.data?.error || t('alerts.somethingWentWrong'));
     } finally {
-      // It may have gone through even though the response was lost, so always show the real balance.
-      onSettled();
       savingRef.current = false;
       setSaving(false);
+      // It may have gone through even though the response was lost, so always show the real balance.
+      if (attempted) onSettled();
     }
   };
 

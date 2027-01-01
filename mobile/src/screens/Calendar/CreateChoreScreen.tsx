@@ -29,6 +29,7 @@ import { fromServerDay, toServerDay } from '../../utils/choreSchedule';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { invalidateCache } from '../../utils/queryCache';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { TEXT_LIMITS } from '../../constants/limits';
 
 export const CreateChoreScreen: React.FC<{ navigation: any; route: any }> = ({ navigation, route }) => {
   const editingChore: ChoreRotation | undefined = route.params?.editingChore;
@@ -57,6 +58,7 @@ export const CreateChoreScreen: React.FC<{ navigation: any; route: any }> = ({ n
   const [startDate, setStartDate] = useState(startOfWeek(new Date(), { weekStartsOn: 1 }));
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
 
   const scrollRef = useRef<ScrollViewInstance>(null);
   const scrollYRef = useRef(0);
@@ -141,6 +143,8 @@ export const CreateChoreScreen: React.FC<{ navigation: any; route: any }> = ({ n
       return;
     }
 
+    if (savingRef.current) return;
+    savingRef.current = true;
     setSaving(true);
     try {
       const payload = {
@@ -167,6 +171,7 @@ export const CreateChoreScreen: React.FC<{ navigation: any; route: any }> = ({ n
     } catch (e: any) {
       Alert.alert(t('common.error'), e.response?.data?.error || t('alerts.somethingWentWrong'));
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   };
@@ -217,7 +222,7 @@ export const CreateChoreScreen: React.FC<{ navigation: any; route: any }> = ({ n
             accessibilityLabel={t('common.dismissKeyboard')}
           >
             <View>
-              <NameField label={t('chores.choreName')} value={name} onChangeText={setName}
+              <NameField label={t('chores.choreName')} value={name} maxLength={TEXT_LIMITS.choreName} onChangeText={setName}
                 placeholder={t('chores.choreNamePlaceholder')} autoCapitalize="sentences" returnKeyType="done" autoFocus={!isEditing} />
               <ChipRow options={(['weekly', 'biweekly'] as const).map(value => ({ value, label: t(`chores.${value}`) }))}
                 selected={frequency} onSelect={(value) => { Keyboard.dismiss(); setFrequency(value); }} inset={spacing.xl} />

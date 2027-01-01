@@ -432,6 +432,10 @@ export default {
 
   // Settle Up
   settleUp: {
+    overpaymentTitle: 'Record overpayment?',
+    overpaymentPaid: 'This is %{amount} more than you owe. %{name} will owe you the difference.',
+    overpaymentReceived: 'This is %{amount} more than %{name} owes you. You will owe them the difference.',
+    recordAnyway: 'Record anyway',
     iPaidPerson: 'I paid %{name}',
     personPaidMe: '%{name} paid me',
     youPaidPerson: 'You paid %{name}',
@@ -545,6 +549,7 @@ export default {
 
   // Events (for CreateEventScreen)
   events: {
+    endBeforeStart: "The event can't end before it starts.",
     addEvent: 'Add event',
     editEvent: 'Edit event',
     enterTitle: 'Please enter a title',

@@ -13,7 +13,7 @@ import { notificationService } from '../services/notificationService';
 import { runInBackground } from '../utils/background';
 import mongoose from 'mongoose';
 import { createUniqueJoinCode } from '../utils/joinCode';
-import { objectIdSchema, optionalTrimmedString, trimmedString } from '../utils/validation';
+import { objectIdSchema, optionalMultilineString, optionalTrimmedString, trimmedString } from '../utils/validation';
 import { USER_SUMMARY_SELECT } from '../utils/mediaLinks';
 import { config } from '../config/env';
 import { sendReportEmail } from '../config/mail';
@@ -80,7 +80,7 @@ const householdBlockedParamsSchema = z.object({
 const reportSchema = z.object({
   userId: objectIdSchema,
   reason: z.enum(['offensive', 'harassment', 'spam', 'other']),
-  note: optionalTrimmedString(1000),
+  note: optionalMultilineString(1000),
 });
 
 // GET /households

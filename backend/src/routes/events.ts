@@ -8,7 +8,7 @@ import { eventsQuery, getEventsPage } from '../utils/householdReads';
 import { checkHouseholdMember } from '../utils/householdAccess';
 import { notificationService } from '../services/notificationService';
 import { runInBackground } from '../utils/background';
-import { isoDateSchema, objectIdSchema, optionalTrimmedString, trimmedString } from '../utils/validation';
+import { isoDateSchema, objectIdSchema, optionalMultilineString, trimmedString } from '../utils/validation';
 import { USER_SUMMARY_SELECT } from '../utils/mediaLinks';
 
 const router = express.Router();
@@ -16,7 +16,7 @@ const router = express.Router();
 const createEventSchema = z.object({
   householdId: objectIdSchema,
   title: trimmedString(1, 120),
-  description: optionalTrimmedString(2000),
+  description: optionalMultilineString(2000),
   type: z.enum(['bill', 'cleaning', 'social', 'meal', 'meeting', 'maintenance', 'shopping', 'trip', 'birthday', 'reminder', 'other']),
   date: isoDateSchema,
   endDate: isoDateSchema.optional(),
@@ -81,6 +81,9 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
     }
 
     const data = createEventSchema.parse(req.body);
+    if (data.endDate && data.endDate < data.date) {
+      return res.status(400).json({ error: "The event can't end before it starts" });
+    }
 
     // Verify household exists and user is member
     const access = await checkHouseholdMember(data.householdId, userId);
@@ -159,6 +162,9 @@ router.put('/:id', authMiddleware, async (req: Request, res: Response) => {
     }
 
     const data = createEventSchema.parse(req.body);
+    if (data.endDate && data.endDate < data.date) {
+      return res.status(400).json({ error: "The event can't end before it starts" });
+    }
 
     // Update the event
     event.title = data.title;

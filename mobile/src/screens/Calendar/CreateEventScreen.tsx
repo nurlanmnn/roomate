@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   Keyboard,
@@ -26,6 +26,7 @@ import { toBcp47Locale } from '../../utils/dateLocales';
 import { format, startOfWeek } from 'date-fns';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText } from '../../components/AppText';
+import { TEXT_LIMITS } from '../../constants/limits';
 
 /** Mirrors the snapshot shape cached by CalendarScreen — keep in sync. */
 type CalendarSnapshot = { events: Event[]; chores: ChoreRotation[] };
@@ -67,6 +68,7 @@ export const CreateEventScreen: React.FC<{ navigation: any; route: any }> = ({ n
   const [endDate, setEndDate] = useState<Date | null>(null);
   const [endTime, setEndTime] = useState<Date | null>(null);
   const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
   const [activeSheet, setActiveSheet] = useState<'type' | 'start' | 'end' | null>(null);
   const [pickerPart, setPickerPart] = useState<'date' | 'time'>('date');
 
@@ -113,6 +115,11 @@ export const CreateEventScreen: React.FC<{ navigation: any; route: any }> = ({ n
       endDateTime.setMilliseconds(0);
     }
 
+    if (endDateTime && endDateTime < dateTime) {
+      Alert.alert(t('common.error'), t('events.endBeforeStart'));
+      return;
+    }
+
     const eventData = {
       householdId: selectedHousehold._id,
       title: title.trim(),
@@ -122,6 +129,8 @@ export const CreateEventScreen: React.FC<{ navigation: any; route: any }> = ({ n
       endDate: endDateTime?.toISOString(),
     };
 
+    if (savingRef.current) return;
+    savingRef.current = true;
     try {
       setSaving(true);
       const saved = isEditing && editingEvent
@@ -153,6 +162,7 @@ export const CreateEventScreen: React.FC<{ navigation: any; route: any }> = ({ n
     } catch (error: any) {
       Alert.alert(t('common.error'), error.response?.data?.error || t('alerts.somethingWentWrong'));
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   };
@@ -202,7 +212,7 @@ export const CreateEventScreen: React.FC<{ navigation: any; route: any }> = ({ n
             accessibilityLabel={t('common.dismissKeyboard')}
           >
             <View>
-              <NameField label={t('events.eventTitle')} value={title} onChangeText={setTitle}
+              <NameField label={t('events.eventTitle')} value={title} maxLength={TEXT_LIMITS.eventTitle} onChangeText={setTitle}
                 placeholder={t('events.titlePlaceholder')} autoCapitalize="sentences" returnKeyType="done" autoFocus={!isEditing} />
               <FormRow label={t('events.eventType')} value={t(selectedEventType.labelKey)} onPress={() => setActiveSheet('type')} />
               <FormRow label={t('events.date')} value={startSummary}
@@ -210,7 +220,7 @@ export const CreateEventScreen: React.FC<{ navigation: any; route: any }> = ({ n
               <FormRow label={t('events.endDate')} value={endSummary}
                 onPress={() => { setPickerPart('date'); setActiveSheet('end'); }} />
               <FormInputRow label={t('events.eventDescription')}
-                value={description} onChangeText={setDescription} placeholder={t('events.descriptionPlaceholder')}
+                value={description} maxLength={TEXT_LIMITS.eventDescription} onChangeText={setDescription} placeholder={t('events.descriptionPlaceholder')}
                 autoCapitalize="sentences" multiline />
             </View>
           </TouchableWithoutFeedback>

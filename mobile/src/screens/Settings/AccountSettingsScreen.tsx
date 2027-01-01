@@ -30,6 +30,7 @@ import {
   alertOpenSettingsForPhotoLibrary,
   ensureMediaLibraryPermission,
 } from '../../utils/mediaLibraryPermission';
+import { TEXT_LIMITS } from '../../constants/limits';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -416,7 +417,7 @@ export const AccountSettingsScreen: React.FC<{ navigation: any }> = ({ navigatio
         <Group style={styles.profileGroup}>
           <FieldRow
             label={t('accountSettingsScreen.name')}
-            value={name}
+            value={name} maxLength={TEXT_LIMITS.personName}
             onChangeText={setName}
             placeholder={t('accountSettingsScreen.name')}
             autoCapitalize="words"
@@ -450,7 +451,6 @@ export const AccountSettingsScreen: React.FC<{ navigation: any }> = ({ navigatio
                 placeholder={t('auth.codePlaceholder')}
                 keyboardType="number-pad"
                 autoCapitalize="none"
-                maxLength={6}
               />,
               <GroupRow
                 key="confirmEmail"

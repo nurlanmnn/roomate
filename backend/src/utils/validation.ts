@@ -32,6 +32,13 @@ export const optionalTrimmedString = (max = 500) =>
     .pipe(z.string().max(max))
     .optional();
 
+export const optionalMultilineString = (max: number) =>
+  z.string()
+    .transform((value) => value.replace(/\r\n/g, '\n').replace(/[ \t]+/g, ' ')
+      .split('\n').map((line) => line.trim()).join('\n').replace(/\n{3,}/g, '\n\n').trim())
+    .pipe(z.string().max(max))
+    .optional();
+
 // Far-off dates overflow date maths later on, which would break the screen for the whole household.
 export const isoDateSchema = z.coerce.date()
   .min(new Date('1900-01-01T00:00:00Z'))

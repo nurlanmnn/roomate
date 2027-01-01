@@ -10,6 +10,7 @@ import { AppText } from '../../components/AppText';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { useThemeColors, spacing, fontSizes, fontWeights } from '../../theme';
+import { TEXT_LIMITS } from '../../constants/limits';
 
 export const SignupScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const [name, setName] = useState('');
@@ -59,7 +60,7 @@ export const SignupScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
     <AuthScreenLayout title={t('auth.createAccount')} onBack={() => navigation.navigate('Landing', undefined, { pop: true })}>
       <FormTextInput
         label={t('auth.name')}
-        value={name}
+        value={name} maxLength={TEXT_LIMITS.personName}
         onChangeText={setName}
         placeholder={t('auth.namePlaceholder')}
         autoCapitalize="words"
