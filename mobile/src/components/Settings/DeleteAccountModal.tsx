@@ -55,7 +55,7 @@ export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
   }, [visible]);
 
   const canSubmit =
-    password.trim().length > 0 && phrase.trim().toUpperCase() === DELETE_PHRASE && !loading;
+    password.length > 0 && phrase.trim().toUpperCase() === DELETE_PHRASE && !loading;
 
   return (
     <BottomSheetModal visible={visible} onClose={requestClose} closeLabel={cancelLabel}

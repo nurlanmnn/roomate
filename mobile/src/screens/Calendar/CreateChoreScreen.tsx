@@ -220,7 +220,7 @@ export const CreateChoreScreen: React.FC<{ navigation: any; route: any }> = ({ n
               <NameField label={t('chores.choreName')} value={name} onChangeText={setName}
                 placeholder={t('chores.choreNamePlaceholder')} autoCapitalize="sentences" returnKeyType="done" autoFocus={!isEditing} />
               <ChipRow options={(['weekly', 'biweekly'] as const).map(value => ({ value, label: t(`chores.${value}`) }))}
-                selected={frequency} onSelect={setFrequency} inset={spacing.xl} />
+                selected={frequency} onSelect={(value) => { Keyboard.dismiss(); setFrequency(value); }} inset={spacing.xl} />
 
               <AppText style={styles.label} accessibilityRole="header">{t('chores.rotationOrder')}</AppText>
               <AppText style={styles.hint}>{t('chores.rotationMembersHint')}</AppText>
@@ -231,7 +231,7 @@ export const CreateChoreScreen: React.FC<{ navigation: any; route: any }> = ({ n
                   const isIncluded = orderIndex >= 0;
                   return (
                     <View key={member._id} style={styles.orderRow}>
-                      <CheckCircle checked={isIncluded} label={member.name} onPress={() => toggleMemberInRotation(member)} />
+                      <CheckCircle checked={isIncluded} label={member.name} onPress={() => { Keyboard.dismiss(); toggleMemberInRotation(member); }} />
                       {isIncluded ? <AppText style={styles.orderNumber}>{orderIndex + 1}.</AppText> : null}
                       <AppText style={[styles.orderName, !isIncluded && styles.orderNameMuted]}>{member.name}</AppText>
                       {isIncluded ? (

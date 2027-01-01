@@ -28,7 +28,7 @@ export const ResetPasswordScreen: React.FC<{ navigation: any; route: any }> = ({
       Alert.alert(t('common.error'), t('alerts.somethingWentWrong'));
       return;
     }
-    if (!newPassword || newPassword.length < 8) {
+    if (newPassword.length < 8 || !newPassword.trim()) {
       Alert.alert(t('common.error'), t('auth.weakPassword'));
       return;
     }

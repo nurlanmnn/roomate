@@ -45,6 +45,12 @@ export const FormHeader: React.FC<{ title: string; onCancel: () => void }> = ({ 
   );
 };
 
+/** Leaving a field with only spaces in it empties it, so its hint shows again. */
+const clearBlank = ({ value, onChangeText, onBlur }: TextInputProps): TextInputProps['onBlur'] => (event) => {
+  if (value && !value.trim()) onChangeText?.('');
+  onBlur?.(event);
+};
+
 type NameFieldProps = Omit<TextInputProps, 'style'> & { label: string };
 
 /** The one thing the form is about (event title, item name), typed straight onto the page. */
@@ -62,6 +68,7 @@ export const NameField = React.forwardRef<TextInputInstance, NameFieldProps>(fun
       maxFontSizeMultiplier={1.4}
       style={[styles.name, { color: colors.text }]}
       {...input}
+      onBlur={clearBlank(input)}
     />
   );
 });
@@ -77,7 +84,10 @@ type FormRowProps = {
   accessibilityLabel?: string;
 };
 
-/** Label on the left, current value on the right. Tapping opens the choice. */
+/**
+ * Label on the left, current value on the right. Tapping opens the choice.
+ * It closes the keyboard first: left open, iOS brings it back when the choice closes, over the rows below.
+ */
 export const FormRow: React.FC<FormRowProps> = ({ label, value, children, onPress, separator = true, danger, accessibilityLabel }) => {
   const colors = useThemeColors();
   const row: ViewStyle = { borderBottomColor: colors.border, borderBottomWidth: separator ? StyleSheet.hairlineWidth : 0 };
@@ -90,7 +100,7 @@ export const FormRow: React.FC<FormRowProps> = ({ label, value, children, onPres
   if (!onPress) return <View style={[styles.row, row]}>{content}</View>;
   return (
     <Pressable
-      onPress={onPress}
+      onPress={() => { Keyboard.dismiss(); onPress(); }}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? [label, value].filter(Boolean).join(', ')}
       style={({ pressed }) => [styles.row, row, pressed && styles.pressed]}
@@ -122,6 +132,7 @@ export const FormInputRow: React.FC<FormInputRowProps> = ({ label, separator = t
         scrollEnabled={input.multiline ? false : undefined}
         style={[styles.input, { color: colors.text }]}
         {...input}
+        onBlur={clearBlank(input)}
       />
     </Pressable>
   );
@@ -134,7 +145,7 @@ export const FormFooter: React.FC<FormFooterProps> = ({ title, onPress, disabled
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
-      <PrimaryButton title={title} onPress={onPress} disabled={disabled} loading={loading} variant={danger ? 'danger' : 'primary'} />
+      <PrimaryButton title={title} onPress={() => { Keyboard.dismiss(); onPress(); }} disabled={disabled} loading={loading} variant={danger ? 'danger' : 'primary'} />
       {children}
     </View>
   );
