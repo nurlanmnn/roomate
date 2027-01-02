@@ -1,8 +1,9 @@
 import React, { useEffect, useRef } from 'react';
-import { Animated, Pressable, StyleSheet, useWindowDimensions, View, ViewStyle } from 'react-native';
+import { Animated, Pressable, StyleSheet, View, ViewStyle } from 'react-native';
 import Svg, { Line, Path } from 'react-native-svg';
 import { AppText } from '../AppText';
 import { Amount } from './Amount';
+import { usePageLayout } from '../../hooks/usePageLayout';
 import { display, PaperContext, fontWeights, spacing, spring, useReduceMotion, useThemeColors } from '../../theme';
 
 /** Side padding of the paper, and how far a torn tooth hangs down. */
@@ -12,7 +13,7 @@ const TOOTH = { width: 20, depth: 9 };
 /** A torn lower edge: closes a receipt. Whole teeth, stretched to the paper's width, so nothing has to be measured first. */
 const TornEdge: React.FC = () => {
   const colors = useThemeColors();
-  const { width } = useWindowDimensions();
+  const { width } = usePageLayout();
   const count = Math.max(1, Math.round((width - spacing.xl * 2) / TOOTH.width));
   const height = TOOTH.depth + 1;
   // Starts above the edge, so no line shows between the paper and its teeth.
@@ -35,9 +36,9 @@ export const Paper: React.FC<{ part?: 'whole' | 'top' | 'middle' | 'end'; childr
   const first = part === 'whole' || part === 'top';
   const last = part === 'whole' || part === 'end';
   return (
-    <View style={[styles.paper, !first && styles.joined]}>
+    <View style={[styles.paper, !first && styles.raised]}>
       <PaperContext.Provider value>
-      <View style={[{ backgroundColor: colors.paper }, first && styles.first, last && styles.last, part !== 'middle' && styles.padded, style]}>{children}</View>
+      <View style={[{ backgroundColor: colors.paper }, first ? styles.first : styles.overlap, last && styles.last, part !== 'middle' && styles.padded, style]}>{children}</View>
       </PaperContext.Provider>
       {last ? <TornEdge /> : null}
     </View>
@@ -47,8 +48,10 @@ export const Paper: React.FC<{ part?: 'whole' | 'top' | 'middle' | 'end'; childr
 /** The dashed line above a total. */
 export const ReceiptCut: React.FC = () => {
   const colors = useThemeColors();
+  const { width } = usePageLayout();
   return (
-    <Svg width="100%" height={2} style={styles.cut}>
+    // Lines keep the length they were first drawn at, so a new page width (a phone unfolding) draws new ones.
+    <Svg key={width} width="100%" height={2} style={styles.cut}>
       <Line x1="0" y1="1" x2="100%" y2="1" stroke={colors.border} strokeWidth={2} strokeDasharray="6 5" />
     </Svg>
   );
@@ -83,6 +86,7 @@ export const ReceiptLine: React.FC<ReceiptLineProps> = ({
   label, note, link, value, currency, minus, direction, text, leading, total, quiet, padded, onPress, accessibilityLabel, expanded,
 }) => {
   const colors = useThemeColors();
+  const { width } = usePageLayout();
   const ink = quiet ? colors.textSecondary : colors.text;
   const body = (
     <View style={[styles.line, padded && styles.padded, Boolean(leading) && styles.personLine]}>
@@ -91,7 +95,7 @@ export const ReceiptLine: React.FC<ReceiptLineProps> = ({
         <View style={styles.pair}>
           <AppText style={[styles.label, { color: ink }, total && styles.totalLabel]} numberOfLines={2}>{label}</AppText>
           <View style={styles.dots}>
-            <Svg width="100%" height={3}>
+            <Svg key={width} width="100%" height={3}>
               <Line x1="1" y1="1.5" x2="100%" y2="1.5" stroke={colors.textTertiary} strokeOpacity={0.6} strokeWidth={1.6} strokeLinecap="round" strokeDasharray="0.1 5" />
             </Svg>
           </View>
@@ -155,8 +159,9 @@ export const SettledStamp: React.FC<{ label: string; land: boolean; delay?: numb
 
 const styles = StyleSheet.create({
   paper: { marginHorizontal: spacing.xl },
-  // A point over the piece above, or the ground shows through as a hairline between them.
-  joined: { marginTop: -1, paddingTop: 1 },
+  // A point of paper over the piece above, or the ground shows through as a hairline between them.
+  raised: { marginTop: -1 },
+  overlap: { paddingTop: 1 },
   padded: { paddingHorizontal: PAPER_PADDING },
   first: { paddingTop: 18 },
   last: { paddingBottom: 14 },

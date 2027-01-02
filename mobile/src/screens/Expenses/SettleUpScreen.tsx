@@ -17,6 +17,7 @@ import { display, spacing, useThemeColors } from '../../theme';
 import { formatCurrency } from '../../utils/formatCurrency';
 import { dedupedFetch, getCached } from '../../utils/queryCache';
 import { useHouseholdCurrency } from '../../utils/useHouseholdCurrency';
+import { usePageLayout } from '../../hooks/usePageLayout';
 
 /** Pick who to settle with. The settling itself happens on that person's page. */
 export const SettleUpScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
@@ -24,6 +25,7 @@ export const SettleUpScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
   const { user } = useAuth();
   const { t } = useLanguage();
   const colors = useThemeColors();
+  const { column } = usePageLayout();
   const currency = useHouseholdCurrency();
   const householdId = selectedHousehold?._id ?? '';
   const myId = user?._id ?? '';
@@ -60,7 +62,7 @@ export const SettleUpScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
   return (
     <ScrollView
       style={[styles.fill, { backgroundColor: colors.canvas }]}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[styles.content, column]}
       contentInsetAdjustmentBehavior="automatic"
       showsVerticalScrollIndicator={false}
       refreshControl={

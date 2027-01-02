@@ -6,7 +6,8 @@ import { useLanguage } from '../../context/LanguageContext';
 import { useShoppingMotion } from './useShoppingMotion';
 import { AppText } from '../AppText';
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
+/** Read when needed: a folding phone changes it. */
+const screenWidth = () => Dimensions.get('window').width;
 const SWIPE_THRESHOLD = 70;
 
 interface ShoppingSwipeableRowProps {
@@ -99,7 +100,7 @@ export const ShoppingSwipeableRow: React.FC<ShoppingSwipeableRowProps> = ({
 
         // Follow the finger to the action threshold, then progressively resist.
         if (Math.abs(dx) > SWIPE_THRESHOLD) {
-          dx = Math.sign(dx) * (SWIPE_THRESHOLD + rubberband(Math.abs(dx) - SWIPE_THRESHOLD, SCREEN_WIDTH));
+          dx = Math.sign(dx) * (SWIPE_THRESHOLD + rubberband(Math.abs(dx) - SWIPE_THRESHOLD, screenWidth()));
         }
 
         translateX.setValue(dx);
@@ -120,7 +121,7 @@ export const ShoppingSwipeableRow: React.FC<ShoppingSwipeableRowProps> = ({
           resetPosition(velocity);
           swLeft();
         } else if (landing > SWIPE_THRESHOLD && swRight) {
-          animateTo(SCREEN_WIDTH, velocity, () => {
+          animateTo(screenWidth(), velocity, () => {
             isSwipingRef.current = false;
             swRight();
             // The row is moved away while off screen. If it turns out to stay, bring it back.

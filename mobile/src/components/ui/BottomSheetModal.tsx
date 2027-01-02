@@ -14,9 +14,17 @@ import {
   View,
   ViewStyle,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaProvider, useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useReportPopup } from '../../hooks/useOpenPopups';
 import { PaperContext, LEAVING, project, radii, rubberband, spacing, spring, springs, useReduceMotion, useThemeColors } from '../../theme';
+import { usePageLayout } from '../../hooks/usePageLayout';
+
+/** Hands its child the room there is: what the clock takes at the top, and the side margins. */
+const Measured: React.FC<{ children: (room: { top: number; gutter: ViewStyle }) => React.ReactNode }> = ({ children }) => {
+  const { top } = useSafeAreaInsets();
+  const { gutter } = usePageLayout();
+  return <>{children({ top, gutter })}</>;
+};
 
 type BottomSheetModalProps = {
   visible: boolean;
@@ -55,6 +63,7 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
   onDismissed,
 }) => {
   const colors = useThemeColors('paper');
+  const frame = useSafeAreaFrame();
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
   const [mounted, setMounted] = useState(visible);
@@ -224,10 +233,10 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
   // The sheet leaves when `visible` turns false, so an owner can refuse (e.g. while it is saving).
   const requestClose = () => onCloseRef.current();
 
-  const body = (
+  const body = ({ top, gutter }: { top: number; gutter: ViewStyle }) => (
     <View
       // However tall its content, a sheet stops below the clock and its scroll view takes the rest.
-      style={[styles.column, { paddingTop: insets.top + spacing.xs }]}
+      style={[styles.column, { paddingTop: top + spacing.xs }]}
       pointerEvents="box-none"
       onLayout={(e) => { columnHeightRef.current = e.nativeEvent.layout.height; }}
     >
@@ -250,6 +259,7 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
         style={[
           styles.sheet,
           style,
+          gutter,
           // After the caller's style, which is in the colours of the screen below.
           { backgroundColor: colors.background },
           reduceMotion ? { opacity: fade } : { transform: [{ translateY }] },
@@ -267,6 +277,7 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
         pointerEvents="none"
         style={[
           styles.underKeyboard,
+          gutter,
           { backgroundColor: colors.background },
           reduceMotion ? { opacity: fade } : { transform: [{ translateY }] },
         ]}
@@ -276,13 +287,16 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
 
   return (
     <Modal visible={mounted} transparent animationType="none" statusBarTranslucent onRequestClose={requestClose} onDismiss={reportDismissed}>
+      {/* A modal covers the whole screen, even when what opened it is a narrower sheet: it measures for itself. */}
+      <SafeAreaProvider initialMetrics={{ frame, insets }}>
       {avoidKeyboard ? (
         <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          {body}
+          <Measured>{body}</Measured>
         </KeyboardAvoidingView>
       ) : (
-        body
+        <Measured>{body}</Measured>
       )}
+      </SafeAreaProvider>
     </Modal>
   );
 };

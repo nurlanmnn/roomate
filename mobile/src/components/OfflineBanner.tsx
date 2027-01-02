@@ -7,6 +7,7 @@ import { useTheme } from '../context/ThemeContext';
 import { useThemeColors, spacing, fontSizes, fontWeights, radii } from '../theme';
 import { AppText } from './AppText';
 import { useNetwork } from '../context/NetworkContext';
+import { usePageLayout } from '../hooks/usePageLayout';
 
 /** Clearance for the docked tab bar so the pill floats just above it. */
 const TAB_BAR_CLEARANCE = 49;
@@ -22,6 +23,7 @@ export const OfflineBanner: React.FC = () => {
   const { theme } = useTheme();
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
+  const { gutter } = usePageLayout();
 
   if (isOnline !== false) return null;
 
@@ -32,7 +34,7 @@ export const OfflineBanner: React.FC = () => {
   return (
     <View
       pointerEvents="none"
-      style={[styles.layer, { bottom: insets.bottom + TAB_BAR_CLEARANCE + spacing.sm }]}
+      style={[styles.layer, { bottom: insets.bottom + TAB_BAR_CLEARANCE + spacing.sm }, gutter]}
     >
       <View
         accessible

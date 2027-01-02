@@ -2,6 +2,7 @@ import React, { useCallback, useState } from 'react';
 import { LayoutChangeEvent, StyleSheet, TextStyle, View, ViewStyle } from 'react-native';
 import { AppText } from '../AppText';
 import { display, useThemeColors, DISPLAY_MAX_FONT_SCALE } from '../../theme';
+import { usePageLayout } from '../../hooks/usePageLayout';
 import { formatCurrency } from '../../utils/formatCurrency';
 
 type AmountProps = {
@@ -37,11 +38,7 @@ const computeScale = (natural: number, available: number) =>
     ? Math.max(MIN_SCALE, (available / natural) * FIT_SAFETY)
     : 1;
 
-/**
- * Money on one line large in the display face, otherwise in the system's. With `fit` (the default) it shrinks to its container
- * and is never cut off with an ellipsis.
- */
-export const Amount: React.FC<AmountProps> = ({
+const MeasuredAmount: React.FC<AmountProps> = ({
   value,
   currency,
   size = 22,
@@ -87,10 +84,10 @@ export const Amount: React.FC<AmountProps> = ({
       setFitState((prev) => {
         const base = prev.key === fitKey ? prev : { key: fitKey, natural: 0, available: 0 };
         // The outer view hugs its content, so once scaled it reports the scaled width.
-        // Only record a width while unscaled, or when the room squeezes the scaled amount further.
+        // Only record a width while unscaled, or when the room squeezes the scaled amount further or has grown.
         if (base.available > 0 && base.natural > 0) {
           const drawn = base.natural * computeScale(base.natural, base.available);
-          if (width >= drawn - 1) return base;
+          if (width >= drawn - 1 && width <= base.available + 0.5) return base;
         }
         return Math.abs(base.available - width) < 0.5 ? base : { ...base, available: width };
       });
@@ -136,6 +133,16 @@ export const Amount: React.FC<AmountProps> = ({
       ) : null}
     </View>
   );
+};
+
+/**
+ * Money on one line large in the display face, otherwise in the system's. With `fit` (the default) it shrinks to its container
+ * and is never cut off with an ellipsis. A new page width (a phone folding) measures it afresh: it only ever
+ * shrinks by itself, and mid-fold there is a moment with hardly any room.
+ */
+export const Amount: React.FC<AmountProps> = (props) => {
+  const { width } = usePageLayout();
+  return <MeasuredAmount key={width} {...props} />;
 };
 
 const styles = StyleSheet.create({

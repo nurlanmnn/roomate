@@ -26,12 +26,14 @@ import { useThemeColors, spacing } from '../../theme';
 import { format, startOfWeek } from 'date-fns';
 import { getDateFnsLocale } from '../../utils/dateLocales';
 import { getChorePeriodStart, getUpcomingAssignees, toServerDay } from '../../utils/choreSchedule';
+import { usePageLayout } from '../../hooks/usePageLayout';
 
 export const ChoreRotationScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const { selectedHousehold } = useHousehold();
   const { user } = useAuth();
   const { t, language } = useLanguage();
   const colors = useThemeColors();
+  const { column } = usePageLayout();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const dateFnsLocale = useMemo(() => getDateFnsLocale(language), [language]);
   const [chores, setChores] = useState<ChoreRotation[]>([]);
@@ -152,7 +154,7 @@ export const ChoreRotationScreen: React.FC<{ navigation: any }> = ({ navigation 
     <SanctuaryScreenShell edges={[]} innerStyle={styles.container}>
       <ScrollView
         style={styles.scrollView}
-        contentContainerStyle={{ paddingBottom: spacing.xxl }}
+        contentContainerStyle={[column, { paddingBottom: spacing.xxl }]}
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"

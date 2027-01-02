@@ -51,6 +51,7 @@ import {
   getChorePeriodStart,
   toServerDay,
 } from '../../utils/choreSchedule';
+import { usePageLayout } from '../../hooks/usePageLayout';
 
 type CalendarSnapshot = { events: Event[]; chores: ChoreRotation[] };
 const calendarKey = (householdId: string, weekKey: string) =>
@@ -68,6 +69,7 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
   const { user } = useAuth();
   const { t, language } = useLanguage();
   const colors = useThemeColors();
+  const { column, gutter } = usePageLayout();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [reduceMotion, setReduceMotion] = useState(true);
   const reduceMotionRef = useRef(true);
@@ -388,6 +390,7 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
   return (
     <View style={styles.container}>
       <ScreenHeader
+        style={gutter}
         title={showMonth ? t('tabs.calendar') : sentenceCase(monthLabel)}
         right={selectedHousehold ? <>
           <HeaderIconButton
@@ -411,11 +414,11 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
       {!selectedHousehold ? (
         <View style={styles.emptyContainer}><AppText style={styles.emptyText}>{t('alerts.selectHousehold')}</AppText></View>
       ) : <>
-        {!showMonth ? calendar : null}
+        {!showMonth ? <View style={gutter}>{calendar}</View> : null}
         <ScrollView
           ref={scrollRef}
           style={styles.scrollView}
-          contentContainerStyle={styles.scrollContent}
+          contentContainerStyle={[styles.scrollContent, column]}
           refreshControl={<RefreshControl refreshing={loading} onRefresh={loadEvents} tintColor={colors.primary} />}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"

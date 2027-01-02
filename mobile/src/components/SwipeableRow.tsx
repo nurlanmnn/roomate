@@ -4,7 +4,8 @@ import { Animated, Dimensions, PanResponder, PanResponderGestureState, StyleShee
 import { fontSizes, radii, spacing, useThemeColors, project, rubberband, spring, springs, useReduceMotion } from '../theme';
 import { AppText } from './AppText';
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
+/** Read when needed: a folding phone changes it. */
+const screenWidth = () => Dimensions.get('window').width;
 const SWIPE_THRESHOLD = 70;
 
 interface SwipeableRowProps {
@@ -108,7 +109,7 @@ export const SwipeableRow: React.FC<SwipeableRowProps> = ({
 
         // Follow the finger to the action threshold, then progressively resist.
         if (Math.abs(dx) > SWIPE_THRESHOLD) {
-          dx = Math.sign(dx) * (SWIPE_THRESHOLD + rubberband(Math.abs(dx) - SWIPE_THRESHOLD, SCREEN_WIDTH));
+          dx = Math.sign(dx) * (SWIPE_THRESHOLD + rubberband(Math.abs(dx) - SWIPE_THRESHOLD, screenWidth()));
         }
 
         translateX.setValue(dx);
@@ -127,7 +128,7 @@ export const SwipeableRow: React.FC<SwipeableRowProps> = ({
         const action = landing < -SWIPE_THRESHOLD ? swLeft : landing > SWIPE_THRESHOLD ? swRight : undefined;
 
         if (action) {
-          animateTo(landing < 0 ? -SCREEN_WIDTH : SCREEN_WIDTH, velocity, () => {
+          animateTo(landing < 0 ? -screenWidth() : screenWidth(), velocity, () => {
             action();
             translateX.setValue(0);
             isSwipingRef.current = false;

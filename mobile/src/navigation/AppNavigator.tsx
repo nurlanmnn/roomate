@@ -6,6 +6,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import * as Notifications from 'expo-notifications';
 import { AppState, Platform, View, ActivityIndicator } from 'react-native';
+import { SafeAreaProvider, useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../context/AuthContext';
 import { useHousehold } from '../context/HouseholdContext';
 import { useAnyPopupOpen } from '../hooks/useOpenPopups';
@@ -48,9 +49,20 @@ import { AccountSettingsScreen } from '../screens/Settings/AccountSettingsScreen
 import { HouseholdSettingsScreen } from '../screens/Settings/HouseholdSettingsScreen';
 import { NotificationSettingsScreen } from '../screens/Settings/NotificationSettingsScreen';
 
-/** A form rises over the page as a sheet, so like every sheet it is drawn in the paper's colours. */
+/**
+ * A form rises over the page as a sheet, so like every sheet it is drawn in the paper's colours. It measures
+ * its own space: on a wide screen the sheet is narrower than the page.
+ */
 const onPaper = (Screen: React.ComponentType<any>) => {
-  const Sheet: React.FC = (props) => <PaperContext.Provider value><Screen {...props} /></PaperContext.Provider>;
+  const Sheet: React.FC = (props) => {
+    const frame = useSafeAreaFrame();
+    const insets = useSafeAreaInsets();
+    return (
+      <SafeAreaProvider initialMetrics={{ frame, insets }}>
+        <PaperContext.Provider value><Screen {...props} /></PaperContext.Provider>
+      </SafeAreaProvider>
+    );
+  };
   return Sheet;
 };
 const CreateExpenseSheet = onPaper(CreateExpenseScreen);

@@ -24,6 +24,7 @@ import { monthTitle } from '../../utils/monthTitle';
 import { getDateFnsLocale } from '../../utils/dateLocales';
 import { dedupedFetch, getCached } from '../../utils/queryCache';
 import { useHouseholdCurrency } from '../../utils/useHouseholdCurrency';
+import { usePageLayout } from '../../hooks/usePageLayout';
 
 type DateFilter = 'all' | 'month' | '3months' | '6months' | 'year';
 
@@ -59,6 +60,7 @@ export const SettlementHistoryScreen: React.FC<{ navigation: any; }> = () => {
   const { user } = useAuth();
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
+  const { column, gutter } = usePageLayout();
   const { t, language } = useLanguage();
   const dateFnsLocale = useMemo(() => getDateFnsLocale(language), [language]);
   const relativeDayLabels = useMemo(
@@ -254,7 +256,7 @@ export const SettlementHistoryScreen: React.FC<{ navigation: any; }> = () => {
     <SanctuaryScreenShell edges={[]} innerStyle={styles.container}>
       <ScrollView
         style={styles.scrollView}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[styles.scrollContent, column]}
         contentInsetAdjustmentBehavior="automatic"
         refreshControl={<RefreshControl refreshing={loading} onRefresh={loadSettlements} />}
         showsVerticalScrollIndicator={false}
@@ -362,7 +364,7 @@ export const SettlementHistoryScreen: React.FC<{ navigation: any; }> = () => {
           <TouchableOpacity
             accessibilityRole="button"
             accessibilityLabel={t('common.close')}
-            style={[styles.proofModalClose, { top: insets.top + spacing.md }]}
+            style={[styles.proofModalClose, { top: insets.top + spacing.md, right: gutter.marginRight + spacing.xl }]}
             onPress={() => setSelectedProofImage(null)}
           >
             <Icon name="close" size={24} color={colors.text} />

@@ -9,6 +9,7 @@ import { RoomateMark } from '../../components/ui/RoomateMark';
 import { useInvitation } from '../../context/InviteContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { display, spacing, useThemeColors } from '../../theme';
+import { usePageLayout } from '../../hooks/usePageLayout';
 
 /** The first screen: a receipt like Home's, writing itself, instead of pages explaining it. */
 export const LandingScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
@@ -16,12 +17,13 @@ export const LandingScreen: React.FC<{ navigation: any }> = ({ navigation }) => 
   const { pendingCode } = useInvitation();
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
+  const { column, gutter } = usePageLayout();
   const currency = Localization.getLocales()[0]?.currencyCode ?? 'USD';
   return (
     <View style={[styles.root, { backgroundColor: colors.canvas, paddingTop: insets.top }]}>
       <ScrollView
         style={styles.root}
-        contentContainerStyle={styles.page}
+        contentContainerStyle={[styles.page, column]}
         bounces={false}
         showsVerticalScrollIndicator={false}
       >
@@ -35,7 +37,7 @@ export const LandingScreen: React.FC<{ navigation: any }> = ({ navigation }) => 
         </View>
       </ScrollView>
       {/* Outside the scroll, so large text can never push the way in off the screen. */}
-      <View style={[styles.actions, { paddingBottom: insets.bottom + spacing.lg }]}>
+      <View style={[styles.actions, { paddingBottom: insets.bottom + spacing.lg }, gutter]}>
         {pendingCode ? (
           <AppText style={[styles.invited, { color: colors.text }]} maxFontSizeMultiplier={1.6}>{t('household.invitedSignIn')}</AppText>
         ) : null}

@@ -6,6 +6,7 @@ import { AppText } from '../components/AppText';
 import { HeaderIconButton } from '../components/ui/ScreenHeader';
 import { useLanguage } from '../context/LanguageContext';
 import { fontSizes, fontWeights, spacing, useThemeColors } from '../theme';
+import { usePageLayout } from '../hooks/usePageLayout';
 
 /**
  * Header of a pushed page. The app draws its own back button instead of UIKit's: on iOS 27 the
@@ -14,13 +15,17 @@ import { fontSizes, fontWeights, spacing, useThemeColors } from '../theme';
 export const PageHeader: React.FC<NativeStackHeaderProps> = ({ navigation, options, back }) => {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
+  const { gutter } = usePageLayout();
   const { t } = useLanguage();
   const [actionWidth, setActionWidth] = React.useState(0);
   const action = options.headerRight?.({ canGoBack: !!back, tintColor: colors.primary });
   // The same on both sides, or the title drifts off centre.
   const sideWidth = Math.max(back ? 44 : 0, action ? actionWidth : 0);
   return (
-    <View style={[styles.header, { paddingTop: insets.top + spacing.xxs, backgroundColor: colors.background }]}>
+    <View style={[styles.header, {
+      paddingTop: insets.top + spacing.xxs, paddingLeft: gutter.marginLeft + spacing.xl, paddingRight: gutter.marginRight + spacing.xl,
+      backgroundColor: colors.background,
+    }]}>
       <View style={[styles.side, { minWidth: sideWidth }]}>
         {back ? (
           <HeaderIconButton
@@ -39,7 +44,7 @@ export const PageHeader: React.FC<NativeStackHeaderProps> = ({ navigation, optio
       <View style={[styles.side, { minWidth: sideWidth }]} />
       {/* Laid out against the whole header, so a long label ("Speichern") never wraps; the title gives way. */}
       {action ? (
-        <View style={[styles.action, { top: insets.top + spacing.xxs }]} onLayout={(e) => setActionWidth(e.nativeEvent.layout.width)}>
+        <View style={[styles.action, { top: insets.top + spacing.xxs, right: gutter.marginRight + spacing.xl }]} onLayout={(e) => setActionWidth(e.nativeEvent.layout.width)}>
           {action}
         </View>
       ) : null}
@@ -48,10 +53,10 @@ export const PageHeader: React.FC<NativeStackHeaderProps> = ({ navigation, optio
 };
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.xl, paddingBottom: spacing.xs },
+  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingBottom: spacing.xs },
   // Equal growing sides keep the title centred on the page, whatever the action on the right.
   side: { flexGrow: 1, flexBasis: 0, minHeight: 44, flexDirection: 'row', alignItems: 'center' },
-  action: { position: 'absolute', right: spacing.xl, bottom: spacing.xs, flexDirection: 'row', alignItems: 'center' },
+  action: { position: 'absolute', bottom: spacing.xs, flexDirection: 'row', alignItems: 'center' },
   fill: { flexShrink: 1 },
   title: { flexShrink: 1, fontSize: fontSizes.md + 1, fontWeight: fontWeights.semibold, textAlign: 'center' },
 });

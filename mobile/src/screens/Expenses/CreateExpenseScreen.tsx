@@ -35,6 +35,7 @@ import { toBcp47Locale } from '../../utils/dateLocales';
 import { cleanAmountInput, parseAmount, parseCents, splitEvenly } from '../../utils/money';
 import { newClientId } from '../../utils/clientId';
 import { TEXT_LIMITS } from '../../constants/limits';
+import { usePageLayout } from '../../hooks/usePageLayout';
 
 /** Mirrors the snapshot shape cached by ExpensesScreen — keep in sync. */
 type ExpensesSnapshot = {
@@ -54,6 +55,7 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: CreateExpen
   const { t, language } = useLanguage();
   const intlLocale = useMemo(() => toBcp47Locale(language), [language]);
   const insets = useSafeAreaInsets();
+  const { gutter } = usePageLayout();
   // On iOS this screen is a sheet: its top is already below the status bar, and the keyboard
   // maths needs the gap above it.
   const currency = useHouseholdCurrency();
@@ -504,7 +506,7 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: CreateExpen
   };
 
   const header = (
-    <View style={{ paddingTop: Platform.OS === 'ios' ? 0 : insets.top }}>
+    <View style={[gutter, { paddingTop: Platform.OS === 'ios' ? 0 : insets.top }]}>
       <FormHeader title={isEditing ? t('expenses.editExpense') : t('expenses.addExpense')}
         onCancel={() => navigation.goBack()} />
     </View>

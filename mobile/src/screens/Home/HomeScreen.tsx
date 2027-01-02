@@ -34,6 +34,7 @@ import { useHouseholdCurrency } from '../../utils/useHouseholdCurrency';
 import { display, useThemeColors, fontSizes, spacing, radii, TAB_BAR_HEIGHT, DISPLAY_MAX_FONT_SCALE } from '../../theme';
 import { differenceInCalendarDays, format, parseISO } from 'date-fns';
 import { getCached, dedupedFetch, DEFAULT_STALE_TIME_MS } from '../../utils/queryCache';
+import { usePageLayout } from '../../hooks/usePageLayout';
 
 /** A snapshot restored from disk can hold events that have since passed. */
 const upcomingOnly = (events: Event[]): Event[] => events.filter((e) => new Date(e.date) >= new Date());
@@ -45,6 +46,7 @@ export const HomeScreen: React.FC = () => {
   const { selectedHousehold, setSelectedHousehold, refreshHousehold } = useHousehold();
   const { user } = useAuth();
   const insets = useSafeAreaInsets();
+  const { column } = usePageLayout();
   const colors = useThemeColors();
   const { t, language } = useLanguage();
   const dateLocale = React.useMemo(() => getDateFnsLocale(language), [language]);
@@ -301,7 +303,7 @@ export const HomeScreen: React.FC = () => {
       <ScrollView
         ref={scrollRef}
         style={styles.root}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[styles.scrollContent, column]}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl refreshing={loading} onRefresh={() => { void loadData(); void refreshHousehold(); }} tintColor={colors.primary} progressViewOffset={insets.top} />

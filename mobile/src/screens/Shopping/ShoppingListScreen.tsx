@@ -45,6 +45,7 @@ import { EMPTY_PAGE, hasItem, insertItem, patchItem, removeItem, settle, Shoppin
 import { DEFAULT_STALE_TIME_MS, getCached, dedupedFetch, invalidateCache, setCached, updateCached } from '../../utils/queryCache';
 import { TEXT_LIMITS } from '../../constants/limits';
 import { cleanAmountInput, cleanQuantityInput, parseOptionalQuantity, parseOptionalWeight } from '../../utils/money';
+import { usePageLayout } from '../../hooks/usePageLayout';
 
 const weightUnits: WeightUnit[] = ['lbs', 'kg', 'g', 'oz', 'liter', 'ml', 'fl oz', 'cup', 'pint', 'quart', 'gallon'];
 
@@ -97,6 +98,7 @@ export const ShoppingListScreen: React.FC = () => {
   const colors = useThemeColors();
   const reduceMotion = useShoppingMotion();
   const insets = useSafeAreaInsets();
+  const { column, gutter, rail } = usePageLayout();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const initialOverview = selectedHousehold ? getCached<ShoppingOverview>(`shopping:overview:${selectedHousehold._id}`) : undefined;
   const [lists, setLists] = useState<ShoppingList[]>(() => initialOverview?.lists ?? []);
@@ -786,7 +788,7 @@ export const ShoppingListScreen: React.FC = () => {
   if (!selectedHousehold) {
     return (
       <SanctuaryScreenShell edges={[]} innerStyle={styles.container}>
-        <ScreenHeader title={t('tabs.shopping')} />
+        <ScreenHeader title={t('tabs.shopping')} style={gutter} />
         <StatusBarCover />
         <View style={{ flex: 1 }}>
           <View style={styles.emptyContainer}>
@@ -828,7 +830,7 @@ export const ShoppingListScreen: React.FC = () => {
             ref={scrollRef}
             keyboardDismissMode={showSearch ? 'on-drag' : 'none'}
             style={styles.scrollView}
-            contentContainerStyle={styles.scrollContent}
+            contentContainerStyle={[styles.scrollContent, column]}
             refreshControl={
               <RefreshControl
                 refreshing={refreshing}
@@ -1042,7 +1044,7 @@ export const ShoppingListScreen: React.FC = () => {
           </ScrollView>
 
           {selectedList && showQuickAdd ? (
-            <View style={[styles.addBar, keyboardOpen && { paddingBottom: spacing.xs }]}>
+            <View style={[styles.addBar, gutter, rail > 0 && { paddingBottom: insets.bottom }, keyboardOpen && { paddingBottom: spacing.xs }]}>
               <View style={styles.addBarRow}>
                 <TextInput
                   ref={quickInputRef}

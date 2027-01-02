@@ -6,6 +6,7 @@ import { AppText } from '../AppText';
 import { PrimaryButton } from '../PrimaryButton';
 import { display, fontWeights, inputReset, spacing, useThemeColors } from '../../theme';
 import { useLanguage } from '../../context/LanguageContext';
+import { usePageLayout } from '../../hooks/usePageLayout';
 
 /**
  * One way to fill something in, used by every add and edit form:
@@ -19,6 +20,7 @@ import { useLanguage } from '../../context/LanguageContext';
  */
 export const FormScreen: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [keyboard, setKeyboard] = React.useState(0);
+  const { gutter } = usePageLayout();
   React.useEffect(() => {
     if (Platform.OS !== 'ios') return;
     const subscription = Keyboard.addListener('keyboardWillChangeFrame', (e) => {
@@ -27,8 +29,8 @@ export const FormScreen: React.FC<{ children: React.ReactNode }> = ({ children }
     });
     return () => subscription.remove();
   }, []);
-  if (Platform.OS !== 'ios') return <KeyboardAvoidingView style={styles.fill} behavior="height">{children}</KeyboardAvoidingView>;
-  return <View style={[styles.fill, { paddingBottom: keyboard }]}>{children}</View>;
+  if (Platform.OS !== 'ios') return <KeyboardAvoidingView style={[styles.fill, gutter]} behavior="height">{children}</KeyboardAvoidingView>;
+  return <View style={[styles.fill, gutter, { paddingBottom: keyboard }]}>{children}</View>;
 };
 
 /** Title on the left, Cancel on the right. */

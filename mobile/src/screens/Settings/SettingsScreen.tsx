@@ -14,6 +14,7 @@ import type { LanguageCode } from '../../context/LanguageContext';
 import { useFocusEffect } from '@react-navigation/native';
 import { display, fontWeights, spacing, useTheme, useThemeColors } from '../../theme';
 import { contactSupport, openPrivacyPolicy, openTerms } from '../../utils/legalPages';
+import { usePageLayout } from '../../hooks/usePageLayout';
 
 const APPEARANCE_LABEL: Record<ThemePreference, string> = {
   system: 'settings.appearanceSystem',
@@ -28,6 +29,7 @@ type SettingsScreenProps = {
 export const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation }) => {
   const { user, logout } = useAuth();
   const colors = useThemeColors();
+  const { column } = usePageLayout();
   const { theme, preference, setPreference } = useTheme();
   const { language, changeLanguage, t } = useLanguage();
 
@@ -112,7 +114,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation }) =>
       <ScrollView
         ref={scrollRef}
         style={styles.scrollView}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[styles.scrollContent, column]}
         contentInsetAdjustmentBehavior="automatic"
       >
         <Group style={styles.profileGroup}>
