@@ -1,0 +1,14 @@
+<!doctype html><meta charset=utf-8><style>
+*{margin:0;box-sizing:border-box}body{width:7236px;height:2622px;position:relative;overflow:hidden;font-family:-apple-system,"SF Pro Display",system-ui;-webkit-font-smoothing:antialiased}
+.p{position:absolute;top:0;width:1206px;height:2622px}
+.c{position:absolute;border-radius:50%}
+h1{position:absolute;top:150px;font-size:136px;line-height:1.02;letter-spacing:-.035em;font-weight:700;width:1080px;white-space:pre-line}
+.f{position:absolute;top:640px;width:1040px;height:2261px;border-radius:158px;background:#0b0d14;padding:16px;box-shadow:0 0 0 3px rgba(255,255,255,.16),0 60px 120px rgba(13,17,34,.28)}
+.f img{width:100%;height:100%;border-radius:142px;display:block}
+</style><body><script>
+const D=[['#1D3BA8','#fff','Know who\nowes what','home'],['#DCE3F8','#10151F','Split a bill\nin seconds','expense'],['#93A8FF','#10151F','Settle up without\nthe math','person'],['#1D3BA8','#fff','One shopping list\nfor everyone','shop-tick'],['#DCE3F8','#10151F','See whose\nturn it is','calendar'],['#0D1122','#fff','Every expense\nin one place','money-dark']];
+let h='';D.forEach((d,i)=>h+=`<div class=p style="left:${i*1206}px;background:${d[0]}"></div>`);
+// x centre, y centre, diameter, colour
+[[1206,520,560,'#93A8FF'],[330,2330,760,'#3452C4'],[2412,1500,820,'#1D3BA8'],[3618,560,420,'#3452C4'],[3300,2350,620,'#B4C2FF'],[4824,1780,860,'#93A8FF'],[6030,560,600,'#1D3BA8'],[7050,2200,700,'#1B2A66']].forEach(c=>h+=`<div class=c style="left:${c[0]-c[2]/2}px;top:${c[1]-c[2]/2}px;width:${c[2]}px;height:${c[2]}px;background:${c[3]}"></div>`);
+D.forEach((d,i)=>h+=`<h1 style="left:${i*1206+92}px;color:${d[1]}">${d[2]}</h1><div class=f style="left:${i*1206+83}px"><img src="screens/${d[3]}.jpg"></div>`);
+document.body.innerHTML+=h</script>

@@ -1,6 +1,10 @@
 # App Store listing (English, U.S.)
 
-Source of truth for the App Store Connect product page. Screenshots (6.3" slot, 1206 × 2622; Apple scales them for other iPhones) are in `screenshots/`, in upload order. They were captured on December 30, 2026 from an iPhone 17 Pro simulator against the local seed (`backend/scripts/seed-redesign-test.ts`), so all names and amounts are fictional.
+Source of truth for the App Store Connect product page. Screenshots (6.3" slot, 1206 × 2622; Apple scales them for other iPhones) are in `screenshots/`, in upload order, and the app preview video (886 × 1920, 27 s, silent) is in `preview/`. Both were made on December 31, 2026 from the real app in an iPhone 17 Pro simulator with fictional data on a local server. The Dynamic Island is painted out of the screenshots.
+
+The product page header (3840 × 1646) and the search results picture (3840 × 2560) are in `creative/`, made from `source/header.html` and `source/search.html`. Keep the important parts inside Apple's safe areas: x 1097, y 493, 1646 × 661 for the header; x 836, y 765, 2168 × 1030 for search. The search picture replaces the screenshots and video in search results.
+
+To change a headline or a screen, edit `source/screenshots.html` (one 7236 × 2622 canvas; the circles run across neighbouring screenshots), render it at that size, and cut it into six 1206 px columns.
 
 ## Subtitle (30, set in App Information)
 
@@ -73,6 +77,29 @@ Matches `mobile/ios/RoommateApp/PrivacyInfo.xcprivacy` and the privacy policy; c
 | Other user content | Shopping lists, events, chores, notes |
 | Customer support | Reports about another person, sent from the app |
 | User ID, Device ID | Account and push notification token |
+
+## Age rating answers (App Information)
+
+Checked against Apple's definitions on December 30, 2026. The answers alone give 4+, but our terms require people to be at least 13 and Apple wants the rating to match, so in the last step choose "Override to Higher Age Rating" > 13+ (Brazil, Vietnam and Korea show their own label). If the minimum age in the terms changes, change this too.
+
+| Question | Answer | Why |
+|---|---|---|
+| Parental controls, age assurance | No | None in the app |
+| Unrestricted web access | No | Only our own legal pages open |
+| User-generated content | Yes | People add names, photos and notes. They stay inside a private household, but answering yes matches the report and block tools |
+| Social media | No | No feed, likes or public posts |
+| Messaging and chat | No | Notes belong to an expense or event; people can't write to each other |
+| Shared location | No | The app never reads the phone's location. The optional household address is typed in |
+| Advertising | No | None |
+| Dating and relationships | No | None |
+| Mature themes, medical, sexual content, violence, gambling, contests, loot boxes | None | Not part of the app |
+
+## Other settings
+
+- Content rights: uses third-party content (address suggestions from Apple Maps, or OpenStreetMap when that is missing), with the right to use it.
+- Release: manual, so it goes public only when we choose.
+- Mainland China: left out; it needs two extra filings.
+- Macs with Apple silicon and Apple Vision Pro: off (Pricing and Availability); the app has not been tested there.
 
 ## Export compliance
 
