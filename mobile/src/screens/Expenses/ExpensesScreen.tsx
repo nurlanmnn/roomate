@@ -35,7 +35,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { useHousehold } from '../../context/HouseholdContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { display, fontSizes, fontWeights, spacing, TAB_BAR_HEIGHT, useThemeColors } from '../../theme';
+import { display, fontSizes, fontWeights, spacing, useThemeColors } from '../../theme';
 import { fetchExpensesFullSnapshot } from '../../utils/balanceHistoryDataCache';
 import { getDateFnsLocale, toBcp47Locale } from '../../utils/dateLocales';
 import {
@@ -47,6 +47,7 @@ import {
 } from '../../utils/queryCache';
 import { useHouseholdCurrency } from '../../utils/useHouseholdCurrency';
 import { usePageLayout } from '../../hooks/usePageLayout';
+import { useTabBarSpace } from '../../hooks/useTabBarSpace';
 
 /** Smaller first page = faster initial load; more “load more” as you scroll. */
 const EXPENSES_PAGE_SIZE = 30;
@@ -102,9 +103,6 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
         scrollView: {
           flex: 1,
         },
-        scrollContent: {
-          paddingBottom: details ? spacing.xxxl : TAB_BAR_HEIGHT,
-        },
         emptyContainer: {
           flex: 1,
           justifyContent: 'center',
@@ -158,10 +156,11 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
           color: colors.primary,
         },
       }),
-    [colors, details]
+    [colors]
   );
   const insets = useSafeAreaInsets();
   const { column } = usePageLayout();
+  const tabBarSpace = useTabBarSpace();
   const dateLocale = useMemo(() => getDateFnsLocale(language), [language]);
   const currency = useHouseholdCurrency();
   const initialPage = selectedHousehold ? getCached<ExpensesSnapshot>(expensesKey(selectedHousehold._id, false)) : undefined;
@@ -928,7 +927,7 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
               ) : null}
             </>
           }
-          contentContainerStyle={[styles.scrollContent, column]}
+          contentContainerStyle={[column, { paddingBottom: details ? spacing.xxxl : tabBarSpace }]}
           style={styles.scrollView}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => {
             setRefreshing(true);

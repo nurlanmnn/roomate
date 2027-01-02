@@ -26,7 +26,7 @@ import { CalendarView } from '../../components/CalendarView';
 import { AppText } from '../../components/AppText';
 import { formatCalendarListDateHeader } from '../../utils/dateHelpers';
 import { getDateFnsLocale, shortDatePattern } from '../../utils/dateLocales';
-import { display, useThemeColors, fontWeights, spacing, TAB_BAR_HEIGHT } from '../../theme';
+import { display, useThemeColors, fontWeights, spacing } from '../../theme';
 import {
   format,
   isSameDay,
@@ -52,6 +52,7 @@ import {
   toServerDay,
 } from '../../utils/choreSchedule';
 import { usePageLayout } from '../../hooks/usePageLayout';
+import { useTabBarSpace } from '../../hooks/useTabBarSpace';
 
 type CalendarSnapshot = { events: Event[]; chores: ChoreRotation[] };
 const calendarKey = (householdId: string, weekKey: string) =>
@@ -70,6 +71,7 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
   const { t, language } = useLanguage();
   const colors = useThemeColors();
   const { column, gutter } = usePageLayout();
+  const tabBarSpace = useTabBarSpace();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [reduceMotion, setReduceMotion] = useState(true);
   const reduceMotionRef = useRef(true);
@@ -418,7 +420,7 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
         <ScrollView
           ref={scrollRef}
           style={styles.scrollView}
-          contentContainerStyle={[styles.scrollContent, column]}
+          contentContainerStyle={[column, { paddingBottom: tabBarSpace + spacing.md }]}
           refreshControl={<RefreshControl refreshing={loading} onRefresh={loadEvents} tintColor={colors.primary} />}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
@@ -540,7 +542,6 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
 const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.canvas },
   scrollView: { flex: 1 },
-  scrollContent: { paddingBottom: TAB_BAR_HEIGHT + spacing.md },
   sectionHeading: { fontSize: 20, lineHeight: 26, ...display.bold, color: colors.text, paddingHorizontal: spacing.xl, paddingTop: spacing.xl, paddingBottom: spacing.xs },
   daySlip: { marginTop: spacing.xs },
   slip: { paddingHorizontal: 0, paddingTop: spacing.sm, paddingBottom: spacing.xxs },
