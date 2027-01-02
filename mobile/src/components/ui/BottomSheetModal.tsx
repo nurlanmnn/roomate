@@ -17,6 +17,7 @@ import {
 import { SafeAreaProvider, useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useReportPopup } from '../../hooks/useOpenPopups';
 import { PaperContext, LEAVING, project, radii, rubberband, spacing, spring, springs, useReduceMotion, useThemeColors } from '../../theme';
+import { ClearOfWindowButtons } from '../ClearOfWindowButtons';
 import { usePageLayout } from '../../hooks/usePageLayout';
 
 /** Hands its child the room there is: what the clock takes at the top, and the side margins. */
@@ -289,6 +290,7 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
     <Modal visible={mounted} transparent animationType="none" statusBarTranslucent onRequestClose={requestClose} onDismiss={reportDismissed}>
       {/* A modal covers the whole screen, even when what opened it is a narrower sheet: it measures for itself. */}
       <SafeAreaProvider initialMetrics={{ frame, insets }}>
+      <ClearOfWindowButtons sheet>
       {avoidKeyboard ? (
         <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <Measured>{body}</Measured>
@@ -296,6 +298,7 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
       ) : (
         <Measured>{body}</Measured>
       )}
+      </ClearOfWindowButtons>
       </SafeAreaProvider>
     </Modal>
   );

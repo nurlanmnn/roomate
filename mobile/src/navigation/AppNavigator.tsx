@@ -32,6 +32,7 @@ import { HouseholdSelectScreen } from '../screens/Household/HouseholdSelectScree
 
 // Main Screens
 import { HomeScreen } from '../screens/Home/HomeScreen';
+import { ClearOfWindowButtons } from '../components/ClearOfWindowButtons';
 import { PageHeader } from './PageHeader';
 import { FloatingTabBar } from './FloatingTabBar';
 import { ExpensesScreen, ExpenseDetailsScreen } from '../screens/Expenses/ExpensesScreen';
@@ -59,7 +60,9 @@ const onPaper = (Screen: React.ComponentType<any>) => {
     const insets = useSafeAreaInsets();
     return (
       <SafeAreaProvider initialMetrics={{ frame, insets }}>
-        <PaperContext.Provider value><Screen {...props} /></PaperContext.Provider>
+        <ClearOfWindowButtons sheet>
+          <PaperContext.Provider value><Screen {...props} /></PaperContext.Provider>
+        </ClearOfWindowButtons>
       </SafeAreaProvider>
     );
   };

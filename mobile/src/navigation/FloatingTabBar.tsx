@@ -7,7 +7,8 @@ import { Icon, IconName } from '../components/ui/Icon';
 import { PressableScale } from '../components/ui/PressableScale';
 import { useLanguage } from '../context/LanguageContext';
 import { usePageLayout } from '../hooks/usePageLayout';
-import { project, rubberband, spacing, spring, springs, TAB_BAR_HEIGHT, TAB_BAR_SIZE, useReduceMotion, useThemeColors } from '../theme';
+import { useTabBarSpace } from '../hooks/useTabBarSpace';
+import { project, rubberband, spacing, spring, springs, TAB_BAR_SIZE, useReduceMotion, useThemeColors } from '../theme';
 
 const ICONS: Record<string, IconName> = { Home: 'home', Expenses: 'money', Shopping: 'bag', Calendar: 'calendar' };
 
@@ -123,6 +124,7 @@ export const FloatingTabBar: React.FC<BottomTabBarProps> = ({ state, descriptors
   const insets = useSafeAreaInsets();
   const { height } = useSafeAreaFrame();
   const { gutter, rail } = usePageLayout();
+  const space = useTabBarSpace();
   const current = state.routes[state.index].name;
 
   const open = (index: number) => {
@@ -149,7 +151,7 @@ export const FloatingTabBar: React.FC<BottomTabBarProps> = ({ state, descriptors
   return (
     <>
     {/* Rows fade out before they reach the bar. */}
-    {upright ? null : <LinearGradient pointerEvents="none" colors={[`${colors.canvas}00`, colors.canvas]} locations={[0, 0.55]} style={styles.fade} />}
+    {upright ? null : <LinearGradient pointerEvents="none" colors={[`${colors.canvas}00`, colors.canvas]} locations={[0, 0.55]} style={[styles.fade, { height: space + 16 }]} />}
     <View pointerEvents="box-none" style={upright
         ? [styles.rail, { bottom, width: rail }, tucked && styles.tucked]
         : [styles.wrap, { bottom, left: gutter.marginLeft + spacing.xl, right: gutter.marginRight + spacing.xl }]}>
@@ -196,7 +198,7 @@ export const FloatingTabBar: React.FC<BottomTabBarProps> = ({ state, descriptors
 };
 
 const styles = StyleSheet.create({
-  fade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: TAB_BAR_HEIGHT + 16 },
+  fade: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   wrap: {
     position: 'absolute',
     flexDirection: 'row',

@@ -36,7 +36,7 @@ import { AddListSheet } from '../../components/Shopping/AddListSheet';
 import { AddItemSheet } from '../../components/Shopping/AddItemSheet';
 import { UnitPickerModal } from '../../components/Shopping/UnitPickerModal';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { display, useThemeColors, fontSizes, fontWeights, inputReset, spacing, TAB_BAR_HEIGHT, ThemeColors } from '../../theme';
+import { display, useThemeColors, fontSizes, fontWeights, inputReset, spacing, ThemeColors } from '../../theme';
 import { Icon } from '../../components/ui/Icon';
 import { Avatar } from '../../components/ui/Avatar';
 import { FormHeader, NameField, FormRow, FormInputRow, FormFooter } from '../../components/ui/Form';
@@ -46,6 +46,7 @@ import { DEFAULT_STALE_TIME_MS, getCached, dedupedFetch, invalidateCache, setCac
 import { TEXT_LIMITS } from '../../constants/limits';
 import { cleanAmountInput, cleanQuantityInput, parseOptionalQuantity, parseOptionalWeight } from '../../utils/money';
 import { usePageLayout } from '../../hooks/usePageLayout';
+import { useTabBarSpace } from '../../hooks/useTabBarSpace';
 
 const weightUnits: WeightUnit[] = ['lbs', 'kg', 'g', 'oz', 'liter', 'ml', 'fl oz', 'cup', 'pint', 'quart', 'gallon'];
 
@@ -99,6 +100,7 @@ export const ShoppingListScreen: React.FC = () => {
   const reduceMotion = useShoppingMotion();
   const insets = useSafeAreaInsets();
   const { column, gutter, rail } = usePageLayout();
+  const tabBarSpace = useTabBarSpace();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const initialOverview = selectedHousehold ? getCached<ShoppingOverview>(`shopping:overview:${selectedHousehold._id}`) : undefined;
   const [lists, setLists] = useState<ShoppingList[]>(() => initialOverview?.lists ?? []);
@@ -830,7 +832,7 @@ export const ShoppingListScreen: React.FC = () => {
             ref={scrollRef}
             keyboardDismissMode={showSearch ? 'on-drag' : 'none'}
             style={styles.scrollView}
-            contentContainerStyle={[styles.scrollContent, column]}
+            contentContainerStyle={[column, { paddingBottom: tabBarSpace }]}
             refreshControl={
               <RefreshControl
                 refreshing={refreshing}
@@ -1044,7 +1046,7 @@ export const ShoppingListScreen: React.FC = () => {
           </ScrollView>
 
           {selectedList && showQuickAdd ? (
-            <View style={[styles.addBar, gutter, rail > 0 && { paddingBottom: insets.bottom }, keyboardOpen && { paddingBottom: spacing.xs }]}>
+            <View style={[styles.addBar, gutter, { paddingBottom: rail > 0 ? insets.bottom : tabBarSpace }, keyboardOpen && { paddingBottom: spacing.xs }]}>
               <View style={styles.addBarRow}>
                 <TextInput
                   ref={quickInputRef}
@@ -1253,7 +1255,6 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.canvas },
   keyboardAvoid: { flex: 1 },
   scrollView: { flex: 1 },
-  scrollContent: { paddingTop: 0, paddingBottom: TAB_BAR_HEIGHT },
   activeSection: { marginTop: spacing.sm },
   nothingFound: { alignItems: 'center', paddingTop: spacing.xxl, paddingHorizontal: spacing.xl },
   nothingFoundText: { fontSize: 17, lineHeight: 22, color: colors.textSecondary },
@@ -1265,7 +1266,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   emptyContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   loadMoreRow: { minHeight: 44, paddingVertical: spacing.md, paddingHorizontal: spacing.xl, alignItems: 'center' },
   loadMoreText: { fontSize: fontSizes.sm, fontWeight: fontWeights.semibold, textAlign: 'center' },
-  addBar: { zIndex: 20, elevation: 20, backgroundColor: colors.canvas, paddingHorizontal: spacing.xl, paddingTop: spacing.xs, paddingBottom: TAB_BAR_HEIGHT },
+  addBar: { zIndex: 20, elevation: 20, backgroundColor: colors.canvas, paddingHorizontal: spacing.xl, paddingTop: spacing.xs },
   addBarRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   slip: { paddingHorizontal: 0, paddingTop: spacing.xs, paddingBottom: spacing.xxs },
   quickInput: { ...inputReset, flex: 1, minWidth: 0, minHeight: 44, fontSize: 17, color: colors.text, backgroundColor: colors.tint, borderRadius: 22, paddingHorizontal: spacing.md, paddingVertical: 11 },

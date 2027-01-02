@@ -31,10 +31,11 @@ import { formatCurrency } from '../../utils/formatCurrency';
 import { getChoreAssigneeAt, isPeriodCompleted } from '../../utils/choreSchedule';
 import { getDateFnsLocale, toBcp47Locale, shortDatePattern } from '../../utils/dateLocales';
 import { useHouseholdCurrency } from '../../utils/useHouseholdCurrency';
-import { display, useThemeColors, fontSizes, spacing, radii, TAB_BAR_HEIGHT, DISPLAY_MAX_FONT_SCALE } from '../../theme';
+import { display, useThemeColors, fontSizes, spacing, radii, DISPLAY_MAX_FONT_SCALE } from '../../theme';
 import { differenceInCalendarDays, format, parseISO } from 'date-fns';
 import { getCached, dedupedFetch, DEFAULT_STALE_TIME_MS } from '../../utils/queryCache';
 import { usePageLayout } from '../../hooks/usePageLayout';
+import { useTabBarSpace } from '../../hooks/useTabBarSpace';
 
 /** A snapshot restored from disk can hold events that have since passed. */
 const upcomingOnly = (events: Event[]): Event[] => events.filter((e) => new Date(e.date) >= new Date());
@@ -47,6 +48,7 @@ export const HomeScreen: React.FC = () => {
   const { user } = useAuth();
   const insets = useSafeAreaInsets();
   const { column } = usePageLayout();
+  const tabBarSpace = useTabBarSpace();
   const colors = useThemeColors();
   const { t, language } = useLanguage();
   const dateLocale = React.useMemo(() => getDateFnsLocale(language), [language]);
@@ -410,7 +412,7 @@ export const HomeScreen: React.FC = () => {
           )}
         </View>
 
-        <View style={styles.field}>
+        <View style={[styles.field, { paddingBottom: tabBarSpace }]}>
           {loadError ? (
             <View style={[styles.errorBanner, { backgroundColor: colors.dangerSoft }]} accessibilityRole="alert">
               <Icon name="offline" size={20} color={colors.danger} />
@@ -524,7 +526,7 @@ const styles = StyleSheet.create({
   codeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
   code: { fontSize: 48, lineHeight: 66, ...display.heavy, letterSpacing: 1, flexShrink: 1 },
   paperButton: { marginTop: spacing.sm, marginBottom: spacing.xxs },
-  field: { flexGrow: 1, paddingBottom: TAB_BAR_HEIGHT },
+  field: { flexGrow: 1 },
   list: { paddingTop: spacing.sm },
   errorBanner: {
     marginTop: spacing.md,

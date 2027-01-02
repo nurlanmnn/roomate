@@ -10,6 +10,7 @@ import { AppNavigator } from './src/navigation/AppNavigator';
 import { PerfOverlay } from './src/components/debug/PerfOverlay';
 import { perfToggleVisible } from './src/utils/perfDebug';
 import { Pressable, View } from 'react-native';
+import { ClearOfWindowButtons } from './src/components/ClearOfWindowButtons';
 import { OfflineBanner } from './src/components/OfflineBanner';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -62,6 +63,7 @@ export default function App() {
     <ThemeProvider>
       <LanguageProvider>
         <SafeAreaProvider>
+          <ClearOfWindowButtons>
           <NetworkProvider>
             <AuthProvider>
               <HouseholdProvider>
@@ -71,6 +73,7 @@ export default function App() {
               </HouseholdProvider>
             </AuthProvider>
           </NetworkProvider>
+          </ClearOfWindowButtons>
         </SafeAreaProvider>
       </LanguageProvider>
     </ThemeProvider>
