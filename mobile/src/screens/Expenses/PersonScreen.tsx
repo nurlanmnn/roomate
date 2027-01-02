@@ -31,6 +31,7 @@ import { formatCurrency } from '../../utils/formatCurrency';
 import { historyBetween, idOf, PersonEntry, personHistoryKey, rowsToSave } from '../../utils/personHistory';
 import { dedupedFetch, DEFAULT_STALE_TIME_MS, getCached, invalidateCache, setCached } from '../../utils/queryCache';
 import { useHouseholdCurrency } from '../../utils/useHouseholdCurrency';
+import { usePageLayout } from '../../hooks/usePageLayout';
 
 
 /** You and one roommate: what is open, the one action that settles it, and how it came about. */
@@ -41,6 +42,7 @@ export const PersonScreen: React.FC<{ navigation: any; route: any }> = ({ naviga
   const { t, language } = useLanguage();
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
+  const { column, gutter } = usePageLayout();
   const currency = useHouseholdCurrency();
   const dateLocale = useMemo(() => getDateFnsLocale(language), [language]);
 
@@ -253,7 +255,7 @@ export const PersonScreen: React.FC<{ navigation: any; route: any }> = ({ naviga
             </View>
           )
         }
-        contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xl }}
+        contentContainerStyle={[column, { paddingBottom: insets.bottom + spacing.xl }]}
         contentInsetAdjustmentBehavior="automatic"
         showsVerticalScrollIndicator={false}
         refreshControl={
@@ -280,7 +282,7 @@ export const PersonScreen: React.FC<{ navigation: any; route: any }> = ({ naviga
 
       <Modal visible={receipt !== null} animationType="fade" onRequestClose={() => setReceipt(null)}>
         <View style={[styles.fill, { backgroundColor: colors.canvas, paddingTop: insets.top + spacing.xs, paddingBottom: insets.bottom }]}>
-          <View style={styles.receiptBar}>
+          <View style={[styles.receiptBar, gutter]}>
             <HeaderIconButton icon="close" accessibilityLabel={t('common.close')} onPress={() => setReceipt(null)} />
           </View>
           {receipt ? <ProofImage key={receipt} uri={receipt} style={styles.fill} label={t('settleUp.viewReceipt')} /> : null}

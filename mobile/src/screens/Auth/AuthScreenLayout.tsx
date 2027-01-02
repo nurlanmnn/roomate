@@ -6,6 +6,7 @@ import { SanctuaryScreenShell } from '../../components/sanctuary/SanctuaryScreen
 import { HeaderIconButton } from '../../components/ui/ScreenHeader';
 import { useLanguage } from '../../context/LanguageContext';
 import { display, DISPLAY_MAX_FONT_SCALE, fontSizes, fontWeights, spacing, useThemeColors } from '../../theme';
+import { usePageLayout } from '../../hooks/usePageLayout';
 
 type AuthScreenLayoutProps = {
   title?: string;
@@ -21,12 +22,13 @@ export const AuthScreenLayout: React.FC<AuthScreenLayoutProps> = ({
   const colors = useThemeColors();
   const { t } = useLanguage();
   const insets = useSafeAreaInsets();
+  const { column } = usePageLayout();
 
   return (
     <SanctuaryScreenShell edges={[]}>
       <KeyboardAvoidingView style={[styles.fill, { paddingTop: insets.top }]} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}>
-        <ScrollView style={styles.fill} contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+        <ScrollView style={styles.fill} contentContainerStyle={[styles.scrollContent, column]} keyboardShouldPersistTaps="handled">
           <View style={[
             styles.content,
             { paddingTop: spacing.xs, paddingBottom: insets.bottom + spacing.xl },

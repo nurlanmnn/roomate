@@ -3,6 +3,7 @@ import { StyleSheet, View, ViewStyle } from 'react-native';
 import { Icon, IconName } from './Icon';
 import { SearchBar } from './SearchBar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { usePageLayout } from '../../hooks/usePageLayout';
 import { AppText } from '../AppText';
 import { PressableScale } from './PressableScale';
 import { display, useThemeColors, fontSizes, fontWeights, spacing } from '../../theme';
@@ -94,8 +95,9 @@ type SearchHeaderProps = {
 export const SearchHeader: React.FC<SearchHeaderProps> = ({ value, onChangeText, placeholder, cancelLabel, onCancel }) => {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
+  const { gutter } = usePageLayout();
   return (
-    <View style={[styles.header, { paddingTop: insets.top + spacing.xs }]}>
+    <View style={[styles.header, { paddingTop: insets.top + spacing.xs }, gutter]}>
       <View style={styles.row}>
         <SearchBar value={value} onChangeText={onChangeText} placeholder={placeholder} autoFocus style={styles.search} />
         <PressableScale

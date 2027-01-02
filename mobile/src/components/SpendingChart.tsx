@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, TouchableOpacity, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useLanguage } from '../context/LanguageContext';
 import { display, fontSizes, fontWeights, radii, spacing, useThemeColors } from '../theme';
 import { toBcp47Locale } from '../utils/dateLocales';
@@ -9,6 +9,7 @@ import { DonutChart } from './DonutChart';
 import { MonthlyTrendChart } from './MonthlyTrendChart';
 import { Paper } from './ui/Receipt';
 import { Amount } from './ui/Amount';
+import { usePageLayout } from '../hooks/usePageLayout';
 
 interface CategorySpending {
   category: string;
@@ -44,12 +45,12 @@ export const SpendingChart: React.FC<SpendingChartProps> = ({
   hidePrediction = false,
 }) => {
   const colors = useThemeColors('paper');
-  const { width: screenWidth } = useWindowDimensions();
+  const { width: pageWidth } = usePageLayout();
   const { t, language } = useLanguage();
   const categoryColors = [colors.primary, colors.accent, colors.marigold, colors.teal, colors.success, colors.warning, colors.danger];
   const getCategoryColor = (index: number) => categoryColors[index % categoryColors.length];
   const currency = useHouseholdCurrency();
-  const cardInnerWidth = screenWidth - spacing.xl * 4;
+  const cardInnerWidth = pageWidth - spacing.xl * 4;
   const pieSize = Math.min(240, Math.max(120, cardInnerWidth - spacing.lg));
   const rangeOptions: { key: 'week' | 'month' | 'year' | 'all'; label: string; }[] = [
     { key: 'week', label: t('time.week') },

@@ -25,6 +25,7 @@ import { ToggleRow } from '../../components/Settings/ToggleRow';
 import { MemberRow } from '../../components/Settings/MemberRow';
 import { display, useThemeColors, fontWeights, spacing } from '../../theme';
 import { TEXT_LIMITS } from '../../constants/limits';
+import { usePageLayout } from '../../hooks/usePageLayout';
 
 export const HouseholdSettingsScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const { selectedHousehold, setSelectedHousehold, refreshHousehold } = useHousehold();
@@ -32,6 +33,7 @@ export const HouseholdSettingsScreen: React.FC<{ navigation: any }> = ({ navigat
   const { user } = useAuth();
   const { t } = useLanguage();
   const colors = useThemeColors();
+  const { column } = usePageLayout();
   const styles = React.useMemo(() => createStyles(colors), [colors]);
 
   const [isOwner, setIsOwner] = useState(false);
@@ -464,7 +466,7 @@ export const HouseholdSettingsScreen: React.FC<{ navigation: any }> = ({ navigat
     <SanctuaryScreenShell edges={[]} innerStyle={styles.container}>
       <ScrollView
         style={styles.scrollView}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[styles.scrollContent, column]}
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}

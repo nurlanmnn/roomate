@@ -22,6 +22,8 @@ export { useTheme } from '../context/ThemeContext';
 
 /** Height of the floating tab bar and its add button. */
 export const TAB_BAR_SIZE = 62;
+/** On a wide screen a page stops growing here and sits in the middle. */
+export const PAGE_MAX_WIDTH = 600;
 
 /**
  * Bottom room a tab screen leaves so its last row can scroll clear of the floating tab bar

@@ -25,10 +25,12 @@ import { Paper, ReceiptLine } from '../../components/ui/Receipt';
 import { LoadFailed } from '../../components/ui/LoadFailed';
 import { authErrorMessage } from '../../utils/authErrorMessage';
 import { getCached, dedupedFetch } from '../../utils/queryCache';
+import { usePageLayout } from '../../hooks/usePageLayout';
 
 export const HouseholdSelectScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
+  const { column, gutter } = usePageLayout();
   const { t } = useLanguage();
   const styles = React.useMemo(() => createStyles(colors, insets.bottom), [colors, insets.bottom]);
   const initialHouseholds = getCached<Household[]>('households:list');
@@ -84,6 +86,7 @@ export const HouseholdSelectScreen: React.FC<{ navigation: any }> = ({ navigatio
   return (
     <SanctuaryScreenShell edges={[]} innerStyle={styles.safeArea}>
       <ScreenHeader
+        style={gutter}
         title={firstTime ? t('household.setupTitle') : households.length > 0 ? t('household.yourHouseholds') : ''}
         right={<HeaderIconButton icon="sliders"
           accessibilityLabel={t('settings.title')}
@@ -91,7 +94,7 @@ export const HouseholdSelectScreen: React.FC<{ navigation: any }> = ({ navigatio
       />
       {firstTime ? (
         <View style={styles.setup}>
-          <ScrollView style={styles.scrollView} contentContainerStyle={styles.setupContent} bounces={false}>
+          <ScrollView style={styles.scrollView} contentContainerStyle={[styles.setupContent, column]} bounces={false}>
             <AppText maxFontSizeMultiplier={1.6} style={styles.setupBody}>{t('household.setupBody')}</AppText>
             <View style={styles.setupReceipt} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
               <Paper>
@@ -101,7 +104,7 @@ export const HouseholdSelectScreen: React.FC<{ navigation: any }> = ({ navigatio
               </Paper>
             </View>
           </ScrollView>
-          <View style={styles.setupActions}>
+          <View style={[styles.setupActions, gutter]}>
             <PrimaryButton title={t('household.createHousehold')} onPress={() => setCreateModalVisible(true)} />
             <PrimaryButton title={t('household.joinWithCode')} variant="outline" style={{ backgroundColor: colors.tint }} onPress={startJoining} />
           </View>
@@ -110,7 +113,7 @@ export const HouseholdSelectScreen: React.FC<{ navigation: any }> = ({ navigatio
       <View style={{ flex: 1 }}>
         <ScrollView
           style={styles.scrollView}
-          contentContainerStyle={styles.scrollContent}
+          contentContainerStyle={[styles.scrollContent, column]}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >

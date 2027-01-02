@@ -31,6 +31,7 @@ import {
   ensureMediaLibraryPermission,
 } from '../../utils/mediaLibraryPermission';
 import { TEXT_LIMITS } from '../../constants/limits';
+import { usePageLayout } from '../../hooks/usePageLayout';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -61,6 +62,7 @@ export const AccountSettingsScreen: React.FC<{ navigation: any }> = ({ navigatio
   const { t } = useLanguage();
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
+  const { column } = usePageLayout();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const scrollInset = useMemo(
     () => ({
@@ -365,7 +367,7 @@ export const AccountSettingsScreen: React.FC<{ navigation: any }> = ({ navigatio
       <ScrollView
         ref={scrollRef}
         style={styles.flex}
-        contentContainerStyle={scrollInset}
+        contentContainerStyle={[scrollInset, column]}
         contentInsetAdjustmentBehavior="never"
         automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
         keyboardDismissMode="interactive"

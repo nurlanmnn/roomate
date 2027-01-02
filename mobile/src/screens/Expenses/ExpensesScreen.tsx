@@ -46,6 +46,7 @@ import {
   subscribe as subscribeCache,
 } from '../../utils/queryCache';
 import { useHouseholdCurrency } from '../../utils/useHouseholdCurrency';
+import { usePageLayout } from '../../hooks/usePageLayout';
 
 /** Smaller first page = faster initial load; more “load more” as you scroll. */
 const EXPENSES_PAGE_SIZE = 30;
@@ -160,6 +161,7 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
     [colors, details]
   );
   const insets = useSafeAreaInsets();
+  const { column } = usePageLayout();
   const dateLocale = useMemo(() => getDateFnsLocale(language), [language]);
   const currency = useHouseholdCurrency();
   const initialPage = selectedHousehold ? getCached<ExpensesSnapshot>(expensesKey(selectedHousehold._id, false)) : undefined;
@@ -926,7 +928,7 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
               ) : null}
             </>
           }
-          contentContainerStyle={styles.scrollContent}
+          contentContainerStyle={[styles.scrollContent, column]}
           style={styles.scrollView}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => {
             setRefreshing(true);

@@ -23,6 +23,7 @@ import {
   requestPermission,
 } from '../../utils/notifications';
 import { spacing, useThemeColors } from '../../theme';
+import { usePageLayout } from '../../hooks/usePageLayout';
 
 type PermissionState = 'granted' | 'denied' | 'undetermined' | 'unavailable';
 
@@ -30,6 +31,7 @@ export const NotificationSettingsScreen: React.FC<{ navigation: any }> = () => {
   const { user, updateNotificationPreferences } = useAuth();
   const { t } = useLanguage();
   const colors = useThemeColors();
+  const { column } = usePageLayout();
 
   const prefs: NotificationPreferences =
     user?.notificationPreferences ?? DEFAULT_NOTIFICATION_PREFERENCES;
@@ -185,7 +187,7 @@ export const NotificationSettingsScreen: React.FC<{ navigation: any }> = () => {
     <SanctuaryScreenShell edges={[]} innerStyle={styles.container}>
       <ScrollView
         style={styles.scrollView}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[styles.scrollContent, column]}
         contentInsetAdjustmentBehavior="automatic"
         showsVerticalScrollIndicator={false}
       >
