@@ -1,0 +1,7 @@
+<!doctype html><meta charset=utf-8><link rel=stylesheet href=paper.css><style>
+body{width:8559px;height:4014px}
+.p{position:absolute;width:2853px;height:2007px;overflow:hidden}
+h1{position:absolute;left:0;width:2853px;top:118px;text-align:center;font-size:176px;line-height:1;letter-spacing:-.02em}
+.phone{left:386px;top:446px;width:2081px;height:1474px;border-radius:106px;padding:17px}.phone img{border-radius:89px}
+</style><body><script src=paper.js></script><script src=duo.js></script><script>
+document.body.innerHTML+=D.map((d,i)=>`<div class=p style="left:${i%3*2853}px;top:${(i/3|0)*2007}px;background:${d[0]}">${paper(56,56,2741,290,[62,40],d[1])}<h1 style="color:${d[2]}">${d[3].replace('|',' ')}</h1><div class=phone><img src="screens/duo-open-${d[4]}.jpg"></div></div>`).join('')</script>

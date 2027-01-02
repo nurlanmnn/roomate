@@ -1,0 +1,8 @@
+<!doctype html><meta charset=utf-8><link rel=stylesheet href=paper.css><style>
+body{width:8388px;height:2034px}
+.p{position:absolute;top:0;width:1398px;height:2034px;overflow:hidden}
+h1{position:absolute;left:112px;top:106px;font-size:146px;line-height:1;letter-spacing:-.02em;white-space:pre-line}
+/* The hinge side has tight corners, the other side round ones. */
+.phone{left:205px;top:564px;width:988px;height:1424px;border-radius:40px 132px 132px 40px;padding:14px}.phone img{border-radius:26px 118px 118px 26px}
+</style><body><script src=paper.js></script><script src=duo.js></script><script>
+document.body.innerHTML+=D.map((d,i)=>`<div class=p style="left:${i*1398}px;background:${d[0]}">${paper(56,56,1286,420,[62,40],d[1])}<h1 style="color:${d[2]}">${d[3].replace('|','\n')}</h1><div class=phone><img src="screens/duo-folded-${d[4]}.jpg"></div></div>`).join('')</script>

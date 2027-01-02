@@ -1,0 +1,2 @@
+// iPhone Duo pictures: ground, paper, ink, headline, screen
+const D=[['#1D3BA8','#fff','#10151F','Know who|owes what','home'],['#93A8FF','#fff','#10151F','Split a bill|in seconds','expense'],['#1D3BA8','#fff','#10151F','Settle up|without math','person'],['#93A8FF','#fff','#10151F','One list|for everyone','shop'],['#1D3BA8','#fff','#10151F','See whose|turn it is','calendar'],['#3452C4','#1C2541','#fff','Every expense|in one place','money']];
