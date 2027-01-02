@@ -25,6 +25,7 @@ import { wordFilter } from './middleware/wordFilter';
 import { Household } from './models/Household';
 import { User, DEFAULT_NOTIFICATION_PREFERENCES } from './models/User';
 import { renderJoinPage } from './utils/joinPage';
+import { renderLandingPage } from './utils/landingPage';
 
 /**
  * Idempotent backfill — older households predate the `currency` field, so the
@@ -172,6 +173,13 @@ app.get('/health', (req, res) => {
     notificationsEnabled: config.notificationsEnabled,
   });
 });
+
+/** Landing page. Vercel serves public/ itself; the static route is for everywhere else. */
+app.get('/', (_req, res) => {
+  res.set('Cache-Control', 'public, max-age=300');
+  res.type('html').send(renderLandingPage(config.backendPublicUrl, config.appStoreId));
+});
+app.use('/site', express.static(path.join(__dirname, '..', 'public', 'site'), { maxAge: '1h', index: false }));
 
 /** Public privacy policy (App Store Connect). */
 app.get('/legal/privacy', (req, res) => {
