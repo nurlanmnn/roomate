@@ -817,7 +817,7 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
       {insights}
       {showCategoryHint && (
         <View style={{ paddingHorizontal: spacing.xl, marginTop: spacing.md }}>
-          <Group style={{ marginHorizontal: 0 }}>
+          <Group style={{ marginHorizontal: 0, borderRadius: 0 }}>
             <View style={styles.hintCardInner}>
               <Icon name="info" size={22} color={colors.primary} />
               <AppText style={styles.hintText}>{t('expenses.categoryHintBanner')}</AppText>
