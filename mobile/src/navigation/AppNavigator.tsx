@@ -17,7 +17,7 @@ import { invalidateCache } from '../utils/queryCache';
 import { getPermissionStatus, registerPushTokenWithBackend, requestPermission } from '../utils/notifications';
 import { notificationTarget } from '../utils/notificationTarget';
 import { useLanguage } from '../context/LanguageContext';
-import { PaperContext, useThemeColors } from '../theme';
+import { PaperContext, useTheme, useThemeColors } from '../theme';
 
 // Auth Screens
 import { LandingScreen } from '../screens/Auth/LandingScreen';
@@ -72,15 +72,20 @@ const CreateExpenseSheet = onPaper(CreateExpenseScreen);
 const CreateEventSheet = onPaper(CreateEventScreen);
 const CreateChoreSheet = onPaper(CreateChoreScreen);
 
+/** Left alone, pages colour the clock to suit the phone's appearance, not the one chosen in the app. */
+const useClockStyle = () => (useTheme().theme === 'dark' ? 'light' : 'dark');
+
 const AuthStack = createNativeStackNavigator();
 const MainStack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
 
 const AuthNavigator = () => {
+  const statusBarStyle = useClockStyle();
   return (
     <AuthStack.Navigator
       screenOptions={{
         headerShown: false,
+        statusBarStyle,
         contentStyle: { backgroundColor: 'transparent' },
       }}
       initialRouteName="Landing"
@@ -140,12 +145,14 @@ const MainNavigator = () => {
   const { selectedHousehold } = useHousehold();
   const colors = useThemeColors();
   const paper = useThemeColors('paper');
+  const statusBarStyle = useClockStyle();
   const { t } = useLanguage();
 
   return (
     <MainStack.Navigator
       initialRouteName={selectedHousehold ? 'Main' : 'HouseholdSelect'}
       screenOptions={{
+        statusBarStyle,
         contentStyle: { backgroundColor: colors.background },
         // Keep pushed screens as cards; CreateExpense explicitly opts into a modal below.
         presentation: 'card',

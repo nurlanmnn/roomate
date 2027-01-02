@@ -13,7 +13,7 @@ import {
 } from 'react-native';
 import { Icon, IconName } from './Icon';
 import { AppText } from '../AppText';
-import { display, PaperContext, useThemeColors, fontSizes, fontWeights, inputReset, spacing } from '../../theme';
+import { display, PaperContext, useThemeColors, fontSizes, fontWeights, inputReset, radii, spacing } from '../../theme';
 
 type SectionHeadingProps = {
   title: string;
@@ -49,7 +49,7 @@ type GroupProps = {
   style?: ViewStyle;
 };
 
-/** A run of rows on a slip of paper; inside a sheet, which is paper already, just the rows. Children are `GroupRow`s; separators are drawn between them. */
+/** A run of rows on a rounded card; inside a sheet, which is paper already, just the rows. Children are `GroupRow`s; separators are drawn between them. */
 export const Group: React.FC<GroupProps> = ({ children, style }) => {
   const onPaper = React.useContext(PaperContext);
   const colors = useThemeColors('paper');
@@ -335,6 +335,10 @@ const styles = StyleSheet.create({
   slip: {
     marginHorizontal: spacing.xl,
     paddingVertical: spacing.xxs,
+    borderRadius: radii.lg,
+    borderCurve: 'continuous',
+    // Keeps the pressed row inside the corners.
+    overflow: 'hidden',
   },
   separator: {
     height: StyleSheet.hairlineWidth,
