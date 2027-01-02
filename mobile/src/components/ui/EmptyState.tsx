@@ -2,7 +2,7 @@ import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import { AppText } from '../AppText';
 import { Icon, IconName } from './Icon';
-import { useThemeColors, fontSizes, fontWeights, spacing, lineHeights } from '../../theme';
+import { display, useThemeColors, fontSizes, fontWeights, spacing, lineHeights } from '../../theme';
 import { PrimaryButton } from '../PrimaryButton';
 
 interface EmptyStateProps {
@@ -47,7 +47,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
     },
     title: {
       fontSize: fontSizes.xl,
-      fontWeight: fontWeights.bold,
+      ...display.bold,
       color: colors.text,
       marginBottom: spacing.sm,
       textAlign: 'center',

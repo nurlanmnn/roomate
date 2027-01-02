@@ -5,7 +5,7 @@ import { AppText } from '../../components/AppText';
 import { SanctuaryScreenShell } from '../../components/sanctuary/SanctuaryScreenShell';
 import { HeaderIconButton } from '../../components/ui/ScreenHeader';
 import { useLanguage } from '../../context/LanguageContext';
-import { DISPLAY_MAX_FONT_SCALE, fontSizes, fontWeights, spacing, useThemeColors } from '../../theme';
+import { display, DISPLAY_MAX_FONT_SCALE, fontSizes, fontWeights, spacing, useThemeColors } from '../../theme';
 
 type AuthScreenLayoutProps = {
   title?: string;
@@ -54,7 +54,7 @@ const styles = StyleSheet.create({
   content: { flexGrow: 1, paddingHorizontal: spacing.xl },
   column: { width: '100%', maxWidth: 520, alignSelf: 'center' },
   backButton: { alignSelf: 'flex-start', marginBottom: spacing.xl },
-  title: { fontSize: fontSizes.xxl, fontWeight: fontWeights.bold, letterSpacing: -0.5, marginBottom: spacing.xs },
+  title: { fontSize: fontSizes.xxl, ...display.heavy, letterSpacing: -0.5, marginBottom: spacing.xs },
   titleAlone: { marginBottom: spacing.xl },
   subtitle: { fontSize: 17, lineHeight: 23, marginBottom: spacing.xl },
 });

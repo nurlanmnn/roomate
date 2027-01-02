@@ -5,7 +5,7 @@ import { SearchBar } from './SearchBar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText } from '../AppText';
 import { PressableScale } from './PressableScale';
-import { useThemeColors, fontSizes, fontWeights, spacing } from '../../theme';
+import { display, useThemeColors, fontSizes, fontWeights, spacing } from '../../theme';
 
 type HeaderIconButtonProps = {
   icon: IconName;
@@ -123,7 +123,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, minHeight: 48 },
   titleBlock: { flex: 1, minWidth: 0 },
   switcher: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, flexShrink: 1 },
-  title: { fontSize: fontSizes.xxl, fontWeight: fontWeights.bold, letterSpacing: -0.5, flexShrink: 1 },
+  title: { fontSize: fontSizes.xxl, ...display.heavy, letterSpacing: -0.5, flexShrink: 1 },
   subtitle: { fontSize: fontSizes.md - 1, marginTop: 2 },
   right: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   iconButton: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },

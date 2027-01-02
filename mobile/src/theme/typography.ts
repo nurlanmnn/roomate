@@ -29,6 +29,15 @@ export const fontWeights = {
   extrabold: '800' as const,
 };
 
+/**
+ * Titles and large amounts. Built into the app (ios/RoommateApp/Info.plist), so there is no loading.
+ * Each name is one weight: don't add a fontWeight. Signs it lacks (₺, ₼) come from the system font.
+ */
+export const display = {
+  heavy: { fontFamily: 'Gabarito-ExtraBold' },
+  bold: { fontFamily: 'Gabarito-Bold' },
+} as const;
+
 // Base line heights (will be scaled based on device)
 const baseLineHeights = {
   xs: 16,

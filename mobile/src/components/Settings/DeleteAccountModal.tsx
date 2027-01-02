@@ -39,7 +39,7 @@ export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
   cancelLabel,
   confirmLabel,
 }) => {
-  const colors = useThemeColors();
+  const colors = useThemeColors('paper');
   const { t } = useLanguage();
   const [password, setPassword] = useState('');
   const [phrase, setPhrase] = useState('');

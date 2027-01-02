@@ -31,7 +31,7 @@ export const Avatar: React.FC<AvatarProps> = ({ name, uri, size = 44 }) => {
       borderColor: colors.border,
     },
     fallback: {
-      backgroundColor: colors.primarySoft,
+      backgroundColor: colors.initials,
       alignItems: 'center',
       justifyContent: 'center',
     },

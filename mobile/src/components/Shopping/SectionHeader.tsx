@@ -2,7 +2,7 @@ import React from 'react';
 import { View, TouchableOpacity, StyleSheet } from 'react-native';
 import { AppText } from '../AppText';
 import { Icon } from '../ui/Icon';
-import { useThemeColors, fontSizes, fontWeights, spacing } from '../../theme';
+import { display, useThemeColors, fontSizes, fontWeights, spacing } from '../../theme';
 
 interface SectionHeaderProps {
   title: string;
@@ -45,7 +45,7 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({
 const styles = StyleSheet.create({
   container: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.xs, paddingTop: spacing.lg, paddingBottom: spacing.xs },
   left: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, flex: 1, minHeight: 44, minWidth: 0 },
-  title: { fontSize: 20, fontWeight: fontWeights.bold, flexShrink: 1 },
+  title: { fontSize: 20, ...display.bold, flexShrink: 1 },
   action: { minHeight: 44, minWidth: 44, justifyContent: 'center', maxWidth: '100%' },
   actionText: { fontSize: fontSizes.sm, fontWeight: fontWeights.semibold },
 });

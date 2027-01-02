@@ -12,25 +12,26 @@ import { ReportSheet } from '../../components/Household/ReportSheet';
 import { LoadingSkeleton } from '../../components/LoadingSkeleton';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { ProofImage } from '../../components/ProofImage';
+import { Paper, ReceiptCut, ReceiptLine, SettledStamp } from '../../components/ui/Receipt';
+import { useJustSettled } from '../../hooks/useJustSettled';
 import { Amount } from '../../components/ui/Amount';
 import { Avatar } from '../../components/ui/Avatar';
-import { ListRow } from '../../components/ui/ListRow';
 import { LoadFailed } from '../../components/ui/LoadFailed';
 import { HeaderIconButton } from '../../components/ui/ScreenHeader';
 import { useAuth } from '../../context/AuthContext';
 import { useHousehold } from '../../context/HouseholdContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { useReportPopup } from '../../hooks/useOpenPopups';
-import { DISPLAY_MAX_FONT_SCALE, fontSizes, fontWeights, spacing, useThemeColors } from '../../theme';
+import { display, fontSizes, spacing, useThemeColors } from '../../theme';
 import { expensesFullCacheKey, ExpensesFullSnapshot, fetchExpensesFullSnapshot } from '../../utils/balanceHistoryDataCache';
 import { getDateFnsLocale, shortDatePattern } from '../../utils/dateLocales';
 import { fetchAll } from '../../utils/fetchAll';
+import { firstNameOf } from '../../utils/firstName';
 import { formatCurrency } from '../../utils/formatCurrency';
 import { historyBetween, idOf, PersonEntry, personHistoryKey, rowsToSave } from '../../utils/personHistory';
 import { dedupedFetch, DEFAULT_STALE_TIME_MS, getCached, invalidateCache, setCached } from '../../utils/queryCache';
 import { useHouseholdCurrency } from '../../utils/useHouseholdCurrency';
 
-const firstNameOf = (name: string) => name.trim().split(/\s+/)[0] || name;
 
 /** You and one roommate: what is open, the one action that settles it, and how it came about. */
 export const PersonScreen: React.FC<{ navigation: any; route: any }> = ({ navigation, route }) => {
@@ -133,6 +134,7 @@ export const PersonScreen: React.FC<{ navigation: any; route: any }> = ({ naviga
     (b.fromUserId === myId && b.toUserId === otherId) || (b.fromUserId === otherId && b.toUserId === myId));
   const amount = open && open.amount >= 0.005 ? open.amount : 0;
   const owedToMe = open?.toUserId === myId;
+  const justSettled = useJustSettled(otherId, balances ? (amount ? 1 : 0) : undefined);
 
   const editExpense = useCallback(
     (expense: Expense) => navigation.navigate('CreateExpense', { expense, mode: 'edit' }, { pop: true }),
@@ -144,10 +146,11 @@ export const PersonScreen: React.FC<{ navigation: any; route: any }> = ({ naviga
     return format(date, shortDatePattern(dateLocale, { year: !isThisYear(date) }), { locale: dateLocale });
   };
 
-  const renderEntry = ({ item, index }: { item: PersonEntry; index: number }) => {
+  const renderEntry = ({ item }: { item: PersonEntry }) => {
     if (item.kind === 'expense') {
       const creator = idOf(item.expense.createdBy) ?? idOf(item.expense.paidBy);
       return (
+        <Paper part="middle">
         <ExpenseCard
           plain
           expense={item.expense}
@@ -155,34 +158,34 @@ export const PersonScreen: React.FC<{ navigation: any; route: any }> = ({ naviga
           canEdit={creator === myId}
           onEdit={editExpense}
         />
+        </Paper>
       );
     }
     const { settlement } = item;
     const proof = settlement.proofImageUrl;
     return (
-      <ListRow
-        title={t(item.iPaid ? 'settleUp.youPaidPerson' : 'settleUp.personPaidYou', { name: firstName })}
-        subtitle={[settlement.method, shortDate(item.date), settlement.note].filter(Boolean).join(', ')}
-        trailing={
-          <View style={styles.trailing}>
-            <Amount value={item.amount} currency={currency} size={17} weight="semibold" fit style={styles.fullWidth} />
-            {proof ? <AppText style={[styles.receipt, { color: colors.primary }]}>{t('settleUp.viewReceipt')}</AppText> : null}
-          </View>
-        }
-        separator={index < (history?.length ?? 0) - 1}
-        onPress={proof ? () => setReceipt(proof) : undefined}
-        accessibilityLabel={[
-          t(item.iPaid ? 'settleUp.youPaidPerson' : 'settleUp.personPaidYou', { name: firstName }),
-          formatCurrency(item.amount, currency), settlement.method, shortDate(item.date), settlement.note,
-          proof ? t('settleUp.viewReceipt') : null,
-        ].filter(Boolean).join(', ')}
-      />
+      <Paper part="middle">
+        <ReceiptLine
+          padded
+          label={t(item.iPaid ? 'settleUp.youPaidPerson' : 'settleUp.personPaidYou', { name: firstName })}
+          note={[settlement.method, shortDate(item.date), settlement.note].filter(Boolean).join(', ')}
+          link={proof ? t('settleUp.viewReceipt') : undefined}
+          value={item.amount}
+          currency={currency}
+          onPress={proof ? () => setReceipt(proof) : undefined}
+          accessibilityLabel={[
+            t(item.iPaid ? 'settleUp.youPaidPerson' : 'settleUp.personPaidYou', { name: firstName }),
+            formatCurrency(item.amount, currency), settlement.method, shortDate(item.date), settlement.note,
+            proof ? t('settleUp.viewReceipt') : null,
+          ].filter(Boolean).join(', ')}
+        />
+      </Paper>
     );
   };
 
   const header = (
-    <>
-      <View style={styles.hero}>
+    <View style={styles.header}>
+      <Paper>
         <Avatar name={name} uri={member?.avatarUrl} size={64} />
         {balances === undefined ? (
           failed ? null : (
@@ -197,35 +200,38 @@ export const PersonScreen: React.FC<{ navigation: any; route: any }> = ({ naviga
               {amount ? t(owedToMe ? 'home.owesYouPerson' : 'home.youOwePerson', { name }) : t('settleUp.youAndPerson', { name })}
             </AppText>
             {amount ? (
-              <Amount value={amount} currency={currency} size={56} fit />
+              <Amount value={amount} currency={currency} size={60} fit />
             ) : (
-              <AppText style={[styles.heroSettled, { color: colors.text }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={DISPLAY_MAX_FONT_SCALE}>
-                {t('home.settledHero')}
-              </AppText>
+              <SettledStamp label={t('home.settledShort')} land={justSettled} />
             )}
           </View>
         )}
         {failed && history ? (
           <AppText accessibilityLiveRegion="polite" style={[styles.outdated, { color: colors.textSecondary }]}>{t('common.updateFailed')}</AppText>
         ) : null}
-      </View>
-      {amount ? (
-        <View style={styles.actions}>
-          <PrimaryButton
-            title={t(owedToMe ? 'settleUp.personPaidMe' : 'settleUp.iPaidPerson', { name: firstName })}
-            onPress={() => setSheet(owedToMe ? 'received' : 'paid')}
-          />
-          {owedToMe ? (
-            <Pressable accessibilityRole="button" onPress={() => setSheet('forgive')} style={({ pressed }) => [styles.quiet, pressed && styles.pressed]}>
-              <AppText style={[styles.quietText, { color: colors.primary }]}>{t('settleUp.forgiveDebt')}</AppText>
-            </Pressable>
-          ) : null}
+        {amount ? (
+          <View style={styles.actions}>
+            <PrimaryButton
+              title={t(owedToMe ? 'settleUp.personPaidMe' : 'settleUp.iPaidPerson', { name: firstName })}
+              onPress={() => setSheet(owedToMe ? 'received' : 'paid')}
+            />
+            {owedToMe ? (
+              <Pressable accessibilityRole="button" onPress={() => setSheet('forgive')} style={({ pressed }) => [styles.quiet, pressed && styles.pressed]}>
+                <AppText style={[styles.quietText, { color: colors.primary }]}>{t('settleUp.forgiveDebt')}</AppText>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
+      </Paper>
+      {history?.length ? (
+        <View style={styles.between}>
+          <Paper part="top">
+            <AppText accessibilityRole="header" style={[styles.section, { color: colors.text }]}>{t('settleUp.betweenYou')}</AppText>
+            <ReceiptCut />
+          </Paper>
         </View>
       ) : null}
-      {history?.length ? (
-        <AppText accessibilityRole="header" style={[styles.section, { color: colors.text }]}>{t('settleUp.betweenYou')}</AppText>
-      ) : null}
-    </>
+    </View>
   );
 
   return (
@@ -235,6 +241,7 @@ export const PersonScreen: React.FC<{ navigation: any; route: any }> = ({ naviga
         keyExtractor={(entry) => `${entry.kind}-${entry.id}`}
         renderItem={renderEntry}
         ListHeaderComponent={header}
+        ListFooterComponent={history?.length ? <Paper part="end" /> : undefined}
         ListEmptyComponent={
           failed && !history ? (
             <LoadFailed onRetry={() => { void load(); }} />
@@ -285,21 +292,18 @@ export const PersonScreen: React.FC<{ navigation: any; route: any }> = ({ naviga
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  hero: { paddingHorizontal: spacing.xl, paddingTop: spacing.sm },
+  header: { paddingTop: spacing.sm },
+  between: { marginTop: spacing.lg },
   heroText: { marginTop: spacing.md },
   heroLabel: { fontSize: 17, lineHeight: 22 },
-  heroSettled: { fontSize: 44, lineHeight: 56, fontWeight: fontWeights.bold, letterSpacing: -1 },
   outdated: { fontSize: fontSizes.md, marginTop: spacing.xs },
-  actions: { paddingHorizontal: spacing.xl, paddingTop: spacing.lg },
+  actions: { paddingTop: spacing.sm },
   quiet: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   quietText: { fontSize: 17 },
   report: { minHeight: 44, justifyContent: 'center' },
   pressed: { opacity: 0.55 },
-  section: { fontSize: 20, fontWeight: fontWeights.bold, letterSpacing: -0.2, paddingHorizontal: spacing.xl, paddingTop: spacing.xl, paddingBottom: spacing.xs },
+  section: { fontSize: 24, lineHeight: 31, ...display.heavy, letterSpacing: -0.4 },
   empty: { fontSize: fontSizes.md, paddingHorizontal: spacing.xl, paddingTop: spacing.xl },
   skeletons: { paddingHorizontal: spacing.xl, paddingTop: spacing.xxl },
-  trailing: { alignItems: 'flex-end', flexShrink: 1, maxWidth: '45%' },
-  fullWidth: { maxWidth: '100%' },
-  receipt: { fontSize: 14, lineHeight: 19, marginTop: 2 },
   receiptBar: { alignItems: 'flex-end', paddingHorizontal: spacing.xl, paddingBottom: spacing.sm },
 });

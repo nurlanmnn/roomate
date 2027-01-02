@@ -20,6 +20,7 @@ import { useChoreCompletion } from '../../hooks/useChoreCompletion';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { LoadFailed } from '../../components/ui/LoadFailed';
+import { Paper } from '../../components/ui/Receipt';
 import { SectionHeading } from '../../components/ui/Group';
 import { useThemeColors, spacing } from '../../theme';
 import { format, startOfWeek } from 'date-fns';
@@ -148,7 +149,7 @@ export const ChoreRotationScreen: React.FC<{ navigation: any }> = ({ navigation 
   }
 
   return (
-    <SanctuaryScreenShell edges={['bottom']} innerStyle={styles.container}>
+    <SanctuaryScreenShell edges={[]} innerStyle={styles.container}>
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={{ paddingBottom: spacing.xxl }}
@@ -176,7 +177,7 @@ export const ChoreRotationScreen: React.FC<{ navigation: any }> = ({ navigation 
           />
         ) : (
           <>
-            <View style={styles.choreList}>
+            <Paper style={styles.choreList}>
               {chores.map((chore, i) => {
                 const [next] = getUpcomingAssignees(chore, new Date(), 1, dateFnsLocale);
                 return (
@@ -195,7 +196,7 @@ export const ChoreRotationScreen: React.FC<{ navigation: any }> = ({ navigation 
                   />
                 );
               })}
-            </View>
+            </Paper>
             <View style={styles.addButtonWrap}>
               <PrimaryButton
                 title={t('chores.addChore')}
@@ -220,6 +221,6 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
     padding: spacing.xxl
   },
   emptyText: { fontSize: 17, color: colors.textSecondary },
-  choreList: { paddingTop: spacing.xs },
+  choreList: { paddingHorizontal: 0, paddingTop: spacing.xxs, paddingBottom: spacing.xxs },
   addButtonWrap: { paddingHorizontal: spacing.xl, paddingTop: spacing.md },
 });

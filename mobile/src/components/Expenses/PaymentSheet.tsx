@@ -35,7 +35,7 @@ const METHODS = ['cash', 'transfer', 'app'] as const;
 type Method = (typeof METHODS)[number];
 
 export const PaymentSheet: React.FC<PaymentSheetProps> = ({ kind, householdId, myId, other, owed, currency, onClose, onSettled }) => {
-  const colors = useThemeColors();
+  const colors = useThemeColors('paper');
   const { t } = useLanguage();
   // Keeps its content while the sheet slides away.
   const [shown, setShown] = useState<PaymentKind>('paid');

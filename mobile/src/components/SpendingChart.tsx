@@ -1,12 +1,13 @@
 import React from 'react';
 import { StyleSheet, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 import { useLanguage } from '../context/LanguageContext';
-import { fontSizes, fontWeights, radii, spacing, useThemeColors } from '../theme';
+import { display, fontSizes, fontWeights, radii, spacing, useThemeColors } from '../theme';
 import { toBcp47Locale } from '../utils/dateLocales';
 import { useHouseholdCurrency } from '../utils/useHouseholdCurrency';
 import { AppText } from './AppText';
 import { DonutChart } from './DonutChart';
 import { MonthlyTrendChart } from './MonthlyTrendChart';
+import { Paper } from './ui/Receipt';
 import { Amount } from './ui/Amount';
 
 interface CategorySpending {
@@ -42,13 +43,13 @@ export const SpendingChart: React.FC<SpendingChartProps> = ({
   onChangeRange,
   hidePrediction = false,
 }) => {
-  const colors = useThemeColors();
+  const colors = useThemeColors('paper');
   const { width: screenWidth } = useWindowDimensions();
   const { t, language } = useLanguage();
   const categoryColors = [colors.primary, colors.accent, colors.marigold, colors.teal, colors.success, colors.warning, colors.danger];
   const getCategoryColor = (index: number) => categoryColors[index % categoryColors.length];
   const currency = useHouseholdCurrency();
-  const cardInnerWidth = screenWidth - spacing.xl * 2;
+  const cardInnerWidth = screenWidth - spacing.xl * 4;
   const pieSize = Math.min(240, Math.max(120, cardInnerWidth - spacing.lg));
   const rangeOptions: { key: 'week' | 'month' | 'year' | 'all'; label: string; }[] = [
     { key: 'week', label: t('time.week') },
@@ -93,8 +94,8 @@ export const SpendingChart: React.FC<SpendingChartProps> = ({
 
   const styles = React.useMemo(() => StyleSheet.create({
     container: {
-      paddingHorizontal: spacing.xl,
       paddingTop: spacing.xs,
+      gap: spacing.md,
     },
     emptyContainer: {
       padding: spacing.xl,
@@ -103,9 +104,6 @@ export const SpendingChart: React.FC<SpendingChartProps> = ({
     emptyText: {
       fontSize: fontSizes.md,
       color: colors.textSecondary,
-    },
-    chartSection: {
-      marginBottom: spacing.xl,
     },
     rangeRow: {
       flexWrap: 'wrap',
@@ -138,7 +136,7 @@ export const SpendingChart: React.FC<SpendingChartProps> = ({
     },
     sectionTitle: {
       fontSize: 20,
-      fontWeight: fontWeights.bold,
+      ...display.bold,
       color: colors.text,
       marginBottom: spacing.md,
     },
@@ -181,9 +179,6 @@ export const SpendingChart: React.FC<SpendingChartProps> = ({
       fontSize: fontSizes.sm,
       color: colors.textSecondary,
     },
-    predictionContainer: {
-      paddingVertical: spacing.md,
-    },
     predictionTitle: {
       fontSize: fontSizes.sm,
       color: colors.textSecondary,
@@ -209,7 +204,7 @@ export const SpendingChart: React.FC<SpendingChartProps> = ({
 
   return (
     <View style={styles.container}>
-      <View style={styles.chartSection}>
+      <Paper>
         <AppText style={styles.sectionTitle}>{t('spendingChart.spendingByCategory')}</AppText>
         <View style={styles.rangeRow}>
           {rangeOptions.map((opt) => {
@@ -287,16 +282,16 @@ export const SpendingChart: React.FC<SpendingChartProps> = ({
             {t('monthlyTrend.noSpendingPeriod')}
           </AppText>
         )}
-      </View>
+      </Paper>
 
       {/* Monthly Trend - Bar Chart */}
       {monthlyTrend.length > 0 && (
-        <MonthlyTrendChart monthlyTrend={monthlyTrend} />
+        <Paper><MonthlyTrendChart monthlyTrend={monthlyTrend} /></Paper>
       )}
 
       {/* Predictions */}
       {predictions && !hidePrediction && (
-        <View style={styles.predictionContainer}>
+        <Paper>
           <AppText style={styles.predictionTitle}>{t('spendingChart.nextMonthPrediction')}</AppText>
           <Amount value={predictions.nextMonth} currency={currency} size={32} fit />
           <AppText style={styles.predictionTrend}>
@@ -304,7 +299,7 @@ export const SpendingChart: React.FC<SpendingChartProps> = ({
               predictions.trend === 'decreasing' ? t('spendingChart.decreasing') :
                 t('spendingChart.stable')}
           </AppText>
-        </View>
+        </Paper>
       )}
     </View>
   );

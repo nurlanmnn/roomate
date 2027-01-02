@@ -27,6 +27,7 @@ import { ShoppingItemRow } from '../../components/ShoppingItemRow';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { LoadFailed } from '../../components/ui/LoadFailed';
+import { Paper } from '../../components/ui/Receipt';
 import { ScreenHeader, HeaderIconButton, StatusBarCover, SearchHeader } from '../../components/ui/ScreenHeader';
 import { ListRow } from '../../components/ui/ListRow';
 import { useShoppingMotion } from '../../components/Shopping/useShoppingMotion';
@@ -35,7 +36,7 @@ import { AddListSheet } from '../../components/Shopping/AddListSheet';
 import { AddItemSheet } from '../../components/Shopping/AddItemSheet';
 import { UnitPickerModal } from '../../components/Shopping/UnitPickerModal';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { useThemeColors, fontSizes, fontWeights, inputReset, spacing, TAB_BAR_HEIGHT, ThemeColors } from '../../theme';
+import { display, useThemeColors, fontSizes, fontWeights, inputReset, spacing, TAB_BAR_HEIGHT, ThemeColors } from '../../theme';
 import { Icon } from '../../components/ui/Icon';
 import { Avatar } from '../../components/ui/Avatar';
 import { FormHeader, NameField, FormRow, FormInputRow, FormFooter } from '../../components/ui/Form';
@@ -918,7 +919,7 @@ export const ShoppingListScreen: React.FC = () => {
                     ) : null}
                     {filteredItems.length > 0 ? (
                       <View style={styles.activeSection}>
-                        <View>
+                        <Paper style={styles.slip}>
                           {filteredItems.map((item, index) => (
                             <ShoppingItemRow
                               key={item._id}
@@ -929,7 +930,7 @@ export const ShoppingListScreen: React.FC = () => {
                               isLast={index === filteredItems.length - 1}
                             />
                           ))}
-                        </View>
+                        </Paper>
                         {!searchText && items.length < activeTotal ? (
                           <TouchableOpacity
                             accessibilityRole="button"
@@ -965,7 +966,7 @@ export const ShoppingListScreen: React.FC = () => {
                         />
                         {completedOpen ? (
                           <>
-                            <View>
+                            <Paper style={styles.slip}>
                               {filteredCompletedItems.map((item, index) => (
                                 <ShoppingItemRow
                                   key={item._id}
@@ -976,7 +977,7 @@ export const ShoppingListScreen: React.FC = () => {
                                       isLast={index === filteredCompletedItems.length - 1}
                                 />
                               ))}
-                            </View>
+                            </Paper>
                             {!searchText && completedItems.length < completedTotal ? (
                               <TouchableOpacity
                                 accessibilityRole="button"
@@ -1264,10 +1265,11 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   loadMoreText: { fontSize: fontSizes.sm, fontWeight: fontWeights.semibold, textAlign: 'center' },
   addBar: { zIndex: 20, elevation: 20, backgroundColor: colors.canvas, paddingHorizontal: spacing.xl, paddingTop: spacing.xs, paddingBottom: TAB_BAR_HEIGHT },
   addBarRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  slip: { paddingHorizontal: 0, paddingTop: spacing.xs, paddingBottom: spacing.xxs },
   quickInput: { ...inputReset, flex: 1, minWidth: 0, minHeight: 44, fontSize: 17, color: colors.text, backgroundColor: colors.tint, borderRadius: 22, paddingHorizontal: spacing.md, paddingVertical: 11 },
   addOptions: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   quickAdd: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
-  switcherTitle: { fontSize: 20, fontWeight: fontWeights.bold, color: colors.text, paddingHorizontal: spacing.xl, paddingVertical: spacing.md },
+  switcherTitle: { fontSize: 20, ...display.bold, color: colors.text, paddingHorizontal: spacing.xl, paddingVertical: spacing.md },
   createListRow: { minHeight: 60, justifyContent: 'center', paddingHorizontal: spacing.xl, paddingVertical: spacing.sm },
   expenseAction: { minHeight: 44, justifyContent: 'center', marginHorizontal: spacing.xl, paddingVertical: spacing.sm },
   expenseActionText: { fontSize: 16, fontWeight: fontWeights.semibold, color: colors.primary },

@@ -182,11 +182,11 @@ export const NotificationSettingsScreen: React.FC<{ navigation: any }> = () => {
   };
 
   return (
-    <SanctuaryScreenShell edges={['bottom']} innerStyle={styles.container}>
+    <SanctuaryScreenShell edges={[]} innerStyle={styles.container}>
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
-        contentInsetAdjustmentBehavior="never"
+        contentInsetAdjustmentBehavior="automatic"
         showsVerticalScrollIndicator={false}
       >
         <AppText style={styles.headerSubtitle}>

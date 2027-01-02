@@ -25,7 +25,7 @@ type ListRowProps = {
   accessibilityState?: AccessibilityState;
 };
 
-/** A row of a quiet list: set straight on the ground, no box, one hairline. */
+/** A row of a quiet list: no box of its own, one hairline. */
 export const ListRow: React.FC<ListRowProps> = ({
   title, subtitle, value, leading, control, trailing, chevron, muted, separator = true, onPress, accessibilityLabel, accessibilityState,
 }) => {

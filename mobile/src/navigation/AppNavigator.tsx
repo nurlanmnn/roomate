@@ -16,7 +16,7 @@ import { invalidateCache } from '../utils/queryCache';
 import { getPermissionStatus, registerPushTokenWithBackend, requestPermission } from '../utils/notifications';
 import { notificationTarget } from '../utils/notificationTarget';
 import { useLanguage } from '../context/LanguageContext';
-import { useThemeColors } from '../theme';
+import { PaperContext, useThemeColors } from '../theme';
 
 // Auth Screens
 import { LandingScreen } from '../screens/Auth/LandingScreen';
@@ -47,6 +47,15 @@ import { SettingsScreen } from '../screens/Settings/SettingsScreen';
 import { AccountSettingsScreen } from '../screens/Settings/AccountSettingsScreen';
 import { HouseholdSettingsScreen } from '../screens/Settings/HouseholdSettingsScreen';
 import { NotificationSettingsScreen } from '../screens/Settings/NotificationSettingsScreen';
+
+/** A form rises over the page as a sheet, so like every sheet it is drawn in the paper's colours. */
+const onPaper = (Screen: React.ComponentType<any>) => {
+  const Sheet: React.FC = (props) => <PaperContext.Provider value><Screen {...props} /></PaperContext.Provider>;
+  return Sheet;
+};
+const CreateExpenseSheet = onPaper(CreateExpenseScreen);
+const CreateEventSheet = onPaper(CreateEventScreen);
+const CreateChoreSheet = onPaper(CreateChoreScreen);
 
 const AuthStack = createNativeStackNavigator();
 const MainStack = createNativeStackNavigator();
@@ -115,6 +124,7 @@ const MainTabsWithGuard = () => {
 const MainNavigator = () => {
   const { selectedHousehold } = useHousehold();
   const colors = useThemeColors();
+  const paper = useThemeColors('paper');
   const { t } = useLanguage();
 
   return (
@@ -139,7 +149,7 @@ const MainNavigator = () => {
       />
       <MainStack.Screen
         name="CreateExpense"
-        component={CreateExpenseScreen}
+        component={CreateExpenseSheet}
         options={({ route }) => ({
           title: (route.params as { expense?: unknown } | undefined)?.expense
             ? t('expenses.editExpense')
@@ -147,6 +157,7 @@ const MainNavigator = () => {
           // The screen draws its own title row.
           headerShown: false,
           presentation: 'modal',
+          contentStyle: { backgroundColor: paper.background },
           // Default native-stack dismiss is horizontal; vertical restores iOS sheet “pull down” feel.
           ...(Platform.OS === 'ios' ? { gestureDirection: 'vertical' as const } : {}),
         })}
@@ -173,7 +184,7 @@ const MainNavigator = () => {
       />
       <MainStack.Screen
         name="CreateEvent"
-        component={CreateEventScreen}
+        component={CreateEventSheet}
         options={({ route }) => ({
           title: (route.params as { editingEvent?: unknown } | undefined)?.editingEvent
             ? t('events.editEvent')
@@ -181,6 +192,7 @@ const MainNavigator = () => {
           // The screen draws its own title row.
           headerShown: false,
           presentation: 'modal',
+          contentStyle: { backgroundColor: paper.background },
           ...(Platform.OS === 'ios' ? { gestureDirection: 'vertical' as const } : {}),
         })}
       />
@@ -193,7 +205,7 @@ const MainNavigator = () => {
       />
       <MainStack.Screen
         name="CreateChore"
-        component={CreateChoreScreen}
+        component={CreateChoreSheet}
         options={({ route }) => ({
           title: (route.params as { editingChore?: unknown } | undefined)?.editingChore
             ? t('chores.editChore')
@@ -201,6 +213,7 @@ const MainNavigator = () => {
           // The screen draws its own title row.
           headerShown: false,
           presentation: 'modal',
+          contentStyle: { backgroundColor: paper.background },
           ...(Platform.OS === 'ios' ? { gestureDirection: 'vertical' as const } : {}),
         })}
       />

@@ -257,16 +257,14 @@ export default {
   // Home Screen
   home: {
     sinceDate: 'depuis le %{date}',
-    toPerson: 'À %{name}',
-    fromPerson: 'De %{name}',
-    morePeople: '%{count} de plus',
     settledShort: 'Réglé',
+    nobodyOwes: 'Personne ne doit rien',
+    everyoneTogether: 'Tout le monde',
     youOwePerson: 'Tu dois à %{name}',
     owesYouPerson: '%{name} te doit',
     settledHero: 'Tout est réglé',
     monthTogether: '%{amount} au total',
     yourShare: 'Ta part',
-    settledHeroLabel: 'Toi et tes colocataires',
     youPaid: 'Tu as payé %{amount}',
     personPaid: '%{name} a payé %{amount}',
     owesYou: 'Te doit',
@@ -724,9 +722,7 @@ export default {
     wrongCode: "Ce code est incorrect. Vérifie l’e-mail et réessaie.",
     codeExpired: "Ce code a expiré. Demande-en un nouveau.",
     codeTries: "Trop d’essais. Demande un nouveau code.",
-    landingSample: "Exemple : Sam et Mia te doivent de l’argent, et tu dois à Leo.",
-    landingGroceries: "Tu fais les courses, %{amount}",
-    landingDinner: "Leo paie un dîner pour deux, %{amount}",
+    landingSample: "Exemple : trois factures, ta part, puis tout est réglé.",
   },
 
   // Household Selection

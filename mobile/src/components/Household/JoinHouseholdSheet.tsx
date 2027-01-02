@@ -3,7 +3,7 @@ import { ActivityIndicator, Keyboard, StyleSheet, View } from 'react-native';
 import { Household, householdsApi, InvitePreview } from '../../api/householdsApi';
 import { useInvitation } from '../../context/InviteContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { fontWeights, spacing, useThemeColors } from '../../theme';
+import { display, fontWeights, spacing, useThemeColors } from '../../theme';
 import { authErrorMessage } from '../../utils/authErrorMessage';
 import { parseInviteCode } from '../../utils/inviteCode';
 import { AppText } from '../AppText';
@@ -15,7 +15,7 @@ type Found = InvitePreview & { code: string };
 /** Enter a code (or arrive with one from a link), see whose household it is, then join. */
 export const JoinHouseholdSheet: React.FC<{ visible: boolean; onJoined: (household: Household) => void }> = ({ visible, onJoined }) => {
   const { t } = useLanguage();
-  const colors = useThemeColors();
+  const colors = useThemeColors('paper');
   const { pendingCode, stopJoining } = useInvitation();
   const [text, setText] = useState('');
   const [found, setFound] = useState<Found | null>(null);
@@ -134,7 +134,7 @@ export const JoinHouseholdSheet: React.FC<{ visible: boolean; onJoined: (househo
 
 const styles = StyleSheet.create({
   found: { paddingHorizontal: spacing.xl, paddingTop: spacing.md, paddingBottom: spacing.md },
-  name: { fontSize: 24, lineHeight: 30, fontWeight: fontWeights.semibold, letterSpacing: -0.2 },
+  name: { fontSize: 24, lineHeight: 30, ...display.bold, letterSpacing: -0.2 },
   members: { fontSize: 17, lineHeight: 22, marginTop: spacing.xxs },
   looking: { minHeight: 60, justifyContent: 'center' },
   problem: { fontSize: 15, lineHeight: 20, paddingHorizontal: spacing.xl, paddingBottom: spacing.xs },

@@ -12,13 +12,15 @@ import { Avatar } from '../../components/ui/Avatar';
 import { ChipRow } from '../../components/ui/ChipRow';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { LoadFailed } from '../../components/ui/LoadFailed';
-import { Group, GroupRow } from '../../components/ui/Group';
+import { Paper, ReceiptCut, ReceiptLine } from '../../components/ui/Receipt';
 import { useAuth } from '../../context/AuthContext';
 import { useHousehold } from '../../context/HouseholdContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { useReportPopup } from '../../hooks/useOpenPopups';
-import { fontWeights, spacing, useReduceMotion, useThemeColors } from '../../theme';
+import { display, fontWeights, spacing, useReduceMotion, useThemeColors } from '../../theme';
 import { formatDate } from '../../utils/dateHelpers';
+import { firstNameOf } from '../../utils/firstName';
+import { monthTitle } from '../../utils/monthTitle';
 import { getDateFnsLocale } from '../../utils/dateLocales';
 import { dedupedFetch, getCached } from '../../utils/queryCache';
 import { useHouseholdCurrency } from '../../utils/useHouseholdCurrency';
@@ -95,33 +97,6 @@ export const SettlementHistoryScreen: React.FC<{ navigation: any; }> = () => {
           textAlign: 'center',
           marginTop: spacing.xl,
         },
-        settlementDetails: {
-          gap: spacing.xs,
-        },
-        detailRow: {
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: spacing.xs,
-        },
-        detailText: {
-          fontSize: 14,
-          color: colors.textSecondary,
-          flex: 1,
-        },
-        proofButton: {
-          minHeight: 44,
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: spacing.xs,
-          marginTop: spacing.xs,
-          paddingVertical: spacing.xs,
-        },
-        proofButtonText: {
-          flexShrink: 1,
-          fontSize: 14,
-          color: colors.primary,
-          fontWeight: fontWeights.medium,
-        },
         proofModalOverlay: {
           flex: 1,
           backgroundColor: colors.canvas,
@@ -142,23 +117,9 @@ export const SettlementHistoryScreen: React.FC<{ navigation: any; }> = () => {
           width: '90%',
           height: '80%',
         },
-        dayHeading: {
-          fontSize: 20,
-          fontWeight: fontWeights.bold,
-          color: colors.text,
-          paddingHorizontal: spacing.xl,
-          paddingTop: spacing.xl,
-          paddingBottom: spacing.sm,
-        },
+        month: { marginTop: spacing.md },
+        monthTitle: { fontSize: 24, lineHeight: 31, ...display.heavy, letterSpacing: -0.4, color: colors.text },
         filters: { paddingTop: spacing.md },
-        amount: {
-          fontSize: 15, color: colors.textSecondary, textAlign: 'right',
-          fontVariant: ['tabular-nums'],
-        },
-        separator: {
-          height: StyleSheet.hairlineWidth, backgroundColor: colors.border,
-          marginHorizontal: spacing.md,
-        },
         loadMoreButton: {
           minHeight: 44,
           alignItems: 'center',
@@ -238,19 +199,23 @@ export const SettlementHistoryScreen: React.FC<{ navigation: any; }> = () => {
     }
   }, [selectedHousehold, dateFilter, loadSettlements]);
 
-  const getUserName = (userId: string): string => {
-    if (!selectedHousehold) return t('common.someone');
-    const member = selectedHousehold.members.find(m => m._id === userId);
-    return member?.name || t('common.someone');
+  /** Someone who has since left the household still has the name the payment came with. */
+  const partyOf = (party: Settlement['fromUserId']) => {
+    const sent = typeof party === 'object' && party !== null ? party : undefined;
+    const member = selectedHousehold?.members.find((m) => m._id === (sent?._id ?? party));
+    return { name: firstNameOf(member?.name || sent?.name || t('common.someone')), avatarUrl: member?.avatarUrl };
   };
 
-  const getUserAvatar = (userId: string): string | undefined => {
-    if (!selectedHousehold) return undefined;
-    const member = selectedHousehold.members.find(m => m._id === userId);
-    return member?.avatarUrl;
-  };
+  const months = useMemo(() => {
+    const groups: { title: string; rows: Settlement[] }[] = [];
+    for (const settlement of settlements) {
+      const title = monthTitle(new Date(settlement.date), dateFnsLocale);
+      if (groups[groups.length - 1]?.title !== title) groups.push({ title, rows: [] });
+      groups[groups.length - 1].rows.push(settlement);
+    }
+    return groups;
+  }, [settlements, dateFnsLocale]);
 
-  const visibleSettlements = settlements;
   const hasMoreSettlements = settlements.length < totalCount;
 
   const loadMoreSettlements = useCallback(async () => {
@@ -286,7 +251,7 @@ export const SettlementHistoryScreen: React.FC<{ navigation: any; }> = () => {
   }
 
   return (
-    <SanctuaryScreenShell edges={['bottom']} innerStyle={styles.container}>
+    <SanctuaryScreenShell edges={[]} innerStyle={styles.container}>
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
@@ -339,77 +304,33 @@ export const SettlementHistoryScreen: React.FC<{ navigation: any; }> = () => {
           </View>
         ) : (
           <View>
-            <View>
-              {visibleSettlements.map((settlement, index) => {
-                const fromUserId =
-                  typeof settlement.fromUserId === 'object' && settlement.fromUserId !== null
-                    ? settlement.fromUserId._id
-                    : (settlement.fromUserId as string);
-                const toUserId =
-                  typeof settlement.toUserId === 'object' && settlement.toUserId !== null
-                    ? settlement.toUserId._id
-                    : (settlement.toUserId as string);
-
-                const fromUserName = fromUserId
-                  ? getUserName(fromUserId)
-                  : typeof settlement.fromUserId === 'object' && settlement.fromUserId !== null
-                    ? settlement.fromUserId.name || t('common.someone')
-                    : t('common.someone');
-                const toUserName = toUserId
-                  ? getUserName(toUserId)
-                  : typeof settlement.toUserId === 'object' && settlement.toUserId !== null
-                    ? settlement.toUserId.name || t('common.someone')
-                    : t('common.someone');
-
-                const fromUserAvatar = fromUserId ? getUserAvatar(fromUserId) : undefined;
-
-                const dayLabel = formatDate(settlement.date, dateFnsLocale, relativeDayLabels);
-                const showDay = index === 0 || dayLabel !== formatDate(visibleSettlements[index - 1].date, dateFnsLocale, relativeDayLabels);
-                return (
-                  <View key={settlement._id}>
-                    {showDay ? <AppText accessibilityRole="header" style={styles.dayHeading}>{dayLabel}</AppText> : null}
-                    <Group>
-                      <View>
-                        <GroupRow
-                          title={t('settlementHistory.personPaidPerson', { from: fromUserName, to: toUserName })}
-                          titleLines={0}
-                          leading={<Avatar name={fromUserName} uri={fromUserAvatar} size={32} />}
-                          trailing={<AppText style={styles.amount}>{formatCurrency(settlement.amount, currency)}</AppText>}
-                        />
-                        <View style={{ paddingLeft: 60, paddingRight: spacing.md, paddingBottom: spacing.md }}>
-                          <View style={styles.settlementDetails}>
-                            {settlement.method ? (
-                              <View style={styles.detailRow}>
-                                <Icon name="card" size={16} color={colors.textSecondary} />
-                                <AppText style={styles.detailText}>{settlement.method}</AppText>
-                              </View>
-                            ) : null}
-                            {settlement.note ? (
-                              <View style={styles.detailRow}>
-                                <Icon name="document" size={16} color={colors.textSecondary} />
-                                <AppText style={styles.detailText}>{settlement.note}</AppText>
-                              </View>
-                            ) : null}
-                            {settlement.proofImageUrl ? (
-                              <TouchableOpacity
-                                accessibilityRole="button"
-                                style={styles.proofButton}
-                                onPress={() => setSelectedProofImage(settlement.proofImageUrl || null)}
-                                activeOpacity={0.75}
-                              >
-                                <Icon name="image" size={16} color={colors.primary} />
-                                <AppText style={styles.proofButtonText}>{t('settlementHistory.viewProof')}</AppText>
-                              </TouchableOpacity>
-                            ) : null}
-                          </View>
-                        </View>
-                        {index < visibleSettlements.length - 1 ? <View style={styles.separator} /> : null}
-                      </View>
-                    </Group>
-                  </View>
-                );
-              })}
-            </View>
+            {months.map(({ title, rows }) => (
+              <View key={title} style={styles.month}>
+                <Paper>
+                  <AppText accessibilityRole="header" style={styles.monthTitle}>{title}</AppText>
+                  <ReceiptCut />
+                  {rows.map((settlement) => {
+                    const from = partyOf(settlement.fromUserId);
+                    const line = t('settlementHistory.personPaidPerson', { from: from.name, to: partyOf(settlement.toUserId).name });
+                    const note = [settlement.method, formatDate(settlement.date, dateFnsLocale, relativeDayLabels), settlement.note].filter(Boolean).join(', ');
+                    const proof = settlement.proofImageUrl;
+                    return (
+                      <ReceiptLine
+                        key={settlement._id}
+                        leading={<Avatar name={from.name} uri={from.avatarUrl} size={36} />}
+                        label={line}
+                        note={note}
+                        link={proof ? t('settlementHistory.viewProof') : undefined}
+                        value={settlement.amount}
+                        currency={currency}
+                        onPress={proof ? () => setSelectedProofImage(proof) : undefined}
+                        accessibilityLabel={[line, formatCurrency(settlement.amount, currency), note, proof ? t('settlementHistory.viewProof') : null].filter(Boolean).join(', ')}
+                      />
+                    );
+                  })}
+                </Paper>
+              </View>
+            ))}
             {hasMoreSettlements ? (
               <TouchableOpacity
                 accessibilityRole="button"
@@ -421,7 +342,7 @@ export const SettlementHistoryScreen: React.FC<{ navigation: any; }> = () => {
                   <AppText style={styles.loadMoreText}>{t('settlementHistory.loading')}</AppText>
                 ) : (
                   <AppText style={styles.loadMoreText}>
-                    {t('common.loadMore')} ({visibleSettlements.length}/{totalCount})
+                    {t('common.loadMore')} ({settlements.length}/{totalCount})
                   </AppText>
                 )}
               </TouchableOpacity>

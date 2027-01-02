@@ -21,7 +21,7 @@ import {
   CurrencyOption,
 } from '../constants/currencies';
 import { useLanguage, type LanguageCode } from '../context/LanguageContext';
-import { useThemeColors, fontWeights, spacing } from '../theme';
+import { display, useThemeColors, fontWeights, spacing } from '../theme';
 
 interface CurrencyPickerProps {
   value: string;
@@ -323,7 +323,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) =>
     modalTitle: {
       flex: 1,
       fontSize: 20,
-      fontWeight: fontWeights.bold,
+      ...display.bold,
       color: colors.text,
     },
     searchWrap: {

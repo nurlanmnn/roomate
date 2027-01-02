@@ -4,7 +4,7 @@ import { Dimensions, Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleS
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText } from '../AppText';
 import { PrimaryButton } from '../PrimaryButton';
-import { fontWeights, inputReset, spacing, useThemeColors } from '../../theme';
+import { display, fontWeights, inputReset, spacing, useThemeColors } from '../../theme';
 import { useLanguage } from '../../context/LanguageContext';
 
 /**
@@ -159,7 +159,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: spacing.sm,
     paddingHorizontal: spacing.xl, paddingTop: spacing.lg, paddingBottom: spacing.sm,
   },
-  title: { flex: 1, fontSize: 28, lineHeight: 34, fontWeight: fontWeights.bold, letterSpacing: -0.4 },
+  title: { flex: 1, fontSize: 28, lineHeight: 34, ...display.heavy, letterSpacing: -0.4 },
   cancel: { minHeight: 44, justifyContent: 'center', maxWidth: '40%' },
   cancelText: { fontSize: 17 },
   pressed: { opacity: 0.55 },
