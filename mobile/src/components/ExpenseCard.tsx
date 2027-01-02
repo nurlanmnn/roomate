@@ -3,6 +3,7 @@ import { Alert, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Expense } from '../api/expensesApi';
 import { getExpenseCategoryLabel } from '../constants/expenseCategories';
 import { useAuth } from '../context/AuthContext';
+import { useHousehold } from '../context/HouseholdContext';
 import { useLanguage } from '../context/LanguageContext';
 import { fontSizes, fontWeights, radii, spacing, useThemeColors } from '../theme';
 import { formatDate } from '../utils/dateHelpers';
@@ -12,6 +13,7 @@ import { AppText } from './AppText';
 import { SwipeableRow } from './SwipeableRow';
 import { Amount } from './ui/Amount';
 import { formatCurrency } from '../utils/formatCurrency';
+import { Avatar } from './ui/Avatar';
 import { ListRow } from './ui/ListRow';
 import { format, isThisYear, parseISO } from 'date-fns';
 
@@ -55,6 +57,8 @@ const ExpenseCardInner: React.FC<ExpenseCardProps> = ({
   const paidById = typeof expense.paidBy === 'string' ? expense.paidBy : expense.paidBy?._id;
   const paidByName =
     (typeof expense.paidBy === 'object' ? expense.paidBy?.name : undefined) || t('common.someone');
+  const { selectedHousehold } = useHousehold();
+  const paidByAvatar = selectedHousehold?.members.find((m) => m._id === paidById)?.avatarUrl;
   const myShare = expense.shares?.find((share) => share.userId === user?._id)?.amount ?? 0;
   const effect = (() => {
     if (!user) return null;
@@ -207,6 +211,7 @@ const ExpenseCardInner: React.FC<ExpenseCardProps> = ({
       <View style={styles.card}>
         {plain ? (
           <ListRow
+            leading={pair ? undefined : <Avatar userId={paidById} name={paidByName} uri={paidByAvatar} size={36} />}
             title={expense.description}
             subtitle={`${paidLine}, ${rowDate}`}
             separator={!expanded}
@@ -227,6 +232,7 @@ const ExpenseCardInner: React.FC<ExpenseCardProps> = ({
           />
         ) : (
           <ListRow
+            leading={<Avatar userId={paidById} name={paidByName} uri={paidByAvatar} size={36} />}
             title={expense.description}
             subtitle={`${t('expenses.paidBy')} ${paidByName}`}
             separator={!expanded}

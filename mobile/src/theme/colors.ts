@@ -1,6 +1,7 @@
 /**
- * Quiet list palette: a plain ground, one cobalt accent, ink text. Red and green only ever mark
- * the direction of money, and always next to words that say the same thing.
+ * Quiet list palette: a plain ground, one cobalt accent, ink text. Colour belongs to people: each
+ * roommate has one (`people`, through `usePersonColor`) and you are cobalt. Red and green only ever
+ * mark the direction of money, and always next to words that say the same thing.
  *
  * `primary` is the interactive tint: safe as text or icon on `background` and `tint`, and as a
  * fill behind `onPrimary`. `tint` is the soft field (settled circles, icon buttons, sheets' chips).
@@ -39,6 +40,12 @@ const lightColors = {
   // Logo: roof and roommate, then you
   logoRoof: '#1D3BA8',
   logoYou: '#93A8FF',
+
+  // Roommates: one colour each, read with onPerson. None is the red or green of money.
+  people: ['#FF9F5A', '#F5A3CF', '#6FCFC4', '#FFD15C', '#C3A6FF', '#8CC8FF', '#C9DB6B', '#E0B48C'],
+  onPerson: '#10151F',
+  personYou: '#1D3BA8',
+  onPersonYou: '#FFFFFF',
 
   // Charts only
   marigold: '#F2B705',
@@ -99,6 +106,12 @@ const darkColors: typeof lightColors = {
 
   logoRoof: '#FFFFFF',
   logoYou: '#93A8FF',
+
+  // Roommates: one colour each, read with onPerson. None is the red or green of money.
+  people: ['#FF9F5A', '#F5A3CF', '#6FCFC4', '#FFD15C', '#C3A6FF', '#8CC8FF', '#C9DB6B', '#E0B48C'],
+  onPerson: '#10151F',
+  personYou: '#3D5BD0',
+  onPersonYou: '#FFFFFF',
 
   marigold: '#FFD84A',
 

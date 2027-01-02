@@ -383,7 +383,7 @@ export const AccountSettingsScreen: React.FC<{ navigation: any }> = ({ navigatio
               {displayAvatar && displayAvatar.startsWith('data:') ? (
                 <Image source={{ uri: displayAvatar }} style={styles.avatarImg} />
               ) : (
-                <Avatar name={name || user?.name} uri={displayAvatar || undefined} size={88} />
+                <Avatar userId={user?._id} name={name || user?.name} uri={displayAvatar || undefined} size={88} />
               )}
               <View style={styles.avatarFab}>
                 <Icon name="camera" size={18} color={colors.primary} />

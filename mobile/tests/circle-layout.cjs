@@ -35,7 +35,7 @@ let seed = 1;
 const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 for (let i = 0; i < 1500; i++) {
   const amounts = Array.from({ length: Math.floor(random() * 9) }, () => (random() < 0.3 ? 0 : (random() < 0.5 ? -1 : 1) * 10 ** (random() * 4)));
-  check(amounts, [272, 327, 354, 392][i % 4], i % 5 ? 232 : 176);
+  check(amounts, [272, 327, 354, 392][i % 4], [300, 232, 300, 270, 176][i % 5]);
 }
 
 // Settled: everyone the same size.

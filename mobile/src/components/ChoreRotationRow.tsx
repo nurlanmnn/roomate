@@ -89,7 +89,7 @@ export const ChoreRotationRow: React.FC<ChoreRotationRowProps> = ({
               onPress={() => onToggleComplete(chore, referenceDate)}
             />
           ) : assignee ? (
-            <Avatar name={assignee.name} uri={memberData?.avatarUrl} size={24} />
+            <Avatar userId={assignee._id} name={assignee.name} uri={memberData?.avatarUrl} size={24} />
           ) : <RowIcon name="repeat" />}
           <Pressable
             style={({ pressed }) => [styles.body, pressed && styles.pressed]}

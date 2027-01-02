@@ -97,7 +97,7 @@ export const HouseholdSelectScreen: React.FC<{ navigation: any }> = ({ navigatio
           <ScrollView style={styles.scrollView} contentContainerStyle={styles.setupContent} bounces={false}>
             <AppText maxFontSizeMultiplier={1.6} style={styles.setupBody}>{t('household.setupBody')}</AppText>
             <View style={styles.setupCircle} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-              <Circles people={setupPeople} width={width - spacing.xl * 2} />
+              <Circles people={setupPeople} width={width - spacing.xl * 2} height={232} />
             </View>
           </ScrollView>
           <View style={styles.setupActions}>

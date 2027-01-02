@@ -13,7 +13,7 @@ import {
 } from 'react-native';
 import { Icon, IconName } from './Icon';
 import { AppText } from '../AppText';
-import { useThemeColors, fontSizes, fontWeights, inputReset, spacing } from '../../theme';
+import { display, useThemeColors, fontSizes, fontWeights, inputReset, spacing } from '../../theme';
 
 type SectionHeadingProps = {
   title: string;
@@ -316,7 +316,7 @@ const styles = StyleSheet.create({
   headingText: {
     flex: 1,
     fontSize: 20,
-    fontWeight: fontWeights.bold,
+    ...display.bold,
     letterSpacing: -0.2,
   },
   headingAction: {

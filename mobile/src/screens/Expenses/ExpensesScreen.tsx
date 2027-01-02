@@ -24,6 +24,7 @@ import { LoadFailed } from '../../components/ui/LoadFailed';
 import { Avatar } from '../../components/ui/Avatar';
 import { Icon } from '../../components/ui/Icon';
 import { ListRow } from '../../components/ui/ListRow';
+import { PaidBar } from '../../components/Expenses/PaidBar';
 import { PressableScale } from '../../components/ui/PressableScale';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { formatCurrency } from '../../utils/formatCurrency';
@@ -36,7 +37,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { useHousehold } from '../../context/HouseholdContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { fontSizes, fontWeights, spacing, TAB_BAR_HEIGHT, useThemeColors } from '../../theme';
+import { display, fontSizes, fontWeights, spacing, TAB_BAR_HEIGHT, useThemeColors } from '../../theme';
 import { fetchExpensesFullSnapshot } from '../../utils/balanceHistoryDataCache';
 import { getDateFnsLocale, toBcp47Locale } from '../../utils/dateLocales';
 import {
@@ -69,11 +70,11 @@ const monthTitle = (date: Date, locale: Locale) => {
 };
 
 const screen = StyleSheet.create({
-  title: { fontSize: fontSizes.xxl, lineHeight: 48, fontWeight: fontWeights.bold, letterSpacing: -0.5, paddingHorizontal: spacing.xl },
+  title: { fontSize: fontSizes.xxl, lineHeight: 48, ...display.heavy, letterSpacing: -0.5, paddingHorizontal: spacing.xl },
   people: { paddingTop: spacing.xs },
   // Lines the clock up with the avatars above it.
   historyIcon: { width: 40, alignItems: 'center' },
-  section: { fontSize: 20, lineHeight: 26, fontWeight: fontWeights.bold, letterSpacing: -0.2 },
+  section: { fontSize: 20, lineHeight: 26, ...display.bold, letterSpacing: -0.2 },
   month: { paddingHorizontal: spacing.xl, paddingTop: spacing.xl, paddingBottom: spacing.xxs },
   monthRow: {
     flexDirection: 'row',
@@ -803,7 +804,7 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
             return (
               <ListRow
                 key={otherId}
-                leading={<Avatar name={name} uri={getUserAvatar(otherId)} size={40} />}
+                leading={<Avatar userId={otherId} name={name} uri={getUserAvatar(otherId)} size={40} />}
                 title={t(owedToMe ? 'home.owesYouPerson' : 'home.youOwePerson', { name })}
                 subtitle={since}
                 trailing={<Amount value={b.amount} currency={currency} size={17} weight="semibold" color={owedToMe ? colors.owed : colors.owe} fit style={{ maxWidth: '45%' }} />}
@@ -817,7 +818,7 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
           {settledMembers.map((m) => (
             <ListRow
               key={m._id}
-              leading={<Avatar name={m.name} uri={m.avatarUrl} size={40} />}
+              leading={<Avatar userId={m._id} name={m.name} uri={m.avatarUrl} size={40} resting />}
               title={m.name}
               value={t('home.settledShort')}
               chevron
@@ -849,6 +850,7 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
           <Icon name="chevron-right" size={16} color={colors.textSecondary} />
         </View>
       </PressableScale>
+      <PaidBar paid={moneySummary?.calendarMonthPaid} nameOf={getUserName} currency={currency} />
         </>
       )}
       {expenses.length > 0 ? (

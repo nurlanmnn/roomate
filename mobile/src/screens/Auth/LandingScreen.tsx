@@ -8,7 +8,7 @@ import { PrimaryButton } from '../../components/PrimaryButton';
 import { RoomateMark } from '../../components/ui/RoomateMark';
 import { useInvitation } from '../../context/InviteContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { fontWeights, spacing, useThemeColors } from '../../theme';
+import { display, fontWeights, spacing, useThemeColors } from '../../theme';
 
 /** The first screen: Home's own circles with a sample household, instead of pages explaining it. */
 export const LandingScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
@@ -50,7 +50,7 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   page: { flexGrow: 1 },
   brandBlock: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: spacing.xl, paddingTop: spacing.xxl, paddingBottom: spacing.xl },
-  brand: { fontSize: 48, lineHeight: 56, fontWeight: fontWeights.bold, letterSpacing: -1.6, marginTop: spacing.lg },
+  brand: { fontSize: 48, lineHeight: 56, ...display.heavy, letterSpacing: -1.6, marginTop: spacing.lg },
   tagline: { fontSize: 20, lineHeight: 27, marginTop: spacing.xs },
   invited: { fontSize: 17, lineHeight: 23, textAlign: 'center' },
   actions: { paddingHorizontal: spacing.xl, paddingTop: spacing.md, gap: spacing.md },

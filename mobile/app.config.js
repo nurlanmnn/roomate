@@ -60,7 +60,8 @@ module.exports = () => {
       },
       plugins: [
         'expo-secure-store',
-        'expo-font',
+        // Also in ios/RoommateApp/Info.plist and the Xcode project.
+        ['expo-font', { fonts: ['./assets/fonts/Gabarito-Bold.ttf', './assets/fonts/Gabarito-ExtraBold.ttf'] }],
         'expo-web-browser',
         [
           'expo-notifications',

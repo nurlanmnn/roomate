@@ -147,7 +147,7 @@ export const AddItemSheet: React.FC<AddItemSheetProps> = (props) => {
               <TouchableOpacity key={member._id} accessibilityRole="radio"
                 accessibilityState={{ checked: ownerId === member._id }} style={styles.ownerRow}
                 onPress={() => { Keyboard.dismiss(); onOwnerSelect(member._id); }} activeOpacity={0.7}>
-                <Avatar name={member.name} uri={member.avatarUrl} size={32} />
+                <Avatar userId={member._id} name={member.name} uri={member.avatarUrl} size={32} />
                 <AppText style={[styles.ownerText, ownerId === member._id && styles.ownerTextSelected]}>{member.name}</AppText>
                 {ownerId === member._id ? <Icon name="check" size={22} color={colors.primary} /> : null}
               </TouchableOpacity>

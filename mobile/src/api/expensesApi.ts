@@ -61,6 +61,8 @@ export interface ExpenseInsightsPayload {
 export interface HomeExpenseSummary {
   expenseCount: number;
   calendarMonthTotal: number;
+  /** Who paid how much of it, largest first. Missing from an older server or a saved copy. */
+  calendarMonthPaid?: Array<{ userId: string; amount: number }>;
   categoryTotals: {
     week: ExpenseInsightsPayload['byCategory'];
     month: ExpenseInsightsPayload['byCategory'];

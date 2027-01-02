@@ -23,7 +23,7 @@ import { formatCurrency } from '../../utils/formatCurrency';
 import { useHouseholdCurrency } from '../../utils/useHouseholdCurrency';
 import { getCurrencyOption } from '../../constants/currencies';
 import { Avatar } from '../../components/ui/Avatar';
-import { useThemeColors, useTheme, fontWeights, inputReset, spacing } from '../../theme';
+import { display, useThemeColors, useTheme, fontWeights, inputReset, spacing } from '../../theme';
 import { EXPENSE_CATEGORIES, getCategoryById, getExpenseCategoryLabel } from '../../constants/expenseCategories';
 import { Icon } from '../../components/ui/Icon';
 import { FormScreen, FormHeader, NameField, FormRow, FormInputRow, FormFooter } from '../../components/ui/Form';
@@ -162,13 +162,13 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: CreateExpen
       gap: spacing.sm, flexWrap: 'wrap', flexDirection: 'row', alignItems: 'center',
       justifyContent: 'space-between', marginBottom: spacing.sm,
     },
-    participantHeading: { fontSize: 20, fontWeight: fontWeights.bold, color: colors.text },
-    sharesTitle: { fontSize: 20, fontWeight: fontWeights.bold, marginBottom: spacing.sm, color: colors.text },
+    participantHeading: { fontSize: 20, ...display.bold, color: colors.text },
+    sharesTitle: { fontSize: 20, ...display.bold, marginBottom: spacing.sm, color: colors.text },
     manualShareRow: { minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
     remaining: { marginTop: spacing.sm, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.xs },
     modalContent: { flexGrow: 0, flexShrink: 1, paddingHorizontal: spacing.xl },
     emptyTemplates: { alignItems: 'center', paddingVertical: spacing.xxl },
-    emptyTemplatesText: { fontSize: 20, fontWeight: fontWeights.bold, color: colors.text, marginTop: spacing.md, textAlign: 'center' },
+    emptyTemplatesText: { fontSize: 20, ...display.bold, color: colors.text, marginTop: spacing.md, textAlign: 'center' },
     emptyTemplatesSubtext: { fontSize: 14, color: colors.textSecondary, textAlign: 'center', marginTop: spacing.sm },
     templateCard: { minHeight: 60, paddingVertical: spacing.md },
     templateCardHeader: { gap: spacing.xs, alignItems: 'flex-start', marginBottom: spacing.xs },
@@ -184,7 +184,7 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: CreateExpen
     saveTemplateModalDescription: { paddingHorizontal: spacing.xl, fontSize: 14, color: colors.textSecondary, marginBottom: spacing.lg, lineHeight: 20 },
     pickerSheet: { maxHeight: '86%', paddingBottom: Math.max(insets.bottom, spacing.md), backgroundColor: colors.canvas },
     pickerHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, paddingHorizontal: spacing.xl, paddingVertical: spacing.md },
-    pickerTitle: { flex: 1, fontSize: 20, fontWeight: fontWeights.bold, color: colors.text },
+    pickerTitle: { flex: 1, fontSize: 20, ...display.bold, color: colors.text },
     pickerClose: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
     pickerBody: { paddingHorizontal: spacing.xl, paddingVertical: spacing.md },
     pickerDone: { paddingHorizontal: spacing.xl, paddingTop: spacing.sm },
@@ -566,7 +566,7 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: CreateExpen
               <View style={styles.avatars} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
                 {selectedParticipants.slice(0, 4).map(id => {
                   const member = selectedHousehold.members.find(item => item._id === id);
-                  return <Avatar key={id} name={member?.name} uri={member?.avatarUrl} size={28} />;
+                  return <Avatar key={id} userId={id} name={member?.name} uri={member?.avatarUrl} size={28} />;
                 })}
                 {participantCount > 4 ? <AppText style={styles.morePeople}>+{participantCount - 4}</AppText> : null}
               </View>
@@ -629,7 +629,7 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: CreateExpen
                       setActivePicker(null);
                     }}
                   >
-                    <Avatar name={member.name} uri={member.avatarUrl} size={32} />
+                    <Avatar userId={member._id} name={member.name} uri={member.avatarUrl} size={32} />
                     <AppText style={[styles.rowName, selected && styles.rowNameSelected]}>{member.name}</AppText>
                     {selected ? <Icon name="check" size={22} color={colors.primary} /> : null}
                   </TouchableOpacity>
@@ -686,7 +686,7 @@ export const CreateExpenseScreen: React.FC<{ navigation: any; route: CreateExpen
                         style={styles.selectableRow}
                         onPress={() => { Keyboard.dismiss(); toggleParticipant(member._id); }}
                       >
-                        <Avatar name={member.name} uri={member.avatarUrl} size={32} />
+                        <Avatar userId={member._id} name={member.name} uri={member.avatarUrl} size={32} />
                         <AppText style={[styles.rowName, selected && styles.rowNameSelected]}>{member.name}</AppText>
                         {selected ? <Icon name="check" size={22} color={colors.primary} /> : null}
                       </TouchableOpacity>

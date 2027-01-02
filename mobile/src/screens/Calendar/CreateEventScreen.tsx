@@ -18,7 +18,7 @@ import { FormScreen, FormHeader, NameField, FormRow, FormInputRow, FormFooter } 
 import { BottomSheetModal } from '../../components/ui/BottomSheetModal';
 import { ChipRow } from '../../components/ui/ChipRow';
 import { PrimaryButton } from '../../components/PrimaryButton';
-import { useThemeColors, useTheme, fontWeights, spacing } from '../../theme';
+import { display, useThemeColors, useTheme, fontWeights, spacing } from '../../theme';
 import { Icon } from '../../components/ui/Icon';
 import { useLanguage } from '../../context/LanguageContext';
 import { invalidateCache, updateCached } from '../../utils/queryCache';
@@ -366,7 +366,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
   sheetTitle: {
     flex: 1,
     fontSize: 20,
-    fontWeight: fontWeights.bold,
+    ...display.bold,
     color: colors.text
   },
   closeButton: {

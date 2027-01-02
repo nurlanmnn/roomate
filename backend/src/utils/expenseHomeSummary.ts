@@ -31,6 +31,8 @@ function rowsToCategorySpending(
 export interface HomeExpenseSummary {
   expenseCount: number;
   calendarMonthTotal: number;
+  /** Who paid how much of it, largest first. */
+  calendarMonthPaid: { userId: string; amount: number }[];
   categoryTotals: {
     week: CategorySpending[];
     month: CategorySpending[];
@@ -63,9 +65,10 @@ export async function computeHomeExpenseSummary(
     {
       $facet: {
         expenseCount: [{ $count: 'n' }],
-        calendarMonthTotal: [
+        calendarMonthPaid: [
           { $match: { date: { $gte: monthStart, $lt: nextMonthStart } } },
-          { $group: { _id: null, t: { $sum: '$totalAmount' } } },
+          { $group: { _id: '$paidBy', amount: { $sum: '$totalAmount' } } },
+          { $sort: { amount: -1, _id: 1 } },
         ],
         week: [
           { $match: { date: { $gte: d7, $lt: tomorrowEnd } } },
@@ -101,7 +104,9 @@ export async function computeHomeExpenseSummary(
   ]);
 
   const expenseCount = facet?.expenseCount?.[0]?.n ?? 0;
-  const calendarMonthTotal = facet?.calendarMonthTotal?.[0]?.t ?? 0;
+  const calendarMonthPaid: HomeExpenseSummary['calendarMonthPaid'] = (facet?.calendarMonthPaid ?? [])
+    .map((row: { _id: unknown; amount: number }) => ({ userId: String(row._id), amount: row.amount }));
+  const calendarMonthTotal = calendarMonthPaid.reduce((sum, row) => sum + row.amount, 0);
 
   const categoryTotals = {
     week: rowsToCategorySpending(facet?.week ?? []),
@@ -131,6 +136,7 @@ export async function computeHomeExpenseSummary(
   return {
     expenseCount,
     calendarMonthTotal,
+    calendarMonthPaid,
     categoryTotals,
     insights,
   };

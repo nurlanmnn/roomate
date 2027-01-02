@@ -7,6 +7,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { useThemeColors, fontWeights, spacing } from '../../theme';
 
 interface MemberRowProps {
+  userId: string;
   name: string;
   email: string;
   avatarUrl?: string;
@@ -20,6 +21,7 @@ interface MemberRowProps {
 }
 
 export const MemberRow: React.FC<MemberRowProps> = ({
+  userId,
   name,
   email,
   avatarUrl,
@@ -33,7 +35,7 @@ export const MemberRow: React.FC<MemberRowProps> = ({
 
   return (
     <View style={styles.row}>
-      <Avatar name={name} uri={avatarUrl} size={40} />
+      <Avatar userId={userId} name={name} uri={avatarUrl} size={40} />
       <View style={styles.meta}>
         <AppText style={[styles.name, { color: colors.text }]}>{name}</AppText>
         <AppText style={[styles.email, { color: colors.textSecondary }]}>{email}</AppText>

@@ -16,7 +16,7 @@ import { PairwiseBalance, HomeExpenseSummary } from '../../api/expensesApi';
 import { choresApi, ChoreRotation } from '../../api/choresApi';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { HeaderIconButton } from '../../components/ui/ScreenHeader';
-import { Circles, CIRCLES_HEIGHT } from '../../components/Home/Circles';
+import { Circles, circlesHeight } from '../../components/Home/Circles';
 import { CreateHouseholdSheet } from '../../components/Household/CreateHouseholdSheet';
 import { HouseholdSheet } from '../../components/Household/HouseholdSheet';
 import { CheckCircle, ListRow, RowIcon } from '../../components/ui/ListRow';
@@ -30,7 +30,7 @@ import { formatCurrency } from '../../utils/formatCurrency';
 import { getChoreAssigneeAt, isPeriodCompleted } from '../../utils/choreSchedule';
 import { getDateFnsLocale, toBcp47Locale, shortDatePattern } from '../../utils/dateLocales';
 import { useHouseholdCurrency } from '../../utils/useHouseholdCurrency';
-import { useThemeColors, fontSizes, fontWeights, spacing, radii, TAB_BAR_HEIGHT, DISPLAY_MAX_FONT_SCALE } from '../../theme';
+import { display, useThemeColors, fontSizes, fontWeights, spacing, radii, TAB_BAR_HEIGHT, DISPLAY_MAX_FONT_SCALE } from '../../theme';
 import { differenceInCalendarDays, format, parseISO } from 'date-fns';
 import { getCached, dedupedFetch, DEFAULT_STALE_TIME_MS } from '../../utils/queryCache';
 
@@ -43,7 +43,8 @@ export const HomeScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const { selectedHousehold, setSelectedHousehold, refreshHousehold } = useHousehold();
   const { user } = useAuth();
-  const { width } = useWindowDimensions();
+  const { width, height: windowHeight } = useWindowDimensions();
+  const pictureHeight = circlesHeight(windowHeight);
   const insets = useSafeAreaInsets();
   const colors = useThemeColors();
   const { t, language } = useLanguage();
@@ -237,7 +238,7 @@ export const HomeScreen: React.FC = () => {
     return people;
   }, [members, balances, user?._id]);
   const circlesWidth = width - spacing.xl * 2;
-  const hiddenBalances = useMemo(() => circleLayout(circlePeople, circlesWidth, CIRCLES_HEIGHT).hidden, [circlePeople, circlesWidth]);
+  const hiddenBalances = useMemo(() => circleLayout(circlePeople, circlesWidth, pictureHeight).hidden, [circlePeople, circlesWidth, pictureHeight]);
 
   const openBalances = () => {
     navigation.navigate('Expenses');
@@ -341,7 +342,7 @@ export const HomeScreen: React.FC = () => {
               hitSlop={6}
               style={({ pressed }) => [styles.profileButton, pressed && styles.pressed]}
             >
-              <Avatar name={user?.name} uri={user?.avatarUrl} size={38} />
+              <Avatar userId={user?._id} name={user?.name} uri={user?.avatarUrl} size={38} />
             </PressableScale>
           </View>
 
@@ -350,7 +351,7 @@ export const HomeScreen: React.FC = () => {
             <View style={styles.hero}>
               <LoadingSkeleton width={90} height={18} />
               <LoadingSkeleton width={210} height={54} style={{ marginTop: spacing.sm }} />
-              <View style={{ height: CIRCLES_HEIGHT }} />
+              <View style={{ height: pictureHeight }} />
             </View>
           ) : showSetup ? (
             <>
@@ -372,7 +373,7 @@ export const HomeScreen: React.FC = () => {
                 ) : null}
               </View>
               <View style={styles.circles}>
-                <Circles people={circlePeople} currency={currency} width={circlesWidth} />
+                <Circles people={circlePeople} currency={currency} width={circlesWidth} height={pictureHeight} />
               </View>
             </>
           ) : (
@@ -398,12 +399,12 @@ export const HomeScreen: React.FC = () => {
                     {t('home.settledHero')}
                   </AppText>
                 ) : (
-                  <Amount value={Math.abs(net)} currency={currency} size={60} fit />
+                  <Amount value={Math.abs(net)} currency={currency} size={68} fit />
                 )}
               </View>
             </PressableScale>
             <View style={styles.circles}>
-              <Circles people={circlePeople} currency={currency} width={circlesWidth} onPersonPress={openPerson} />
+              <Circles people={circlePeople} currency={currency} width={circlesWidth} height={pictureHeight} onPersonPress={openPerson} />
             </View>
             </>
           )}
@@ -528,13 +529,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
   },
   switcher: { flexDirection: 'row', alignItems: 'center', gap: spacing.xxs + 2, minHeight: 44, flexShrink: 1 },
-  switcherText: { fontSize: fontSizes.xxl, fontWeight: fontWeights.bold, letterSpacing: -0.5, flexShrink: 1 },
+  switcherText: { fontSize: fontSizes.xxl, ...display.heavy, letterSpacing: -0.5, flexShrink: 1 },
   profileButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   hero: { paddingTop: spacing.xl, paddingHorizontal: spacing.xl },
   heroLabel: { fontSize: 17, lineHeight: 23 },
-  heroSettled: { fontSize: 52, lineHeight: 72, fontWeight: fontWeights.bold, letterSpacing: -1.6 },
+  heroSettled: { fontSize: 52, lineHeight: 72, ...display.heavy, letterSpacing: -1.6 },
   codeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
-  heroCode: { fontSize: 52, lineHeight: 72, fontWeight: fontWeights.bold, letterSpacing: 1, flexShrink: 1 },
+  heroCode: { fontSize: 52, lineHeight: 72, ...display.heavy, letterSpacing: 1, flexShrink: 1 },
   circles: { paddingHorizontal: spacing.xl, paddingTop: spacing.lg, paddingBottom: spacing.xl },
   field: { flexGrow: 1, paddingBottom: TAB_BAR_HEIGHT },
   settleButton: { marginHorizontal: spacing.xl, borderRadius: 26, minHeight: 52 },

@@ -1,7 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import { LayoutChangeEvent, StyleSheet, TextStyle, View, ViewStyle } from 'react-native';
 import { AppText } from '../AppText';
-import { useThemeColors, DISPLAY_MAX_FONT_SCALE } from '../../theme';
+import { display, useThemeColors, DISPLAY_MAX_FONT_SCALE } from '../../theme';
 import { formatCurrency } from '../../utils/formatCurrency';
 
 type AmountProps = {
@@ -36,7 +36,7 @@ const computeScale = (natural: number, available: number) =>
     : 1;
 
 /**
- * Money on one line in the system face. With `fit` (the default) it shrinks to its container
+ * Money on one line large in the display face, otherwise in the system's. With `fit` (the default) it shrinks to its container
  * and is never cut off with an ellipsis.
  */
 export const Amount: React.FC<AmountProps> = ({
@@ -96,14 +96,14 @@ export const Amount: React.FC<AmountProps> = ({
   );
 
   const base: TextStyle = {
-    fontWeight: weight === 'extrabold' ? '800' : weight === 'semibold' ? '600' : '700',
+    ...(size >= 40 ? display.heavy : { fontWeight: weight === 'extrabold' ? '800' : weight === 'semibold' ? '600' : '700' }),
     color: tint,
     fontVariant: ['tabular-nums'],
   };
 
   const renderSingle = (k: number, measuring: boolean) => (
     <AppText
-      style={[base, measuring ? styles.noShrink : styles.head, { fontSize: size * k, lineHeight: Math.round(size * k * 1.2), letterSpacing: size >= 40 ? -0.033 * size * k : 0 }]}
+      style={[base, measuring ? styles.noShrink : styles.head, { fontSize: size * k, lineHeight: Math.round(size * k * 1.2), letterSpacing: size >= 40 ? -0.02 * size * k : 0 }]}
       numberOfLines={1}
       maxFontSizeMultiplier={DISPLAY_MAX_FONT_SCALE}
     >

@@ -85,7 +85,7 @@ export const SettleUpScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
             return (
               <ListRow
                 key={row.id}
-                leading={<Avatar name={name} uri={member?.avatarUrl} size={40} />}
+                leading={<Avatar userId={row.id} name={name} uri={member?.avatarUrl} size={40} />}
                 title={name}
                 trailing={<Amount value={row.amount} currency={currency} size={17} weight="semibold" color={section.color} fit style={styles.amount} />}
                 chevron

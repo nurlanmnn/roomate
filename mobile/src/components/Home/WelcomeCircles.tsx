@@ -13,7 +13,7 @@ type Scene = { caption: string; cost?: number; people: CirclePerson[] };
 /** Positive: they owe you. */
 const household = (leo: number, mia: number, sam: number): CirclePerson[] => [
   { id: 'you', name: 'You', me: true },
-  ...([['Leo', leo], ['Mia', mia], ['Sam', sam]] as const).map(([name, open]) => ({ id: name, name, amount: Math.abs(open), owedToMe: open > 0 })),
+  ...([['Leo', leo, 1], ['Mia', mia, 0], ['Sam', sam, 2]] as const).map(([name, open, hue]) => ({ id: name, name, hue, amount: Math.abs(open), owedToMe: open > 0 })),
 ];
 
 /** One evening in a household of four: groceries split four ways, then dinner for you and Leo. */
@@ -35,7 +35,7 @@ export const WelcomeCircles: React.FC<{ currency: string }> = ({ currency }) => 
   const colors = useThemeColors();
   const { t } = useLanguage();
   const { width, height: windowHeight } = useWindowDimensions();
-  const height = windowHeight < 740 ? 176 : 232;
+  const height = windowHeight < 740 ? 176 : 270;
   const reduceMotion = useReduceMotion();
   const focused = useIsFocused();
 

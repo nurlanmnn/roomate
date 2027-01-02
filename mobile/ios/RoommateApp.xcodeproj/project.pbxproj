@@ -15,6 +15,8 @@
 		D92FAD386F8C4B6A5F3474B9 /* ExpoModulesProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF42BFB7F42498F07BEE4D99 /* ExpoModulesProvider.swift */; };
 		F11748422D0307B40044C1D9 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F11748412D0307B40044C1D9 /* AppDelegate.swift */; };
 		F11748442D0307B40044C1D9 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F11748432D0307B40044C1D9 /* SceneDelegate.swift */; };
+		A1F0670000000000000000B1 /* Gabarito-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A1F0670000000000000000A1 /* Gabarito-Bold.ttf */; };
+		A1F0670000000000000000B2 /* Gabarito-ExtraBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A1F0670000000000000000A2 /* Gabarito-ExtraBold.ttf */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -32,6 +34,8 @@
 		F11748412D0307B40044C1D9 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = RoommateApp/AppDelegate.swift; sourceTree = "<group>"; };
 		F11748432D0307B40044C1D9 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SceneDelegate.swift; path = RoommateApp/SceneDelegate.swift; sourceTree = "<group>"; };
 		F11748442D0722820044C1D9 /* RoommateApp-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = "RoommateApp-Bridging-Header.h"; path = "RoommateApp/RoommateApp-Bridging-Header.h"; sourceTree = "<group>"; };
+		A1F0670000000000000000A1 /* Gabarito-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Gabarito-Bold.ttf"; path = "../assets/fonts/Gabarito-Bold.ttf"; sourceTree = "<group>"; };
+		A1F0670000000000000000A2 /* Gabarito-ExtraBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Gabarito-ExtraBold.ttf"; path = "../assets/fonts/Gabarito-ExtraBold.ttf"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -55,6 +59,8 @@
 				BB2F792B24A3F905000567C9 /* Supporting */,
 				13B07FB51A68108700A75B9A /* Images.xcassets */,
 				13B07FB61A68108700A75B9A /* Info.plist */,
+				A1F0670000000000000000A1 /* Gabarito-Bold.ttf */,
+				A1F0670000000000000000A2 /* Gabarito-ExtraBold.ttf */,
 				AA286B85B6C04FC6940260E9 /* SplashScreen.storyboard */,
 				C6B490214588AA02D8492B15 /* PrivacyInfo.xcprivacy */,
 			);
@@ -196,6 +202,8 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A1F0670000000000000000B1 /* Gabarito-Bold.ttf in Resources */,
+				A1F0670000000000000000B2 /* Gabarito-ExtraBold.ttf in Resources */,
 				BB2F792D24A3F905000567C9 /* Expo.plist in Resources */,
 				13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */,
 				3E461D99554A48A4959DE609 /* SplashScreen.storyboard in Resources */,

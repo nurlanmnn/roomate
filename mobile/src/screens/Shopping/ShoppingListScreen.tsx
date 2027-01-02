@@ -35,7 +35,7 @@ import { AddListSheet } from '../../components/Shopping/AddListSheet';
 import { AddItemSheet } from '../../components/Shopping/AddItemSheet';
 import { UnitPickerModal } from '../../components/Shopping/UnitPickerModal';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { useThemeColors, fontSizes, fontWeights, inputReset, spacing, TAB_BAR_HEIGHT, ThemeColors } from '../../theme';
+import { display, useThemeColors, fontSizes, fontWeights, inputReset, spacing, TAB_BAR_HEIGHT, ThemeColors } from '../../theme';
 import { Icon } from '../../components/ui/Icon';
 import { Avatar } from '../../components/ui/Avatar';
 import { FormHeader, NameField, FormRow, FormInputRow, FormFooter } from '../../components/ui/Form';
@@ -1220,7 +1220,7 @@ export const ShoppingListScreen: React.FC = () => {
                   <TouchableOpacity key={member._id} accessibilityRole="radio"
                     accessibilityState={{ checked: editItemOwnerId === member._id }} style={styles.ownerOption}
                     onPress={() => { Keyboard.dismiss(); setEditItemOwnerId(member._id); }}>
-                    <Avatar name={member.name} uri={member.avatarUrl} size={32} />
+                    <Avatar userId={member._id} name={member.name} uri={member.avatarUrl} size={32} />
                     <AppText style={[styles.ownerOptionText, editItemOwnerId === member._id && styles.ownerOptionTextSelected]}>{member.name}</AppText>
                     {editItemOwnerId === member._id ? <Icon name="check" size={22} color={colors.primary} /> : null}
                   </TouchableOpacity>
@@ -1267,7 +1267,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   quickInput: { ...inputReset, flex: 1, minWidth: 0, minHeight: 44, fontSize: 17, color: colors.text, backgroundColor: colors.tint, borderRadius: 22, paddingHorizontal: spacing.md, paddingVertical: 11 },
   addOptions: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   quickAdd: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
-  switcherTitle: { fontSize: 20, fontWeight: fontWeights.bold, color: colors.text, paddingHorizontal: spacing.xl, paddingVertical: spacing.md },
+  switcherTitle: { fontSize: 20, ...display.bold, color: colors.text, paddingHorizontal: spacing.xl, paddingVertical: spacing.md },
   createListRow: { minHeight: 60, justifyContent: 'center', paddingHorizontal: spacing.xl, paddingVertical: spacing.sm },
   expenseAction: { minHeight: 44, justifyContent: 'center', marginHorizontal: spacing.xl, paddingVertical: spacing.sm },
   expenseActionText: { fontSize: 16, fontWeight: fontWeights.semibold, color: colors.primary },

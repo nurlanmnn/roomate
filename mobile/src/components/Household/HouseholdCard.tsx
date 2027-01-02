@@ -35,7 +35,7 @@ export const HouseholdCard: React.FC<HouseholdCardProps> = ({ household, current
           <View style={styles.stack}>
             {members.slice(0, 3).map((m, i) => (
               <View key={m._id ?? i} style={[styles.stackItem, i > 0 && styles.overlap, { borderColor: colors.canvas }]}>
-                <Avatar name={m.name} uri={m.avatarUrl} size={28} />
+                <Avatar userId={m._id} household={household} name={m.name} uri={m.avatarUrl} size={28} />
               </View>
             ))}
           </View>

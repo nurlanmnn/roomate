@@ -5,7 +5,7 @@ import { useHousehold } from '../../context/HouseholdContext';
 import { useInvitation } from '../../context/InviteContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { useInvite } from '../../hooks/useInvite';
-import { fontWeights, spacing, useThemeColors } from '../../theme';
+import { display, fontWeights, spacing, useThemeColors } from '../../theme';
 import { dedupedFetch, getCached } from '../../utils/queryCache';
 import { AppText } from '../AppText';
 import { BottomSheetModal } from '../ui/BottomSheetModal';
@@ -99,7 +99,7 @@ export const HouseholdSheet: React.FC<HouseholdSheetProps> = ({ visible, onClose
 const styles = StyleSheet.create({
   sheet: { maxHeight: '85%' },
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.xl, paddingTop: spacing.lg, paddingBottom: spacing.sm },
-  title: { flex: 1, fontSize: 28, lineHeight: 34, fontWeight: fontWeights.bold, letterSpacing: -0.4 },
+  title: { flex: 1, fontSize: 28, lineHeight: 34, ...display.heavy, letterSpacing: -0.4 },
   close: { width: 44, height: 44, marginRight: -11, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.55 },
   scroll: { flexGrow: 0, flexShrink: 1 },

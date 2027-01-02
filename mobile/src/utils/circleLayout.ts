@@ -3,7 +3,7 @@
  * An open balance's area follows its amount, within limits, so a large debt can't dwarf everyone.
  * People you owe sit left of you, people who owe you sit right of you. With nothing open, all are equal.
  */
-export type CirclePerson = { id: string; name: string; avatar?: string; amount?: number; owedToMe?: boolean; me?: boolean };
+export type CirclePerson = { id: string; name: string; avatar?: string; amount?: number; owedToMe?: boolean; me?: boolean; /** A fixed roommate colour. */ hue?: number };
 export type PlacedCircle = CirclePerson & { x: number; y: number; r: number };
 
 const MAX_OPEN = 5;
@@ -11,15 +11,15 @@ const MAX_OPEN = 5;
 const MAX_OTHERS = 6;
 const GAP = 6;
 /** Largest open circle, by how many are open. */
-const LARGEST = [0, 78, 74, 66, 58, 54];
-const SMALLEST_OPEN = 42;
-const ME = 30;
-const SETTLED = 23;
+const LARGEST = [0, 108, 100, 94, 80, 72];
+const SMALLEST_OPEN = 50;
+const ME = 46;
+const SETTLED = 36;
 /** Everyone's size when nothing is open, by how many there are, and the rows they stand in. */
-const EQUAL = [0, 60, 58, 54, 50, 48, 46, 42];
-const ROWS = [[], [1], [2], [3], [2, 2], [3, 2], [3, 3], [4, 3]];
+const EQUAL = [0, 96, 84, 76, 72, 56, 56, 46];
+const ROWS = [[], [1], [2], [2, 1], [2, 2], [3, 2], [3, 3], [4, 3]];
 
-const isOpen = (p: CirclePerson) => !p.me && (p.amount ?? 0) >= 0.005;
+export const isOpen = (p: CirclePerson) => !p.me && (p.amount ?? 0) >= 0.005;
 
 /** -1 left of you, 1 right of you, 0 anywhere. */
 const sideOf = (p: CirclePerson) => (isOpen(p) ? (p.owedToMe ? 1 : -1) : 0);
