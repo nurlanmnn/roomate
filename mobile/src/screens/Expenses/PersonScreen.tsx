@@ -21,16 +21,16 @@ import { useAuth } from '../../context/AuthContext';
 import { useHousehold } from '../../context/HouseholdContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { useReportPopup } from '../../hooks/useOpenPopups';
-import { DISPLAY_MAX_FONT_SCALE, fontSizes, fontWeights, spacing, useThemeColors } from '../../theme';
+import { display, DISPLAY_MAX_FONT_SCALE, fontSizes, spacing, useThemeColors } from '../../theme';
 import { expensesFullCacheKey, ExpensesFullSnapshot, fetchExpensesFullSnapshot } from '../../utils/balanceHistoryDataCache';
 import { getDateFnsLocale, shortDatePattern } from '../../utils/dateLocales';
 import { fetchAll } from '../../utils/fetchAll';
+import { firstNameOf } from '../../utils/firstName';
 import { formatCurrency } from '../../utils/formatCurrency';
 import { historyBetween, idOf, PersonEntry, personHistoryKey, rowsToSave } from '../../utils/personHistory';
 import { dedupedFetch, DEFAULT_STALE_TIME_MS, getCached, invalidateCache, setCached } from '../../utils/queryCache';
 import { useHouseholdCurrency } from '../../utils/useHouseholdCurrency';
 
-const firstNameOf = (name: string) => name.trim().split(/\s+/)[0] || name;
 
 /** You and one roommate: what is open, the one action that settles it, and how it came about. */
 export const PersonScreen: React.FC<{ navigation: any; route: any }> = ({ navigation, route }) => {
@@ -183,7 +183,7 @@ export const PersonScreen: React.FC<{ navigation: any; route: any }> = ({ naviga
   const header = (
     <>
       <View style={styles.hero}>
-        <Avatar name={name} uri={member?.avatarUrl} size={64} />
+        <Avatar name={name} uri={member?.avatarUrl} size={72} />
         {balances === undefined ? (
           failed ? null : (
             <View style={styles.heroText}>
@@ -288,14 +288,14 @@ const styles = StyleSheet.create({
   hero: { paddingHorizontal: spacing.xl, paddingTop: spacing.sm },
   heroText: { marginTop: spacing.md },
   heroLabel: { fontSize: 17, lineHeight: 22 },
-  heroSettled: { fontSize: 44, lineHeight: 56, fontWeight: fontWeights.bold, letterSpacing: -1 },
+  heroSettled: { fontSize: 44, lineHeight: 56, ...display.heavy, letterSpacing: -1 },
   outdated: { fontSize: fontSizes.md, marginTop: spacing.xs },
   actions: { paddingHorizontal: spacing.xl, paddingTop: spacing.lg },
   quiet: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   quietText: { fontSize: 17 },
   report: { minHeight: 44, justifyContent: 'center' },
   pressed: { opacity: 0.55 },
-  section: { fontSize: 20, fontWeight: fontWeights.bold, letterSpacing: -0.2, paddingHorizontal: spacing.xl, paddingTop: spacing.xl, paddingBottom: spacing.xs },
+  section: { fontSize: 20, ...display.bold, letterSpacing: -0.2, paddingHorizontal: spacing.xl, paddingTop: spacing.xl, paddingBottom: spacing.xs },
   empty: { fontSize: fontSizes.md, paddingHorizontal: spacing.xl, paddingTop: spacing.xl },
   skeletons: { paddingHorizontal: spacing.xl, paddingTop: spacing.xxl },
   trailing: { alignItems: 'flex-end', flexShrink: 1, maxWidth: '45%' },

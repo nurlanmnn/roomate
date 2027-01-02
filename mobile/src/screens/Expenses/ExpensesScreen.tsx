@@ -15,16 +15,14 @@ import { Expense, expensesApi, HomeExpenseSummary, PairwiseBalance } from '../..
 import { AppText } from '../../components/AppText';
 import { ExpenseCard } from '../../components/ExpenseCard';
 import { ExpenseFilters, ExpenseFilters as ExpenseFiltersType } from '../../components/ExpenseFilters';
-import { SkeletonCard } from '../../components/LoadingSkeleton';
+import { LoadingSkeleton, SkeletonCard } from '../../components/LoadingSkeleton';
 import { SanctuaryScreenShell } from '../../components/sanctuary/SanctuaryScreenShell';
 import { SpendingChart } from '../../components/SpendingChart';
-import { Amount } from '../../components/ui/Amount';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { LoadFailed } from '../../components/ui/LoadFailed';
-import { Avatar } from '../../components/ui/Avatar';
 import { Icon } from '../../components/ui/Icon';
-import { ListRow } from '../../components/ui/ListRow';
-import { PressableScale } from '../../components/ui/PressableScale';
+import { Paper, ReceiptCut, ReceiptLine } from '../../components/ui/Receipt';
+import { HeaderIconButton } from '../../components/ui/ScreenHeader';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { formatCurrency } from '../../utils/formatCurrency';
 import { Group, SectionHeading } from '../../components/ui/Group';
@@ -36,7 +34,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { useHousehold } from '../../context/HouseholdContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { fontSizes, fontWeights, spacing, TAB_BAR_HEIGHT, useThemeColors } from '../../theme';
+import { display, fontSizes, fontWeights, spacing, TAB_BAR_HEIGHT, useThemeColors } from '../../theme';
 import { fetchExpensesFullSnapshot } from '../../utils/balanceHistoryDataCache';
 import { getDateFnsLocale, toBcp47Locale } from '../../utils/dateLocales';
 import {
@@ -53,6 +51,8 @@ const EXPENSES_PAGE_SIZE = 30;
 
 type ExpenseListRow =
   | { kind: 'groupHeader'; title: string; }
+  /** The foot of a month's receipt. Totals only once all of its bills are loaded. */
+  | { kind: 'monthEnd'; month: string; share?: number; together?: number; }
   | { kind: 'expense'; expense: Expense; };
 
 type ExpensesSnapshot = {
@@ -69,25 +69,11 @@ const monthTitle = (date: Date, locale: Locale) => {
 };
 
 const screen = StyleSheet.create({
-  title: { fontSize: fontSizes.xxl, lineHeight: 48, fontWeight: fontWeights.bold, letterSpacing: -0.5, paddingHorizontal: spacing.xl },
-  people: { paddingTop: spacing.xs },
-  // Lines the clock up with the avatars above it.
-  historyIcon: { width: 40, alignItems: 'center' },
-  section: { fontSize: 20, lineHeight: 26, fontWeight: fontWeights.bold, letterSpacing: -0.2 },
-  month: { paddingHorizontal: spacing.xl, paddingTop: spacing.xl, paddingBottom: spacing.xxs },
-  monthRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    columnGap: spacing.sm,
-    minHeight: 44,
-    marginTop: spacing.xl,
-    paddingHorizontal: spacing.xl,
-  },
-  monthTotal: { flexDirection: 'row', alignItems: 'center', gap: spacing.xxs },
-  note: { fontSize: 15 },
-  share: { textAlign: 'right', paddingHorizontal: spacing.xl },
+  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, minHeight: 48, paddingHorizontal: spacing.xl },
+  title: { fontSize: fontSizes.xxl, ...display.heavy, letterSpacing: -0.5, flexShrink: 1 },
+  actions: { flexDirection: 'row', gap: spacing.xs },
+  month: { fontSize: 30, lineHeight: 38, ...display.heavy, letterSpacing: -0.6 },
+  monthGap: { height: spacing.lg },
   statusBar: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10 },
 });
 
@@ -113,7 +99,7 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
       StyleSheet.create({
         container: {
           flex: 1,
-          backgroundColor: details ? colors.background : colors.canvas,
+          backgroundColor: details ? colors.background : colors.ground,
         },
         scrollView: {
           flex: 1,
@@ -206,7 +192,6 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
   const moneySummary = summary?.householdId === selectedHousehold?._id ? summary?.data : undefined;
   const [expenses, setExpenses] = useState<Expense[]>(() => initialPage?.expenses ?? []);
   const [totalCount, setTotalCount] = useState(() => initialPage?.total ?? 0);
-  const [balances, setBalances] = useState<PairwiseBalance[]>(() => initialPage?.balances ?? []);
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   /** Balances and lists are only claimed to be empty once they have really been read. */
@@ -298,7 +283,6 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
       totalCountRef.current = cached?.total ?? 0;
       setExpenses(expensesRef.current);
       setTotalCount(totalCountRef.current);
-      setBalances(cached?.balances ?? []);
     }
 
     // Mode flipped (paginated ↔ full) → try the cache for the new mode first
@@ -308,7 +292,6 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
       if (cached) {
         setExpenses(cached.expenses);
         setTotalCount(cached.total);
-        setBalances(cached.balances);
       }
       // Otherwise the rows already here stay until the new ones arrive, rather than blinking out.
     }
@@ -356,7 +339,6 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
 
       setExpenses(snapshot.expenses);
       setTotalCount(snapshot.total);
-      setBalances(snapshot.balances);
       expensesRef.current = snapshot.expenses;
       totalCountRef.current = snapshot.total;
       lastLoadedModeRef.current = fetchMode;
@@ -460,11 +442,6 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
     if (!selectedHousehold) return t('common.someone');
     const member = selectedHousehold.members.find((m) => m._id === userId);
     return member?.name || t('common.someone');
-  };
-
-  const getUserAvatar = (userId: string): string | undefined => {
-    if (!selectedHousehold) return undefined;
-    return selectedHousehold.members.find((m) => m._id === userId)?.avatarUrl;
   };
 
   // Stable handler references are important — they're passed into the
@@ -663,16 +640,30 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
 
   const listRows: ExpenseListRow[] = useMemo(() => {
     if (!details) {
-      // The current month is headed by the row above the list; only earlier or later months are named here.
-      let month = format(new Date(), 'yyyy-MM');
-      return displayedFilteredExpenses.flatMap((expense): ExpenseListRow[] => {
+      // Newest first, so a month is complete once an older bill follows it or nothing is left to load.
+      const rows: ExpenseListRow[] = [];
+      let month = '';
+      let share = 0;
+      let together = 0;
+      const close = (complete: boolean) => {
+        if (month) rows.push({ kind: 'monthEnd', month, ...(complete ? { share, together } : {}) });
+      };
+      displayedFilteredExpenses.forEach((expense) => {
         const date = parseISO(expense.date);
         const next = format(date, 'yyyy-MM');
-        const row: ExpenseListRow = { kind: 'expense', expense };
-        if (next === month) return [row];
-        month = next;
-        return [{ kind: 'groupHeader', title: monthTitle(date, dateLocale) }, row];
+        if (next !== month) {
+          close(true);
+          month = next;
+          share = 0;
+          together = 0;
+          rows.push({ kind: 'groupHeader', title: monthTitle(date, dateLocale) });
+        }
+        share += expense.shares?.find((s) => s.userId === user?._id)?.amount ?? 0;
+        together += expense.totalAmount;
+        rows.push({ kind: 'expense', expense });
       });
+      close(!hasMorePages);
+      return rows;
     }
     if (filters.groupBy === 'none') {
       const rows: ExpenseListRow[] = [];
@@ -691,7 +682,7 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
       group.forEach((e) => rows.push({ kind: 'expense', expense: e }));
     });
     return rows;
-  }, [displayedFilteredExpenses, groupedExpenses, filters.groupBy, language, details, dateLocale]);
+  }, [displayedFilteredExpenses, groupedExpenses, filters.groupBy, language, details, dateLocale, hasMorePages, user?._id]);
 
   const memberNames = selectedHousehold?.members.map((m) => ({ id: m._id, name: m.name })) || [];
 
@@ -701,12 +692,33 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
     ({ item }) => {
       if (item.kind === 'groupHeader') {
         if (!details) {
-          return <AppText accessibilityRole="header" style={[screen.section, screen.month, { color: colors.text }]}>{item.title}</AppText>;
+          return (
+            <Paper part="top">
+              <AppText accessibilityRole="header" style={[screen.month, { color: colors.text }]} maxFontSizeMultiplier={1.3}>{item.title}</AppText>
+              <ReceiptCut />
+            </Paper>
+          );
         }
         return (
           <View style={styles.groupHeaderContainer}>
             <AppText style={styles.groupTitle}>{item.title}</AppText>
           </View>
+        );
+      }
+      if (item.kind === 'monthEnd') {
+        return (
+          <>
+            <Paper part="end">
+              {item.share !== undefined && item.together !== undefined ? (
+                <>
+                  <ReceiptCut />
+                  <ReceiptLine label={t('home.yourShare')} value={item.share} currency={currency} total accessibilityLabel={`${t('home.yourShare')}, ${formatCurrency(item.share, currency)}`} />
+                  <ReceiptLine label={t('home.everyoneTogether')} value={item.together} currency={currency} quiet accessibilityLabel={`${t('home.everyoneTogether')}, ${formatCurrency(item.together, currency)}`} />
+                </>
+              ) : null}
+            </Paper>
+            <View style={screen.monthGap} />
+          </>
         );
       }
       const expense = item.expense;
@@ -718,7 +730,7 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
         !!currentUserId &&
         ((creatorId && creatorId === currentUserId) ||
           (!creatorId && (expense as any).paidBy?._id === currentUserId));
-      return (
+      const card = (
         <ExpenseCard
           plain={!details}
           expense={expense}
@@ -729,10 +741,13 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
           onEdit={handleEditExpense}
         />
       );
+      return details ? card : <Paper part="middle">{card}</Paper>;
     },
     [
       currentUserId,
       colors,
+      currency,
+      t,
       details,
       handleDeleteExpense,
       handleQuickSettle,
@@ -744,7 +759,7 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
 
   const keyExtractor = useCallback(
     (item: ExpenseListRow, index: number) =>
-      item.kind === 'groupHeader' ? `h-${item.title}-${index}` : `e-${item.expense._id}`,
+      item.kind === 'groupHeader' ? `h-${item.title}-${index}` : item.kind === 'monthEnd' ? `m-${item.month}-${index}` : `e-${item.expense._id}`,
     []
   );
 
@@ -777,83 +792,18 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
     </>
   );
 
-  const mine = balances.filter((b) => b.amount >= 0.005 && (b.fromUserId === user?._id || b.toUserId === user?._id));
-  const settledMembers = selectedHousehold.members.filter(
-    (m) => m._id !== user?._id && !mine.some((b) => b.fromUserId === m._id || b.toUserId === m._id)
-  );
-  const openPerson = (userId: string) => navigation.navigate('Person', { userId, balances }, { pop: true });
-  // A household with no expenses has nothing to settle or total.
-  const nothingYet = hasLoaded && expenses.length === 0 && mine.length === 0;
+  // A household with no expenses has nothing to look back on.
   const moneyHeader = (
-    <View style={{ paddingTop: insets.top + spacing.xs }}>
-      <AppText accessibilityRole="header" style={[screen.title, { color: colors.text }]} maxFontSizeMultiplier={1.3}>{t('tabs.money')}</AppText>
-      {hasLoaded ? (
-        <View style={screen.people}>
-          {[...mine].sort((a, b) => b.amount - a.amount).map((b) => {
-            const owedToMe = b.toUserId === user?._id;
-            const otherId = owedToMe ? b.fromUserId : b.toUserId;
-            const name = getUserName(otherId);
-            const since = b.sinceDate
-              ? t('home.sinceDate', {
-                  date: parseISO(b.sinceDate).toLocaleDateString(toBcp47Locale(language), {
-                    day: 'numeric', month: 'short', ...(isThisYear(parseISO(b.sinceDate)) ? {} : { year: 'numeric' }),
-                  }),
-                })
-              : undefined;
-            return (
-              <ListRow
-                key={otherId}
-                leading={<Avatar name={name} uri={getUserAvatar(otherId)} size={40} />}
-                title={t(owedToMe ? 'home.owesYouPerson' : 'home.youOwePerson', { name })}
-                subtitle={since}
-                trailing={<Amount value={b.amount} currency={currency} size={17} weight="semibold" color={owedToMe ? colors.owed : colors.owe} fit style={{ maxWidth: '45%' }} />}
-                chevron
-                separator
-                onPress={() => openPerson(otherId)}
-                accessibilityLabel={t(owedToMe ? 'home.owesYouLine' : 'home.youOweLine', { name, amount: formatCurrency(b.amount, currency) })}
-              />
-            );
-          })}
-          {settledMembers.map((m) => (
-            <ListRow
-              key={m._id}
-              leading={<Avatar name={m.name} uri={m.avatarUrl} size={40} />}
-              title={m.name}
-              value={t('home.settledShort')}
-              chevron
-              onPress={() => openPerson(m._id)}
-            />
-          ))}
-        </View>
-      ) : null}
-      {nothingYet ? null : (
-        <>
-      <ListRow
-        leading={<View style={screen.historyIcon}><Icon name="clock" color={colors.textSecondary} /></View>}
-        title={t('expenses.settlementHistory')}
-        chevron
-        separator={false}
-        onPress={() => navigation.navigate('SettlementHistory', undefined, { pop: true })}
-      />
-      <PressableScale
-        onPress={() => navigation.navigate('ExpenseDetails', undefined, { pop: true })}
-        accessibilityRole="button"
-        accessibilityHint={t('home.spendingInsights')}
-        style={({ pressed }) => [screen.monthRow, pressed && { opacity: 0.6 }]}
-      >
-        <AppText style={[screen.section, { color: colors.text }]}>{monthTitle(new Date(), dateLocale)}</AppText>
-        <View style={screen.monthTotal}>
-          <AppText style={[screen.note, { color: colors.textSecondary }]}>
-            {moneySummary ? t('home.monthTogether', { amount: formatCurrency(moneySummary.calendarMonthTotal, currency) }) : '—'}
-          </AppText>
-          <Icon name="chevron-right" size={16} color={colors.textSecondary} />
-        </View>
-      </PressableScale>
-        </>
-      )}
-      {expenses.length > 0 ? (
-        <AppText style={[screen.note, screen.share, { color: colors.textSecondary }]}>{t('home.yourShare')}</AppText>
-      ) : null}
+    <View style={{ paddingTop: insets.top + spacing.xs, paddingBottom: spacing.md }}>
+      <View style={screen.titleRow}>
+        <AppText accessibilityRole="header" style={[screen.title, { color: colors.text }]} maxFontSizeMultiplier={1.3}>{t('tabs.money')}</AppText>
+        {hasLoaded && expenses.length > 0 ? (
+          <View style={screen.actions}>
+            <HeaderIconButton onGround icon="chart" accessibilityLabel={t('home.spendingInsights')} onPress={() => navigation.navigate('ExpenseDetails', undefined, { pop: true })} />
+            <HeaderIconButton onGround icon="clock" accessibilityLabel={t('expenses.settlementHistory')} onPress={() => navigation.navigate('SettlementHistory', undefined, { pop: true })} />
+          </View>
+        ) : null}
+      </View>
     </View>
   );
 
@@ -886,13 +836,18 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
     </>
   );
 
-  const listEmpty = loading && filteredAndSortedExpenses.length === 0 && (
+  const listEmpty = loading && filteredAndSortedExpenses.length === 0 && (!details ? (
+    <Paper>
+      <LoadingSkeleton width={150} height={30} style={{ marginBottom: spacing.xl }} />
+      {[1, 2, 3, 4].map((i) => <LoadingSkeleton key={i} height={22} style={{ marginVertical: spacing.md }} />)}
+    </Paper>
+  ) : (
     <View style={styles.expenseListPad}>
       {[1, 2, 3].map((i) => (
         <SkeletonCard key={i} lines={3} showAvatar={true} />
       ))}
     </View>
-  );
+  ));
 
   const hasAnyExpenses = needsFullExpenseList ? expenses.length > 0 : totalCount > 0;
   const listEmptyNoData =
@@ -916,7 +871,7 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
   return (
     <SanctuaryScreenShell edges={[]} innerStyle={styles.container}>
         {/* Keeps the clock legible while the list scrolls under it. */}
-        {details ? null : <View pointerEvents="none" style={[screen.statusBar, { height: insets.top, backgroundColor: colors.canvas }]} />}
+        {details ? null : <View pointerEvents="none" style={[screen.statusBar, { height: insets.top, backgroundColor: colors.ground }]} />}
         <FlatList
           ref={listRef}
           data={listRows}
@@ -986,8 +941,8 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
   );
 };
 
-/** The Money tab: who owes whom, one Settle up button, and what was spent. */
+/** The Money tab: a receipt for every month, with your share at the foot. */
 export const ExpensesScreen: React.FC<{ navigation: any; }> = ({ navigation }) => <ExpensesView navigation={navigation} />;
 
-/** Opened from the month on the Money tab. */
+/** Spending insights, opened from the Money tab. */
 export const ExpenseDetailsScreen: React.FC<{ navigation: any; }> = ({ navigation }) => <ExpensesView navigation={navigation} details />;

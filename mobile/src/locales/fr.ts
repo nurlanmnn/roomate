@@ -261,6 +261,8 @@ export default {
     fromPerson: 'De %{name}',
     morePeople: '%{count} de plus',
     settledShort: 'Réglé',
+    nobodyOwes: 'Personne ne doit rien',
+    everyoneTogether: 'Tout le monde',
     youOwePerson: 'Tu dois à %{name}',
     owesYouPerson: '%{name} te doit',
     settledHero: 'Tout est réglé',

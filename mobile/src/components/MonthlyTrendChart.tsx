@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useLanguage } from '../context/LanguageContext';
-import { fontSizes, fontWeights, radii, spacing, useThemeColors } from '../theme';
+import { display, fontSizes, fontWeights, radii, spacing, useThemeColors } from '../theme';
 import { toBcp47Locale } from '../utils/dateLocales';
 import { formatCurrency } from '../utils/formatCurrency';
 import { useHouseholdCurrency } from '../utils/useHouseholdCurrency';
@@ -73,7 +73,7 @@ export const MonthlyTrendChart = ({ monthlyTrend }: MonthlyTrendChartProps) => {
 
 const styles = StyleSheet.create({
   section: { paddingVertical: spacing.md, marginBottom: spacing.md },
-  title: { fontSize: 20, fontWeight: fontWeights.bold, marginBottom: spacing.md },
+  title: { fontSize: 20, ...display.bold, marginBottom: spacing.md },
   summary: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, paddingVertical: spacing.md },
   secondary: { fontSize: fontSizes.sm, flexShrink: 1 },
   plot: { height: 210, flexDirection: 'row', gap: spacing.xs, borderBottomWidth: StyleSheet.hairlineWidth, marginBottom: spacing.sm },

@@ -12,7 +12,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useLanguage, LANGUAGES } from '../../context/LanguageContext';
 import type { LanguageCode } from '../../context/LanguageContext';
 import { useFocusEffect } from '@react-navigation/native';
-import { fontWeights, spacing, useTheme, useThemeColors } from '../../theme';
+import { display, fontWeights, spacing, useTheme, useThemeColors } from '../../theme';
 import { contactSupport, openPrivacyPolicy, openTerms } from '../../utils/legalPages';
 
 const APPEARANCE_LABEL: Record<ThemePreference, string> = {
@@ -94,7 +94,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation }) =>
         flexDirection: 'row', alignItems: 'center',
         paddingHorizontal: spacing.xl, paddingBottom: spacing.sm, gap: spacing.sm,
       },
-      modalTitle: { flex: 1, fontSize: 20, fontWeight: fontWeights.bold, color: colors.text },
+      modalTitle: { flex: 1, fontSize: 20, ...display.bold, color: colors.text },
       closeButton: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
       languageOption: {
         flexDirection: 'row', alignItems: 'center', minHeight: 60,

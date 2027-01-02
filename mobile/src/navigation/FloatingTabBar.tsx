@@ -103,12 +103,17 @@ const useSlidingHighlight = (index: number, count: number, open: (index: number)
   return { translateX: Animated.add(x, gap), hovered, panHandlers: pan.panHandlers };
 };
 
+/** Tabs that lie on the blue ground. */
+const RECEIPT_TABS = ['Home', 'Expenses'];
+
 /** Four tabs in a floating pill, with the add button beside it. Screens scroll underneath. */
 export const FloatingTabBar: React.FC<BottomTabBarProps> = ({ state, descriptors, navigation }) => {
   const colors = useThemeColors();
   const { t } = useLanguage();
   const insets = useSafeAreaInsets();
   const current = state.routes[state.index].name;
+
+  const ground = RECEIPT_TABS.includes(current) ? colors.ground : colors.canvas;
 
   const open = (index: number) => {
     const route = state.routes[index];
@@ -120,7 +125,7 @@ export const FloatingTabBar: React.FC<BottomTabBarProps> = ({ state, descriptors
   return (
     <>
     {/* Rows fade out before they reach the bar. */}
-    <LinearGradient pointerEvents="none" colors={[`${colors.canvas}00`, colors.canvas]} locations={[0, 0.55]} style={styles.fade} />
+    <LinearGradient pointerEvents="none" colors={[`${ground}00`, ground]} locations={[0, 0.55]} style={styles.fade} />
     <View pointerEvents="box-none" style={[styles.wrap, { bottom: Math.max(insets.bottom - 6, spacing.md) }]}>
       <View style={[styles.pill, styles.shadow, { backgroundColor: colors.tabBar }]} accessibilityRole="tablist" {...panHandlers}>
         <Animated.View

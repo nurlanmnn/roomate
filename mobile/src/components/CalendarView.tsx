@@ -6,7 +6,7 @@ import {
   addMonths, subMonths, isSameMonth, isSameDay, isToday, parseISO,
 } from 'date-fns';
 import { AppText } from './AppText';
-import { useThemeColors, fontWeights, spacing } from '../theme';
+import { display, useThemeColors, fontWeights, spacing } from '../theme';
 import { useLanguage } from '../context/LanguageContext';
 import { getDateFnsLocale } from '../utils/dateLocales';
 
@@ -181,7 +181,7 @@ const styles = StyleSheet.create({
   container: { paddingHorizontal: spacing.xl, paddingVertical: spacing.xs },
   standalone: { marginBottom: spacing.md },
   header: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.xs },
-  monthTitle: { flex: 1, textAlign: 'center', fontSize: 20, fontWeight: fontWeights.bold },
+  monthTitle: { flex: 1, textAlign: 'center', fontSize: 20, ...display.bold },
   navButton: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   weekDays: { flexDirection: 'row', marginBottom: spacing.xxs },
   weekday: { fontSize: 13, textAlign: 'center', width: '100%', paddingHorizontal: 1 },

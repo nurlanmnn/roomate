@@ -261,6 +261,8 @@ export default {
     fromPerson: 'Alacak: %{name}',
     morePeople: '%{count} kişi daha',
     settledShort: 'Denk',
+    nobodyOwes: 'Kimsenin borcu yok',
+    everyoneTogether: 'Herkes birlikte',
     youOwePerson: '%{name} kişisine borçlusun',
     owesYouPerson: '%{name} sana borçlu',
     settledHero: 'Her şey denk',

@@ -13,7 +13,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { EXPENSE_CATEGORIES, getExpenseCategoryLabel } from '../constants/expenseCategories';
 import { useLanguage } from '../context/LanguageContext';
-import { fontSizes, fontWeights, radii, spacing, useTheme, useThemeColors } from '../theme';
+import { display, fontSizes, fontWeights, radii, spacing, useTheme, useThemeColors } from '../theme';
 import { toBcp47Locale } from '../utils/dateLocales';
 import { cleanAmountInput } from '../utils/money';
 import { AppText } from './AppText';
@@ -159,7 +159,7 @@ export const ExpenseFilters: React.FC<ExpenseFiltersProps> = ({
     modalTitle: {
       flexShrink: 1,
       fontSize: 20,
-      fontWeight: fontWeights.bold,
+      ...display.bold,
       color: colors.text,
     },
     filterContent: {
@@ -189,7 +189,7 @@ export const ExpenseFilters: React.FC<ExpenseFiltersProps> = ({
       flexDirection: 'row', alignItems: 'center', gap: spacing.sm,
       paddingHorizontal: spacing.xl, paddingTop: spacing.lg, paddingBottom: spacing.sm,
     },
-    pickerTitle: { flex: 1, fontSize: 20, fontWeight: fontWeights.bold, color: colors.text },
+    pickerTitle: { flex: 1, fontSize: 20, ...display.bold, color: colors.text },
     pickerRow: {
       minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: spacing.sm,
       paddingHorizontal: spacing.xl, paddingVertical: spacing.sm,

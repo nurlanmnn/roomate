@@ -25,7 +25,7 @@ import { CalendarView } from '../../components/CalendarView';
 import { AppText } from '../../components/AppText';
 import { formatCalendarListDateHeader } from '../../utils/dateHelpers';
 import { getDateFnsLocale, shortDatePattern } from '../../utils/dateLocales';
-import { useThemeColors, fontWeights, spacing, TAB_BAR_HEIGHT } from '../../theme';
+import { display, useThemeColors, fontWeights, spacing, TAB_BAR_HEIGHT } from '../../theme';
 import {
   format,
   isSameDay,
@@ -529,10 +529,10 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
   container: { flex: 1, backgroundColor: colors.canvas },
   scrollView: { flex: 1 },
   scrollContent: { paddingBottom: TAB_BAR_HEIGHT + spacing.md },
-  sectionHeading: { fontSize: 20, lineHeight: 26, fontWeight: fontWeights.bold, color: colors.text, paddingHorizontal: spacing.xl, paddingTop: spacing.xl, paddingBottom: spacing.xs },
+  sectionHeading: { fontSize: 20, lineHeight: 26, ...display.bold, color: colors.text, paddingHorizontal: spacing.xl, paddingTop: spacing.xl, paddingBottom: spacing.xs },
   dayHeading: { fontSize: 15, lineHeight: 20, fontWeight: fontWeights.semibold, color: colors.textSecondary, paddingHorizontal: spacing.xl, paddingTop: spacing.lg },
   sectionRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: spacing.sm, paddingHorizontal: spacing.xl, paddingTop: spacing.xl },
-  sectionTitle: { fontSize: 20, lineHeight: 26, fontWeight: fontWeights.bold, color: colors.text, flexShrink: 1 },
+  sectionTitle: { fontSize: 20, lineHeight: 26, ...display.bold, color: colors.text, flexShrink: 1 },
   sectionAction: { minHeight: 44, minWidth: 44, justifyContent: 'center' },
   emptyContainer: { padding: spacing.xxl, alignItems: 'center' },
   emptyText: { fontSize: 17, color: colors.textSecondary, textAlign: 'center' },

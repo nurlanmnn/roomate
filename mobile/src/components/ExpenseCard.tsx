@@ -3,6 +3,7 @@ import { Alert, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Expense } from '../api/expensesApi';
 import { getExpenseCategoryLabel } from '../constants/expenseCategories';
 import { useAuth } from '../context/AuthContext';
+import { useHousehold } from '../context/HouseholdContext';
 import { useLanguage } from '../context/LanguageContext';
 import { fontSizes, fontWeights, radii, spacing, useThemeColors } from '../theme';
 import { formatDate } from '../utils/dateHelpers';
@@ -12,7 +13,9 @@ import { AppText } from './AppText';
 import { SwipeableRow } from './SwipeableRow';
 import { Amount } from './ui/Amount';
 import { formatCurrency } from '../utils/formatCurrency';
+import { Avatar } from './ui/Avatar';
 import { ListRow } from './ui/ListRow';
+import { ReceiptLine } from './ui/Receipt';
 import { format, isThisYear, parseISO } from 'date-fns';
 
 interface ExpenseCardProps {
@@ -22,7 +25,7 @@ interface ExpenseCardProps {
   canDelete?: boolean;
   canEdit?: boolean;
   onEdit?: (expense: Expense) => void;
-  /** Quiet-list row: who paid and when on the left, your share on the right. */
+  /** A line of the month's receipt: who paid and when, and your share. */
   plain?: boolean;
   /** On one person's page: what this expense left open between the two of you. */
   pair?: { amount: number; owedToMe: boolean; name: string };
@@ -55,6 +58,8 @@ const ExpenseCardInner: React.FC<ExpenseCardProps> = ({
   const paidById = typeof expense.paidBy === 'string' ? expense.paidBy : expense.paidBy?._id;
   const paidByName =
     (typeof expense.paidBy === 'object' ? expense.paidBy?.name : undefined) || t('common.someone');
+  const { selectedHousehold } = useHousehold();
+  const paidByAvatar = selectedHousehold?.members.find((m) => m._id === paidById)?.avatarUrl;
   const myShare = expense.shares?.find((share) => share.userId === user?._id)?.amount ?? 0;
   const effect = (() => {
     if (!user) return null;
@@ -88,9 +93,10 @@ const ExpenseCardInner: React.FC<ExpenseCardProps> = ({
       });
   }, [expense.shares, expense.participants, currency, t]);
 
+  const onPaper = plain && !pair;
   const styles = React.useMemo(() => StyleSheet.create({
     card: {
-      backgroundColor: colors.canvas,
+      backgroundColor: onPaper ? colors.paper : colors.canvas,
     },
     trailingAmounts: {
       alignItems: 'flex-end',
@@ -104,9 +110,9 @@ const ExpenseCardInner: React.FC<ExpenseCardProps> = ({
       marginTop: 2,
     },
     details: {
-      marginHorizontal: spacing.xl,
+      marginHorizontal: onPaper ? 22 : spacing.xl,
       paddingBottom: spacing.md,
-      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomWidth: onPaper ? 0 : StyleSheet.hairlineWidth,
       borderBottomColor: colors.border,
     },
     detailLine: {
@@ -168,7 +174,7 @@ const ExpenseCardInner: React.FC<ExpenseCardProps> = ({
       color: colors.textTertiary,
       marginBottom: spacing.xxs,
     },
-  }), [colors]);
+  }), [colors, onPaper]);
 
   const handleDelete = () => {
     Alert.alert(
@@ -205,28 +211,31 @@ const ExpenseCardInner: React.FC<ExpenseCardProps> = ({
       rightActionIcon="money"
     >
       <View style={styles.card}>
-        {plain ? (
+        {onPaper ? (
+          <ReceiptLine
+            padded
+            label={expense.description}
+            note={`${paidLine}, ${rowDate}`}
+            value={myShare}
+            currency={currency}
+            text={showsShare ? undefined : t('expenses.notInvolved')}
+            onPress={() => setExpanded((v) => !v)}
+            expanded={expanded}
+            accessibilityLabel={`${expense.description}, ${paidLine}, ${rowDate}, ${showsShare ? `${t('home.yourShare')} ${formatCurrency(myShare, currency)}` : t('expenses.notInvolved')}`}
+          />
+        ) : pair ? (
           <ListRow
             title={expense.description}
             subtitle={`${paidLine}, ${rowDate}`}
             separator={!expanded}
-            trailing={
-              pair ? (
-                <Amount value={pair.amount} currency={currency} size={17} weight="semibold" direction={pair.owedToMe ? 'owed' : 'owe'} fit style={{ maxWidth: '45%' }} />
-              ) : showsShare ? (
-                <Amount value={myShare} currency={currency} size={17} weight="semibold" fit style={{ maxWidth: '45%' }} />
-              ) : (
-                <AppText style={{ fontSize: fontSizes.sm, color: colors.textSecondary }}>{t('expenses.notInvolved')}</AppText>
-              )
-            }
+            trailing={<Amount value={pair.amount} currency={currency} size={17} weight="semibold" direction={pair.owedToMe ? 'owed' : 'owe'} fit style={{ maxWidth: '45%' }} />}
             onPress={() => setExpanded((v) => !v)}
-            accessibilityLabel={pair
-              ? `${expense.description}, ${paidLine}, ${t(pair.owedToMe ? 'home.owesYouLine' : 'home.youOweLine', { name: pair.name, amount: formatCurrency(pair.amount, currency) })}`
-              : `${expense.description}, ${paidLine}${showsShare ? `, ${t('home.yourShare')} ${formatCurrency(myShare, currency)}` : `, ${t('expenses.notInvolved')}`}`}
+            accessibilityLabel={`${expense.description}, ${paidLine}, ${t(pair.owedToMe ? 'home.owesYouLine' : 'home.youOweLine', { name: pair.name, amount: formatCurrency(pair.amount, currency) })}`}
             accessibilityState={{ expanded }}
           />
         ) : (
           <ListRow
+            leading={<Avatar name={paidByName} uri={paidByAvatar} size={36} />}
             title={expense.description}
             subtitle={`${t('expenses.paidBy')} ${paidByName}`}
             separator={!expanded}

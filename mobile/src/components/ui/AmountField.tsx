@@ -3,7 +3,7 @@ import React from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { AppText } from '../AppText';
 import { cleanAmountInput } from '../../utils/money';
-import { useThemeColors, fontSizes, fontWeights, spacing, DISPLAY_MAX_FONT_SCALE } from '../../theme';
+import { display, useThemeColors, fontSizes, spacing, DISPLAY_MAX_FONT_SCALE } from '../../theme';
 
 type AmountFieldProps = {
   value: string;
@@ -123,10 +123,10 @@ const styles = StyleSheet.create({
     marginTop: spacing.xxs,
   },
   symbol: {
-    fontWeight: fontWeights.semibold,
+    ...display.bold,
   },
   input: {
-    fontWeight: fontWeights.bold,
+    ...display.heavy,
     letterSpacing: -1.5,
     fontVariant: ['tabular-nums'],
     textAlign: 'center',

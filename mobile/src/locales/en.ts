@@ -258,6 +258,8 @@ export default {
     fromPerson: 'From %{name}',
     morePeople: '%{count} more',
     settledShort: 'Settled',
+    nobodyOwes: 'Nobody owes anything',
+    everyoneTogether: 'Everyone together',
     youOwePerson: 'You owe %{name}',
     owesYouPerson: '%{name} owes you',
     settledHero: 'All settled',

@@ -20,7 +20,7 @@ import { HouseholdMember } from '../../api/householdsApi';
 import { FormScreen, FormHeader, NameField, FormRow, FormFooter } from '../../components/ui/Form';
 import { ChipRow } from '../../components/ui/ChipRow';
 import { AppText } from '../../components/AppText';
-import { useThemeColors, useTheme, fontWeights, spacing } from '../../theme';
+import { display, useThemeColors, useTheme, fontWeights, spacing } from '../../theme';
 import { CheckCircle } from '../../components/ui/ListRow';
 import { Icon } from '../../components/ui/Icon';
 import { startOfWeek, format } from 'date-fns';
@@ -324,7 +324,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
   deleteText: { fontSize: 17, color: colors.danger },
   label: {
     fontSize: 20,
-    fontWeight: fontWeights.bold,
+    ...display.bold,
     color: colors.text,
     marginTop: spacing.xl,
     marginBottom: spacing.sm,

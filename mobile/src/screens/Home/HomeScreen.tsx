@@ -1,7 +1,7 @@
 import type { ScrollViewInstance } from 'react-native';
 import { fetchHomeDashboard, homeDashboardKey, HomeDashboardSnapshot } from '../../api/homeDashboard';
-import React, { useEffect, useState, useRef, useMemo } from 'react';
-import { Alert, View, StyleSheet, ScrollView, RefreshControl, useWindowDimensions } from 'react-native';
+import React, { useEffect, useState, useRef } from 'react';
+import { View, StyleSheet, ScrollView, RefreshControl } from 'react-native';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { AppText } from '../../components/AppText';
 import { Icon } from '../../components/ui/Icon';
@@ -16,21 +16,21 @@ import { PairwiseBalance, HomeExpenseSummary } from '../../api/expensesApi';
 import { choresApi, ChoreRotation } from '../../api/choresApi';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { HeaderIconButton } from '../../components/ui/ScreenHeader';
-import { Circles, CIRCLES_HEIGHT } from '../../components/Home/Circles';
+import { Paper, ReceiptCut, ReceiptLine, SettledStamp } from '../../components/ui/Receipt';
 import { CreateHouseholdSheet } from '../../components/Household/CreateHouseholdSheet';
 import { HouseholdSheet } from '../../components/Household/HouseholdSheet';
 import { CheckCircle, ListRow, RowIcon } from '../../components/ui/ListRow';
-import { circleLayout, CirclePerson } from '../../utils/circleLayout';
 import { useChoreCompletion } from '../../hooks/useChoreCompletion';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Amount } from '../../components/ui/Amount';
 import { Avatar } from '../../components/ui/Avatar';
 import { LoadingSkeleton } from '../../components/LoadingSkeleton';
+import { firstNameOf } from '../../utils/firstName';
 import { formatCurrency } from '../../utils/formatCurrency';
 import { getChoreAssigneeAt, isPeriodCompleted } from '../../utils/choreSchedule';
 import { getDateFnsLocale, toBcp47Locale, shortDatePattern } from '../../utils/dateLocales';
 import { useHouseholdCurrency } from '../../utils/useHouseholdCurrency';
-import { useThemeColors, fontSizes, fontWeights, spacing, radii, TAB_BAR_HEIGHT, DISPLAY_MAX_FONT_SCALE } from '../../theme';
+import { display, useThemeColors, fontSizes, spacing, radii, TAB_BAR_HEIGHT, DISPLAY_MAX_FONT_SCALE } from '../../theme';
 import { differenceInCalendarDays, format, parseISO } from 'date-fns';
 import { getCached, dedupedFetch, DEFAULT_STALE_TIME_MS } from '../../utils/queryCache';
 
@@ -43,7 +43,6 @@ export const HomeScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const { selectedHousehold, setSelectedHousehold, refreshHousehold } = useHousehold();
   const { user } = useAuth();
-  const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const colors = useThemeColors();
   const { t, language } = useLanguage();
@@ -172,7 +171,7 @@ export const HomeScreen: React.FC = () => {
   const getUserName = (userId: string): string => {
     if (!selectedHousehold) return 'Unknown';
     const member = selectedHousehold.members.find(m => m._id === userId);
-    return member?.name || 'Unknown';
+    return member?.name || String(t('common.someone'));
   };
 
   const getUserAvatar = (userId: string): string | undefined => {
@@ -180,6 +179,13 @@ export const HomeScreen: React.FC = () => {
     const member = selectedHousehold.members.find(m => m._id === userId);
     return member?.avatarUrl;
   };
+
+  // The stamp comes down only when the last debt is paid in front of you, not each time Home opens.
+  const openCount = balances.filter((b) => b.amount >= 0.005 && (b.fromUserId === user?._id || b.toUserId === user?._id)).length;
+  const [seen, setSeen] = useState({ householdId, openCount, justSettled: false });
+  if (seen.householdId !== householdId || seen.openCount !== openCount) {
+    setSeen({ householdId, openCount, justSettled: seen.householdId === householdId && seen.openCount > 0 && openCount === 0 });
+  }
 
   // Calculate stats
   const { share: shareInvite, copy: copyInvite } = useInvite();
@@ -223,26 +229,6 @@ export const HomeScreen: React.FC = () => {
   const setupExpenseDone = (homeSummary?.expenseCount ?? 0) > 0;
   const setupShoppingDone = shoppingStats.total > 0;
 
-  // The household as circles: everyone in it, plus anyone who left with money still open.
-  const members = selectedHousehold?.members;
-  const circlePeople = useMemo<CirclePerson[]>(() => {
-    const me = user?._id;
-    const openWith = new Map(balances
-      .filter((b) => b.fromUserId === me || b.toUserId === me)
-      .map((b) => [b.toUserId === me ? b.fromUserId : b.toUserId, { amount: b.amount, owedToMe: b.toUserId === me }]));
-    const people: CirclePerson[] = (members ?? []).map((m) => ({ id: m._id, name: m.name, avatar: m.avatarUrl, me: m._id === me, ...openWith.get(m._id) }));
-    openWith.forEach((open, id) => {
-      if (!people.some((p) => p.id === id)) people.push({ id, name: 'Unknown', ...open });
-    });
-    return people;
-  }, [members, balances, user?._id]);
-  const circlesWidth = width - spacing.xl * 2;
-  const hiddenBalances = useMemo(() => circleLayout(circlePeople, circlesWidth, CIRCLES_HEIGHT).hidden, [circlePeople, circlesWidth]);
-
-  const openBalances = () => {
-    navigation.navigate('Expenses');
-  };
-
   const openHousehold = (household: Household) => {
     setSelectedHousehold(household);
     // Reset, so no tab keeps showing the previous household.
@@ -282,8 +268,13 @@ export const HomeScreen: React.FC = () => {
       : net > 0
         ? t('home.youAreOwed')
         : t('home.youOwe');
-  // Each person's circle speaks for itself.
-  const spokenBalance = [heroLabel, settled ? null : formatCurrency(Math.abs(net), currency)].filter(Boolean).join('. ');
+  const openPeople = myBalances.filter((b) => b.amount >= 0.005);
+  const settledPeople = selectedHousehold.members.filter((m) => m._id !== user?._id && !openPeople.some((b) => b.otherId === m._id));
+  // First names, unless two people share one.
+  const firstNames = selectedHousehold.members.map((m) => firstNameOf(m.name));
+  const shortName = (name: string) => (firstNames.filter((n) => n === firstNameOf(name)).length > 1 ? name : firstNameOf(name));
+  // Living alone so far: the receipt carries the invitation instead.
+  const alone = openPeople.length === 0 && settledPeople.length === 0;
 
   // A chore ticked here stays, checked, until the screen is left, so a mis-tap can be undone.
   const myChores = user
@@ -305,12 +296,11 @@ export const HomeScreen: React.FC = () => {
 
   const openPerson = (userId: string) => navigation.getParent()?.navigate('Person', { userId, balances }, { pop: true });
   // With one person to settle with there is nothing to pick.
-  const openPeople = myBalances.filter((b) => b.amount >= 0.005);
   const openSettleUp = () =>
     openPeople.length === 1 ? openPerson(openPeople[0].otherId) : navigation.getParent()?.navigate('SettleUp', undefined, { pop: true });
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.canvas }]}>
+    <View style={[styles.root, { backgroundColor: colors.ground }]}>
       <ScrollView
         ref={scrollRef}
         style={styles.root}
@@ -347,65 +337,77 @@ export const HomeScreen: React.FC = () => {
 
           {/* No snapshot yet (still loading, or the first load failed): don't claim a balance we never received. */}
           {initialLoading || !homeSummary ? (
-            <View style={styles.hero}>
+            <Paper>
+              {[0, 1, 2].map((i) => <LoadingSkeleton key={i} height={24} style={{ marginVertical: 13 }} />)}
+              <ReceiptCut />
               <LoadingSkeleton width={90} height={18} />
-              <LoadingSkeleton width={210} height={54} style={{ marginTop: spacing.sm }} />
-              <View style={{ height: CIRCLES_HEIGHT }} />
-            </View>
-          ) : showSetup ? (
-            <>
-              <View style={styles.hero}>
-                <AppText style={[styles.heroLabel, { color: colors.textSecondary }]}>{t('home.setupInviteTitle')}</AppText>
-                {selectedHousehold.joinCode ? (
-                  <View style={styles.codeRow}>
-                    <AppText
-                      style={[styles.heroCode, { color: colors.text }]}
-                      numberOfLines={1}
-                      adjustsFontSizeToFit
-                      maxFontSizeMultiplier={DISPLAY_MAX_FONT_SCALE}
-                      selectable
-                    >
-                      {selectedHousehold.joinCode}
-                    </AppText>
-                    <HeaderIconButton icon="copy" accessibilityLabel={t('home.setupCopyCode')} onPress={copyInvite} />
-                  </View>
-                ) : null}
-              </View>
-              <View style={styles.circles}>
-                <Circles people={circlePeople} currency={currency} width={circlesWidth} />
-              </View>
-            </>
-          ) : (
-            <>
-            <PressableScale
-              onPress={openBalances}
-              pressedScale={1}
-              accessibilityRole="button"
-              accessibilityLabel={spokenBalance}
-              accessibilityHint={t('home.balanceSummary')}
-            >
-              <View style={styles.hero}>
-                <AppText style={[styles.heroLabel, { color: colors.textSecondary }]}>
-                  {settled ? t('home.settledHeroLabel') : heroLabel}
-                </AppText>
-                {settled ? (
+              <LoadingSkeleton width={210} height={60} style={{ marginVertical: spacing.sm }} />
+            </Paper>
+          ) : showSetup || alone ? (
+            <Paper>
+              {settledPeople.map((m) => (
+                <ReceiptLine key={m._id} leading={<Avatar name={m.name} uri={m.avatarUrl} size={36} />} label={m.name} value={0} currency={currency} accessibilityLabel={m.name} />
+              ))}
+              {settledPeople.length > 0 ? <ReceiptCut /> : null}
+              <AppText style={[styles.totalLabel, { color: colors.textSecondary }]}>{t('home.setupInviteTitle')}</AppText>
+              {selectedHousehold.joinCode ? (
+                <View style={styles.codeRow}>
                   <AppText
-                    style={[styles.heroSettled, { color: colors.text }]}
+                    style={[styles.code, { color: colors.text }]}
                     numberOfLines={1}
                     adjustsFontSizeToFit
                     maxFontSizeMultiplier={DISPLAY_MAX_FONT_SCALE}
+                    selectable
                   >
-                    {t('home.settledHero')}
+                    {selectedHousehold.joinCode}
                   </AppText>
-                ) : (
-                  <Amount value={Math.abs(net)} currency={currency} size={60} fit />
-                )}
-              </View>
-            </PressableScale>
-            <View style={styles.circles}>
-              <Circles people={circlePeople} currency={currency} width={circlesWidth} onPersonPress={openPerson} />
-            </View>
-            </>
+                  <HeaderIconButton icon="copy" accessibilityLabel={t('home.setupCopyCode')} onPress={copyInvite} />
+                </View>
+              ) : null}
+              <PrimaryButton title={t('home.setupShareInvite')} onPress={shareInvite} style={styles.paperButton} />
+            </Paper>
+          ) : (
+            <Paper>
+              {openPeople.map((b) => (
+                <ReceiptLine
+                  key={b.otherId}
+                  leading={<Avatar name={b.name} uri={b.avatar} size={36} />}
+                  label={t(b.owedToMe ? 'home.owesYouPerson' : 'home.youOwePerson', { name: shortName(b.name) })}
+                  value={b.amount}
+                  currency={currency}
+                  minus={!b.owedToMe}
+                  onPress={() => openPerson(b.otherId)}
+                  accessibilityLabel={t(b.owedToMe ? 'home.owesYouLine' : 'home.youOweLine', { name: b.name, amount: formatCurrency(b.amount, currency) })}
+                />
+              ))}
+              {settledPeople.map((m) => (
+                <ReceiptLine
+                  key={m._id}
+                  leading={<Avatar name={m.name} uri={m.avatarUrl} size={36} />}
+                  label={shortName(m.name)}
+                  value={0}
+                  currency={currency}
+                  quiet={!settled}
+                  onPress={() => openPerson(m._id)}
+                  accessibilityLabel={`${m.name}, ${t('home.settledShort')}`}
+                />
+              ))}
+              <ReceiptCut />
+              {settled ? (
+                <>
+                  <AppText style={[styles.totalLabel, { color: colors.textSecondary }]}>{t('home.nobodyOwes')}</AppText>
+                  <SettledStamp key={householdId} label={t('home.settledShort')} land={seen.justSettled} />
+                </>
+              ) : (
+                <>
+                  <View accessible accessibilityLabel={`${heroLabel}. ${formatCurrency(Math.abs(net), currency)}`}>
+                    <AppText style={[styles.totalLabel, { color: colors.textSecondary }]}>{heroLabel}</AppText>
+                    <Amount value={Math.abs(net)} currency={currency} size={68} fit />
+                  </View>
+                  <PrimaryButton title={t('home.settleUp')} onPress={openSettleUp} style={styles.paperButton} />
+                </>
+              )}
+            </Paper>
           )}
         </View>
 
@@ -425,7 +427,6 @@ export const HomeScreen: React.FC = () => {
 
           {showSetup ? (
             <>
-              <PrimaryButton title={t('home.setupShareInvite')} onPress={shareInvite} style={styles.settleButton} />
               <View style={styles.list}>
                 <ListRow
                   leading={<RowIcon name={setupExpenseDone ? 'check-circle' : 'money'} />}
@@ -443,17 +444,6 @@ export const HomeScreen: React.FC = () => {
                   onPress={() => navigation.navigate('Shopping')}
                 />
               </View>
-            </>
-          ) : null}
-
-          {!initialLoading && homeSummary && !settled ? (
-            <>
-              <PrimaryButton title={t('home.settleUp')} onPress={openSettleUp} style={styles.settleButton} />
-              {hiddenBalances > 0 ? (
-                <PressableScale onPress={openBalances} accessibilityRole="button" style={styles.moreButton}>
-                  <AppText style={[styles.moreText, { color: colors.primary }]}>{t('home.morePeople', { count: hiddenBalances })}</AppText>
-                </PressableScale>
-              ) : null}
             </>
           ) : null}
 
@@ -520,6 +510,7 @@ const styles = StyleSheet.create({
   bodyText: { fontSize: fontSizes.md, textAlign: 'center' },
   scrollContent: { flexGrow: 1 },
   topRow: {
+    marginBottom: spacing.md,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -528,20 +519,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
   },
   switcher: { flexDirection: 'row', alignItems: 'center', gap: spacing.xxs + 2, minHeight: 44, flexShrink: 1 },
-  switcherText: { fontSize: fontSizes.xxl, fontWeight: fontWeights.bold, letterSpacing: -0.5, flexShrink: 1 },
+  switcherText: { fontSize: fontSizes.xxl, ...display.heavy, letterSpacing: -0.5, flexShrink: 1 },
   profileButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  hero: { paddingTop: spacing.xl, paddingHorizontal: spacing.xl },
-  heroLabel: { fontSize: 17, lineHeight: 23 },
-  heroSettled: { fontSize: 52, lineHeight: 72, fontWeight: fontWeights.bold, letterSpacing: -1.6 },
+  totalLabel: { fontSize: 17, lineHeight: 23 },
   codeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
-  heroCode: { fontSize: 52, lineHeight: 72, fontWeight: fontWeights.bold, letterSpacing: 1, flexShrink: 1 },
-  circles: { paddingHorizontal: spacing.xl, paddingTop: spacing.lg, paddingBottom: spacing.xl },
+  code: { fontSize: 48, lineHeight: 66, ...display.heavy, letterSpacing: 1, flexShrink: 1 },
+  paperButton: { marginTop: spacing.sm, marginBottom: spacing.xxs },
   field: { flexGrow: 1, paddingBottom: TAB_BAR_HEIGHT },
-  settleButton: { marginHorizontal: spacing.xl, borderRadius: 26, minHeight: 52 },
-  moreButton: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  moreText: { fontSize: 15, fontWeight: fontWeights.semibold },
   list: { paddingTop: spacing.sm },
   errorBanner: {
+    marginTop: spacing.md,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,

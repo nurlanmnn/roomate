@@ -23,7 +23,7 @@ import type { AddressLocation } from '../../api/geoApi';
 import { Group, GroupRow, FieldRow, GroupFooter, SectionHeading } from '../../components/ui/Group';
 import { ToggleRow } from '../../components/Settings/ToggleRow';
 import { MemberRow } from '../../components/Settings/MemberRow';
-import { useThemeColors, fontWeights, spacing } from '../../theme';
+import { display, useThemeColors, fontWeights, spacing } from '../../theme';
 import { TEXT_LIMITS } from '../../constants/limits';
 
 export const HouseholdSettingsScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
@@ -676,7 +676,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) =>
     },
     inviteCode: {
       fontSize: 20,
-      fontWeight: fontWeights.bold,
+      ...display.bold,
       letterSpacing: 2,
       fontVariant: ['tabular-nums'],
       color: colors.text,

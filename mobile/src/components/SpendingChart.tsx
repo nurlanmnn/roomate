@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 import { useLanguage } from '../context/LanguageContext';
-import { fontSizes, fontWeights, radii, spacing, useThemeColors } from '../theme';
+import { display, fontSizes, fontWeights, radii, spacing, useThemeColors } from '../theme';
 import { toBcp47Locale } from '../utils/dateLocales';
 import { useHouseholdCurrency } from '../utils/useHouseholdCurrency';
 import { AppText } from './AppText';
@@ -138,7 +138,7 @@ export const SpendingChart: React.FC<SpendingChartProps> = ({
     },
     sectionTitle: {
       fontSize: 20,
-      fontWeight: fontWeights.bold,
+      ...display.bold,
       color: colors.text,
       marginBottom: spacing.md,
     },

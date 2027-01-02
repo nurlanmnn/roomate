@@ -17,7 +17,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useHousehold } from '../../context/HouseholdContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { useReportPopup } from '../../hooks/useOpenPopups';
-import { fontWeights, spacing, useReduceMotion, useThemeColors } from '../../theme';
+import { display, fontWeights, spacing, useReduceMotion, useThemeColors } from '../../theme';
 import { formatDate } from '../../utils/dateHelpers';
 import { getDateFnsLocale } from '../../utils/dateLocales';
 import { dedupedFetch, getCached } from '../../utils/queryCache';
@@ -144,7 +144,7 @@ export const SettlementHistoryScreen: React.FC<{ navigation: any; }> = () => {
         },
         dayHeading: {
           fontSize: 20,
-          fontWeight: fontWeights.bold,
+          ...display.bold,
           color: colors.text,
           paddingHorizontal: spacing.xl,
           paddingTop: spacing.xl,

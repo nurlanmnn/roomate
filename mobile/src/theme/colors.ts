@@ -1,6 +1,7 @@
 /**
- * Quiet list palette: a plain ground, one cobalt accent, ink text. Red and green only ever mark
- * the direction of money, and always next to words that say the same thing.
+ * Quiet list palette: a plain ground, one cobalt accent, ink text. Money is written on
+ * receipts: white `paper` lying on the blue `ground`. Red and green only ever mark the direction of
+ * money, and always next to words that say the same thing.
  *
  * `primary` is the interactive tint: safe as text or icon on `background` and `tint`, and as a
  * fill behind `onPrimary`. `tint` is the soft field (settled circles, icon buttons, sheets' chips).
@@ -11,6 +12,10 @@ const lightColors = {
   backgroundGradient: ['#FFFFFF', '#FFFFFF'],
   // Quiet list: plain ground, the soft field, and the floating tab bar.
   canvas: '#FFFFFF',
+  ground: '#E3E9F7',
+  paper: '#FFFFFF',
+  /** Behind initials: shows on paper and on the ground. */
+  initials: '#C8D4F7',
   tint: '#EEF1F9',
   tabBar: '#FFFFFF',
   tabActive: '#E6EBF8',
@@ -74,6 +79,9 @@ const darkColors: typeof lightColors = {
   background: '#0D1122',
   backgroundGradient: ['#0D1122', '#0D1122'],
   canvas: '#0D1122',
+  ground: '#0D1122',
+  paper: '#1D2544',
+  initials: '#2C3A78',
   tint: '#181E36',
   tabBar: '#262E4D',
   tabActive: '#38426B',
