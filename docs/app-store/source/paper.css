@@ -1,0 +1,9 @@
+/* Shared by every store picture: the app's own title font, colours and torn paper. */
+@font-face{font-family:Gabarito;font-weight:700;src:url(../../../mobile/assets/fonts/Gabarito-Bold.ttf)}
+@font-face{font-family:Gabarito;font-weight:800;src:url(../../../mobile/assets/fonts/Gabarito-ExtraBold.ttf)}
+*{margin:0;box-sizing:border-box}
+body{position:relative;overflow:hidden;font-family:Gabarito;font-weight:800;color:#10151F;-webkit-font-smoothing:antialiased}
+.phone{position:absolute;background:#0b0d14;box-shadow:0 0 0 3px rgba(255,255,255,.16),0 60px 120px rgba(13,17,34,.3)}
+.phone img{width:100%;height:100%;display:block}
+.line{display:flex;align-items:baseline}
+.line i{flex:1;margin:0 .35em;height:.09em;background:radial-gradient(circle closest-side,#9AA3B8 92%,transparent) 0 0/.24em .09em repeat-x}

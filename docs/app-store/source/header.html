@@ -1,5 +1,6 @@
-<!doctype html><meta charset=utf-8><style>*{margin:0;box-sizing:border-box}body{position:relative;overflow:hidden;font-family:-apple-system,"SF Pro Display",system-ui;-webkit-font-smoothing:antialiased;background:#1D3BA8}.c{position:absolute;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;letter-spacing:-.03em}h1{position:absolute;font-weight:700;letter-spacing:-.035em;line-height:1.03;color:#fff;white-space:pre-line}.f{position:absolute;background:#0b0d14;box-shadow:0 0 0 3px rgba(255,255,255,.16),0 60px 140px rgba(13,17,34,.35)}.f img{width:100%;height:100%;display:block} body{width:3840px;height:1646px}</style><body><script>
-// x, y, diameter, fill, text colour, label, font size. Safe area: x 1097-2743, y 493-1154
-const C=[[420,1250,1300,'#2A49B8'],[3500,330,1240,'#2A49B8'],[820,260,420,'#3452C4'],[3150,1420,560,'#3452C4'],
-[1384,923,430,'#93A8FF','#0D1122','Chores',106],[2479,903,470,'#DCE3F8','#0D1122','Groceries',98],[1920,823,660,'#fff','#1D3BA8','Bills',250]];
-document.body.innerHTML+=C.map(c=>'<div class=c style="left:'+(c[0]-c[2]/2)+'px;top:'+(c[1]-c[2]/2)+'px;width:'+c[2]+'px;height:'+c[2]+'px;background:'+c[3]+';color:'+c[4]+';font-size:'+c[6]+'px">'+(c[5]||'')+'</div>').join('')</script>
+<!doctype html><meta charset=utf-8><link rel=stylesheet href=paper.css><style>body{width:3840px;height:1646px;background:#1D3BA8}
+.r{position:absolute;left:1180px;top:496px;width:1480px;font-size:104px;line-height:1.28}.r b{font-weight:800}.cut{height:8px;margin:34px 0 30px;background:repeating-linear-gradient(90deg,#CBD3E6 0 34px,transparent 34px 58px)}
+.line span{font-weight:700}.t{font-size:150px;line-height:1.1}</style><body><script src=paper.js></script><script>
+// Safe area: x 1097-2743, y 493-1154
+const row=(a,b,c='')=>`<div class="line ${c}"><span>${a}</span><i></i><b>${b}</b></div>`;
+document.body.innerHTML+=paper(1080,0,1680,1190,[84,58])+`<div class=r>${row('Rent','$1,500.00')}${row('Internet','$60.00')}${row('Groceries','$96.00')}<div class=cut></div>${row('Your share','$552.00','t')}</div>`</script>
