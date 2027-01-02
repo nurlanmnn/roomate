@@ -52,6 +52,8 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
     return result;
   }, [isWeek, selectedDate, currentMonth]);
 
+  const weeks = Array.from({ length: days.length / 7 }, (_, i) => days.slice(i * 7, i * 7 + 7));
+
   const moveWeek = useCallback((direction: number) => {
     onSelectDate(addDays(selectedDate, direction * 7));
   }, [selectedDate, onSelectDate]);
@@ -117,8 +119,9 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                 ))}
               </View>
             ) : null}
-            <View style={styles.daysGrid}>
-              {days.map((day) => {
+            {weeks.map((week) => (
+            <View key={week[0].toISOString()} style={styles.week}>
+              {week.map((day) => {
                 const key = format(day, 'yyyy-MM-dd');
                 const selected = isSameDay(day, selectedDate);
                 const today = isToday(day);
@@ -170,6 +173,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                 );
               })}
             </View>
+            ))}
           </View>
         </ScrollView>
       </View>
@@ -185,8 +189,9 @@ const styles = StyleSheet.create({
   navButton: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   weekDays: { flexDirection: 'row', marginBottom: spacing.xxs },
   weekday: { fontSize: 13, textAlign: 'center', width: '100%', paddingHorizontal: 1 },
-  column: { width: '14.285714%' },
-  daysGrid: { flexDirection: 'row', flexWrap: 'wrap' },
+  // A row per week: seven rounded widths in one wrapping grid pushed Sunday to the next line on narrow phones.
+  column: { flex: 1, minWidth: 0 },
+  week: { flexDirection: 'row' },
   dayButton: { minHeight: 52, alignItems: 'center', justifyContent: 'center', paddingVertical: 2 },
   dayCircle: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   dayText: { fontSize: 18 },

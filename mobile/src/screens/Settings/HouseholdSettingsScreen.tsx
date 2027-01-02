@@ -461,7 +461,7 @@ export const HouseholdSettingsScreen: React.FC<{ navigation: any }> = ({ navigat
   }
 
   return (
-    <SanctuaryScreenShell edges={['bottom']} innerStyle={styles.container}>
+    <SanctuaryScreenShell edges={[]} innerStyle={styles.container}>
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}

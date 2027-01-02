@@ -29,7 +29,7 @@ export const MonthlyTrendChart = ({ monthlyTrend }: MonthlyTrendChartProps) => {
   };
 
   return (
-    <View style={styles.section}>
+    <View>
       <AppText accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{t('monthlyTrend.title')}</AppText>
       <ChipRow
         inset={0}
@@ -72,7 +72,6 @@ export const MonthlyTrendChart = ({ monthlyTrend }: MonthlyTrendChartProps) => {
 };
 
 const styles = StyleSheet.create({
-  section: { paddingVertical: spacing.md, marginBottom: spacing.md },
   title: { fontSize: 20, ...display.bold, marginBottom: spacing.md },
   summary: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, paddingVertical: spacing.md },
   secondary: { fontSize: fontSizes.sm, flexShrink: 1 },

@@ -1,26 +1,26 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Pressable, StyleSheet, View, ViewStyle } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { Animated, Pressable, StyleSheet, useWindowDimensions, View, ViewStyle } from 'react-native';
 import Svg, { Line, Path } from 'react-native-svg';
 import { AppText } from '../AppText';
 import { Amount } from './Amount';
-import { display, fontWeights, spacing, spring, useReduceMotion, useThemeColors } from '../../theme';
+import { display, PaperContext, fontWeights, spacing, spring, useReduceMotion, useThemeColors } from '../../theme';
 
 /** Side padding of the paper, and how far a torn tooth hangs down. */
 const PAPER_PADDING = 22;
 const TOOTH = { width: 20, depth: 9 };
 
-/** A torn lower edge: closes a receipt. */
+/** A torn lower edge: closes a receipt. Whole teeth, stretched to the paper's width, so nothing has to be measured first. */
 const TornEdge: React.FC = () => {
   const colors = useThemeColors();
-  const [width, setWidth] = useState(0);
-  const count = Math.max(1, Math.round(width / TOOTH.width));
-  const step = width / count;
+  const { width } = useWindowDimensions();
+  const count = Math.max(1, Math.round((width - spacing.xl * 2) / TOOTH.width));
+  const height = TOOTH.depth + 1;
   // Starts above the edge, so no line shows between the paper and its teeth.
-  const teeth = Array.from({ length: count }, (_, i) => `L${(i + 0.5) * step} ${TOOTH.depth + 1}L${(i + 1) * step} 1`).join('');
+  const teeth = Array.from({ length: count }, (_, i) => `L${i + 0.5} ${height}L${i + 1} 1`).join('');
   return (
-    <View style={styles.torn} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
-      {width > 0 ? <Svg width={width} height={TOOTH.depth + 1}><Path d={`M0 0V1${teeth}V0Z`} fill={colors.paper} /></Svg> : null}
-    </View>
+    <Svg width="100%" height={height} viewBox={`0 0 ${count} ${height}`} preserveAspectRatio="none" style={styles.torn}>
+      <Path d={`M0 0V1${teeth}V0Z`} fill={colors.paper} />
+    </Svg>
   );
 };
 
@@ -35,8 +35,10 @@ export const Paper: React.FC<{ part?: 'whole' | 'top' | 'middle' | 'end'; childr
   const first = part === 'whole' || part === 'top';
   const last = part === 'whole' || part === 'end';
   return (
-    <View style={styles.paper}>
+    <View style={[styles.paper, !first && styles.joined]}>
+      <PaperContext.Provider value>
       <View style={[{ backgroundColor: colors.paper }, first && styles.first, last && styles.last, part !== 'middle' && styles.padded, style]}>{children}</View>
+      </PaperContext.Provider>
       {last ? <TornEdge /> : null}
     </View>
   );
@@ -56,10 +58,14 @@ type ReceiptLineProps = {
   label: string;
   /** Under the label, in small print. */
   note?: string;
+  /** What a tap opens, when it isn't obvious. */
+  link?: string;
   value?: number;
   currency?: string | null;
   /** Takes money off the total: shown with a minus. */
   minus?: boolean;
+  /** In the history with one person: which way it moved the balance, in sign and colour. */
+  direction?: 'owed' | 'owe';
   /** Words in place of an amount. */
   text?: string;
   leading?: React.ReactNode;
@@ -74,7 +80,7 @@ type ReceiptLineProps = {
 
 /** One line of a receipt: what it is, dots, and how much. */
 export const ReceiptLine: React.FC<ReceiptLineProps> = ({
-  label, note, value, currency, minus, text, leading, total, quiet, padded, onPress, accessibilityLabel, expanded,
+  label, note, link, value, currency, minus, direction, text, leading, total, quiet, padded, onPress, accessibilityLabel, expanded,
 }) => {
   const colors = useThemeColors();
   const ink = quiet ? colors.textSecondary : colors.text;
@@ -92,10 +98,11 @@ export const ReceiptLine: React.FC<ReceiptLineProps> = ({
           {text !== undefined ? (
             <AppText style={[styles.text, { color: colors.textSecondary }]}>{text}</AppText>
           ) : (
-            <Amount value={value ?? 0} currency={currency} size={total ? 30 : 19} direction={minus ? 'owe' : 'neutral'} color={ink} face="display" fit style={styles.amount} />
+            <Amount value={value ?? 0} currency={currency} size={total ? 30 : 19} direction={direction ?? (minus ? 'owe' : 'neutral')} color={direction ? undefined : ink} face="display" fit style={styles.amount} />
           )}
         </View>
         {note ? <AppText style={[styles.note, { color: colors.textSecondary }]}>{note}</AppText> : null}
+        {link ? <AppText style={[styles.note, { color: colors.primary }]}>{link}</AppText> : null}
       </View>
     </View>
   );
@@ -114,7 +121,7 @@ export const ReceiptLine: React.FC<ReceiptLineProps> = ({
 };
 
 /** "Settled", stamped across the foot of the receipt. It comes down when the last debt is paid while you watch. */
-export const SettledStamp: React.FC<{ label: string; land: boolean }> = ({ label, land }) => {
+export const SettledStamp: React.FC<{ label: string; land: boolean; delay?: number }> = ({ label, land, delay = 350 }) => {
   const colors = useThemeColors();
   const reduceMotion = useReduceMotion();
   const down = useRef(new Animated.Value(land ? 0 : 1)).current;
@@ -125,12 +132,12 @@ export const SettledStamp: React.FC<{ label: string; land: boolean }> = ({ label
     }
     down.setValue(0);
     const drop = Animated.sequence([
-      Animated.delay(350),
+      Animated.delay(delay),
       Animated.spring(down, spring({ dampingRatio: 0.62, response: 0.3 }, { toValue: 1, restDisplacementThreshold: 0.005, restSpeedThreshold: 0.01 })),
     ]);
     drop.start();
     return () => drop.stop();
-  }, [land, reduceMotion, down]);
+  }, [land, delay, reduceMotion, down]);
   return (
     <View style={styles.stampArea} accessible accessibilityLabel={label}>
       <Animated.View
@@ -148,10 +155,12 @@ export const SettledStamp: React.FC<{ label: string; land: boolean }> = ({ label
 
 const styles = StyleSheet.create({
   paper: { marginHorizontal: spacing.xl },
+  // A point over the piece above, or the ground shows through as a hairline between them.
+  joined: { marginTop: -1, paddingTop: 1 },
   padded: { paddingHorizontal: PAPER_PADDING },
   first: { paddingTop: 18 },
   last: { paddingBottom: 14 },
-  torn: { height: TOOTH.depth + 1, marginTop: -1 },
+  torn: { marginTop: -1 },
   cut: { marginVertical: 12 },
   line: { flexDirection: 'row', alignItems: 'center', gap: 11, paddingVertical: 7 },
   personLine: { minHeight: 50 },

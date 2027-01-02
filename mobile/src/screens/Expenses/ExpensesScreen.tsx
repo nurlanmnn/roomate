@@ -1,5 +1,5 @@
 import { useFocusEffect } from '@react-navigation/native';
-import { format, isThisYear, parseISO, type Locale } from 'date-fns';
+import { format, parseISO } from 'date-fns';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -21,6 +21,7 @@ import { SpendingChart } from '../../components/SpendingChart';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { LoadFailed } from '../../components/ui/LoadFailed';
 import { Icon } from '../../components/ui/Icon';
+import { monthTitle } from '../../utils/monthTitle';
 import { Paper, ReceiptCut, ReceiptLine } from '../../components/ui/Receipt';
 import { HeaderIconButton } from '../../components/ui/ScreenHeader';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -52,6 +53,7 @@ const EXPENSES_PAGE_SIZE = 30;
 type ExpenseListRow =
   | { kind: 'groupHeader'; title: string; }
   /** The foot of a month's receipt. Totals only once all of its bills are loaded. */
+  | { kind: 'edge'; part: 'top' | 'end'; }
   | { kind: 'monthEnd'; month: string; share?: number; together?: number; }
   | { kind: 'expense'; expense: Expense; };
 
@@ -62,16 +64,11 @@ type ExpensesSnapshot = {
   mode: boolean; // true === full list, false === paginated first page
 };
 
-/** "December"; with the year once it is not this one. Spanish and French months are lowercase in date-fns. */
-const monthTitle = (date: Date, locale: Locale) => {
-  const text = format(date, isThisYear(date) ? 'LLLL' : 'LLLL yyyy', { locale });
-  return text.charAt(0).toUpperCase() + text.slice(1);
-};
-
 const screen = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, minHeight: 48, paddingHorizontal: spacing.xl },
   title: { fontSize: fontSizes.xxl, ...display.heavy, letterSpacing: -0.5, flexShrink: 1 },
   actions: { flexDirection: 'row', gap: spacing.xs },
+  edge: { paddingTop: spacing.xxs, paddingBottom: spacing.xxs },
   month: { fontSize: 30, lineHeight: 38, ...display.heavy, letterSpacing: -0.6 },
   monthGap: { height: spacing.lg },
   statusBar: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10 },
@@ -99,7 +96,7 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
       StyleSheet.create({
         container: {
           flex: 1,
-          backgroundColor: details ? colors.background : colors.ground,
+          backgroundColor: colors.canvas,
         },
         scrollView: {
           flex: 1,
@@ -665,8 +662,9 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
       close(!hasMorePages);
       return rows;
     }
+    if (displayedFilteredExpenses.length === 0) return [];
     if (filters.groupBy === 'none') {
-      const rows: ExpenseListRow[] = [];
+      const rows: ExpenseListRow[] = [{ kind: 'edge', part: 'top' }];
       let lastDate = '';
       displayedFilteredExpenses.forEach(expense => {
         const title = parseISO(expense.date).toLocaleDateString(toBcp47Locale(language), { year: 'numeric', month: 'long', day: 'numeric' });
@@ -674,13 +672,15 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
         rows.push({ kind: 'expense', expense });
         lastDate = title;
       });
+      rows.push({ kind: 'edge', part: 'end' });
       return rows;
     }
-    const rows: ExpenseListRow[] = [];
+    const rows: ExpenseListRow[] = [{ kind: 'edge', part: 'top' }];
     Object.entries(groupedExpenses).forEach(([title, group]) => {
       rows.push({ kind: 'groupHeader', title });
       group.forEach((e) => rows.push({ kind: 'expense', expense: e }));
     });
+    rows.push({ kind: 'edge', part: 'end' });
     return rows;
   }, [displayedFilteredExpenses, groupedExpenses, filters.groupBy, language, details, dateLocale, hasMorePages, user?._id]);
 
@@ -700,11 +700,15 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
           );
         }
         return (
-          <View style={styles.groupHeaderContainer}>
-            <AppText style={styles.groupTitle}>{item.title}</AppText>
-          </View>
+          <Paper part="middle">
+            <View style={styles.groupHeaderContainer}>
+              <AppText style={styles.groupTitle}>{item.title}</AppText>
+            </View>
+          </Paper>
         );
       }
+      // The insights page lists its bills on one sheet.
+      if (item.kind === 'edge') return <Paper part={item.part} style={screen.edge} />;
       if (item.kind === 'monthEnd') {
         return (
           <>
@@ -741,7 +745,7 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
           onEdit={handleEditExpense}
         />
       );
-      return details ? card : <Paper part="middle">{card}</Paper>;
+      return <Paper part="middle">{card}</Paper>;
     },
     [
       currentUserId,
@@ -759,7 +763,7 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
 
   const keyExtractor = useCallback(
     (item: ExpenseListRow, index: number) =>
-      item.kind === 'groupHeader' ? `h-${item.title}-${index}` : item.kind === 'monthEnd' ? `m-${item.month}-${index}` : `e-${item.expense._id}`,
+      item.kind === 'edge' ? item.part : item.kind === 'groupHeader' ? `h-${item.title}-${index}` : item.kind === 'monthEnd' ? `m-${item.month}-${index}` : `e-${item.expense._id}`,
     []
   );
 
@@ -799,8 +803,8 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
         <AppText accessibilityRole="header" style={[screen.title, { color: colors.text }]} maxFontSizeMultiplier={1.3}>{t('tabs.money')}</AppText>
         {hasLoaded && expenses.length > 0 ? (
           <View style={screen.actions}>
-            <HeaderIconButton onGround icon="chart" accessibilityLabel={t('home.spendingInsights')} onPress={() => navigation.navigate('ExpenseDetails', undefined, { pop: true })} />
-            <HeaderIconButton onGround icon="clock" accessibilityLabel={t('expenses.settlementHistory')} onPress={() => navigation.navigate('SettlementHistory', undefined, { pop: true })} />
+            <HeaderIconButton icon="chart" accessibilityLabel={t('home.spendingInsights')} onPress={() => navigation.navigate('ExpenseDetails', undefined, { pop: true })} />
+            <HeaderIconButton icon="clock" accessibilityLabel={t('expenses.settlementHistory')} onPress={() => navigation.navigate('SettlementHistory', undefined, { pop: true })} />
           </View>
         ) : null}
       </View>
@@ -871,7 +875,7 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({ navigation, details = false
   return (
     <SanctuaryScreenShell edges={[]} innerStyle={styles.container}>
         {/* Keeps the clock legible while the list scrolls under it. */}
-        {details ? null : <View pointerEvents="none" style={[screen.statusBar, { height: insets.top, backgroundColor: colors.ground }]} />}
+        {details ? null : <View pointerEvents="none" style={[screen.statusBar, { height: insets.top, backgroundColor: colors.canvas }]} />}
         <FlatList
           ref={listRef}
           data={listRows}

@@ -34,7 +34,7 @@ export const AddListSheet: React.FC<AddListSheetProps> = ({
   isEditing = false,
   loading = false,
 }) => {
-  const colors = useThemeColors();
+  const colors = useThemeColors('paper');
   const styles = React.useMemo(() => StyleSheet.create({
     sheet: { backgroundColor: colors.canvas, maxHeight: '90%' },
     scroll: { flexGrow: 0, flexShrink: 1 },

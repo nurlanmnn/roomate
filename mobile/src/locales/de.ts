@@ -257,9 +257,6 @@ export default {
   // Home Screen
   home: {
     sinceDate: 'seit %{date}',
-    toPerson: 'An %{name}',
-    fromPerson: 'Von %{name}',
-    morePeople: '%{count} weitere',
     settledShort: 'Ausgeglichen',
     nobodyOwes: 'Niemand schuldet etwas',
     everyoneTogether: 'Alle zusammen',
@@ -268,7 +265,6 @@ export default {
     settledHero: 'Ausgeglichen',
     monthTogether: '%{amount} zusammen',
     yourShare: 'Dein Anteil',
-    settledHeroLabel: 'Du und deine Mitbewohner',
     youPaid: 'Du hast %{amount} bezahlt',
     personPaid: '%{name} hat %{amount} bezahlt',
     owesYou: 'Schuldet dir',
@@ -726,9 +722,7 @@ export default {
     wrongCode: "Der Code stimmt nicht. Bitte prüfe die E-Mail und versuche es erneut.",
     codeExpired: "Der Code ist abgelaufen. Fordere einen neuen an.",
     codeTries: "Zu viele Versuche. Fordere einen neuen Code an.",
-    landingSample: "Beispiel: Sam und Mia schulden dir Geld, und du schuldest Leo etwas.",
-    landingGroceries: "Du kaufst ein, %{amount}",
-    landingDinner: "Leo zahlt Essen für zwei, %{amount}",
+    landingSample: "Beispiel: drei Rechnungen, dein Anteil daran, und am Ende sind alle ausgeglichen.",
   },
 
   // Household Selection

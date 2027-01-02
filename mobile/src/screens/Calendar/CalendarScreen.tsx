@@ -18,6 +18,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { eventsApi, Event } from '../../api/eventsApi';
 import { choresApi, ChoreRotation } from '../../api/choresApi';
 import { EventCard } from '../../components/EventCard';
+import { Paper } from '../../components/ui/Receipt';
 import { ScreenHeader, HeaderIconButton, StatusBarCover } from '../../components/ui/ScreenHeader';
 import { ChipRow } from '../../components/ui/ChipRow';
 import { ListRow, RowIcon } from '../../components/ui/ListRow';
@@ -423,7 +424,9 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
         >
           {showMonth ? calendar : null}
 
-          <AppText accessibilityRole="header" style={styles.sectionHeading}>
+          <View style={styles.daySlip}>
+          <Paper style={styles.slip}>
+          <AppText accessibilityRole="header" style={styles.slipHeading}>
             {isToday(selectedDate) ? t('calendar.today') : sentenceCase(format(selectedDate, shortDatePattern(dateFnsLocale, { weekday: true }), { locale: dateFnsLocale }))}
           </AppText>
           {selectedDateChores.map((chore, index) => (
@@ -450,6 +453,8 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
               separator={false}
             />
           ) : null}
+          </Paper>
+          </View>
 
           {/* With no events at all, the line under the selected day already says so. */}
           {hasLoaded && events.length === 0 ? null : <>
@@ -478,14 +483,18 @@ export const CalendarScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
               muted
               separator={false}
             />
-          ) : Object.entries(eventsByDate).map(([dateKey, dateEvents]) => (
+          ) : (
+            <Paper style={styles.slip}>
+            {Object.entries(eventsByDate).map(([dateKey, dateEvents]) => (
             <View key={dateKey}>
               <AppText accessibilityRole="header" style={styles.dayHeading}>
                 {formatCalendarListDateHeader(dateKey, dateFnsLocale, listRelativeDayLabels)}
               </AppText>
               {dateEvents.map(renderEvent)}
             </View>
-          ))}
+            ))}
+            </Paper>
+          )}
           {hasMoreCalendarEvents ? (
             <TouchableOpacity
               style={styles.loadMore}
@@ -530,13 +539,16 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
   scrollView: { flex: 1 },
   scrollContent: { paddingBottom: TAB_BAR_HEIGHT + spacing.md },
   sectionHeading: { fontSize: 20, lineHeight: 26, ...display.bold, color: colors.text, paddingHorizontal: spacing.xl, paddingTop: spacing.xl, paddingBottom: spacing.xs },
-  dayHeading: { fontSize: 15, lineHeight: 20, fontWeight: fontWeights.semibold, color: colors.textSecondary, paddingHorizontal: spacing.xl, paddingTop: spacing.lg },
+  daySlip: { marginTop: spacing.xs },
+  slip: { paddingHorizontal: 0, paddingTop: spacing.sm, paddingBottom: spacing.xxs },
+  slipHeading: { fontSize: 24, lineHeight: 31, ...display.heavy, letterSpacing: -0.4, color: colors.text, paddingHorizontal: spacing.xl, paddingTop: spacing.xs },
+  dayHeading: { fontSize: 15, lineHeight: 20, fontWeight: fontWeights.semibold, color: colors.textSecondary, paddingHorizontal: spacing.xl, paddingTop: spacing.sm },
   sectionRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: spacing.sm, paddingHorizontal: spacing.xl, paddingTop: spacing.xl },
   sectionTitle: { fontSize: 20, lineHeight: 26, ...display.bold, color: colors.text, flexShrink: 1 },
   sectionAction: { minHeight: 44, minWidth: 44, justifyContent: 'center' },
   emptyContainer: { padding: spacing.xxl, alignItems: 'center' },
   emptyText: { fontSize: 17, color: colors.textSecondary, textAlign: 'center' },
   actionText: { fontSize: 15, color: colors.primary, flexShrink: 1 },
-  filterRow: { marginBottom: spacing.xs },
+  filterRow: { marginBottom: spacing.sm },
   loadMore: { minHeight: 44, padding: spacing.md, alignItems: 'center' },
 });

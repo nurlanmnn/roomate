@@ -3,14 +3,14 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import * as Localization from 'expo-localization';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText } from '../../components/AppText';
-import { WelcomeCircles } from '../../components/Home/WelcomeCircles';
+import { WelcomeReceipt } from '../../components/Home/WelcomeReceipt';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { RoomateMark } from '../../components/ui/RoomateMark';
 import { useInvitation } from '../../context/InviteContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { display, fontWeights, spacing, useThemeColors } from '../../theme';
+import { display, spacing, useThemeColors } from '../../theme';
 
-/** The first screen: Home's own circles with a sample household, instead of pages explaining it. */
+/** The first screen: a receipt like Home's, writing itself, instead of pages explaining it. */
 export const LandingScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const { t } = useLanguage();
   const { pendingCode } = useInvitation();
@@ -31,7 +31,7 @@ export const LandingScreen: React.FC<{ navigation: any }> = ({ navigation }) => 
           <AppText style={[styles.tagline, { color: colors.textSecondary }]} maxFontSizeMultiplier={1.6}>{t('auth.appTagline')}</AppText>
         </View>
         <View accessible accessibilityRole="image" accessibilityLabel={t('auth.landingSample')}>
-          <WelcomeCircles currency={currency} />
+          <WelcomeReceipt currency={currency} />
         </View>
       </ScrollView>
       {/* Outside the scroll, so large text can never push the way in off the screen. */}

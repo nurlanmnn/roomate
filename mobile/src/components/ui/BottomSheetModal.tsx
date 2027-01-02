@@ -16,7 +16,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useReportPopup } from '../../hooks/useOpenPopups';
-import { LEAVING, project, radii, rubberband, spacing, spring, springs, useReduceMotion, useThemeColors } from '../../theme';
+import { PaperContext, LEAVING, project, radii, rubberband, spacing, spring, springs, useReduceMotion, useThemeColors } from '../../theme';
 
 type BottomSheetModalProps = {
   visible: boolean;
@@ -54,7 +54,7 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
   avoidKeyboard = true,
   onDismissed,
 }) => {
-  const colors = useThemeColors();
+  const colors = useThemeColors('paper');
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
   const [mounted, setMounted] = useState(visible);
@@ -249,15 +249,18 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
         accessibilityViewIsModal
         style={[
           styles.sheet,
-          { backgroundColor: colors.background },
           style,
+          // After the caller's style, which is in the colours of the screen below.
+          { backgroundColor: colors.background },
           reduceMotion ? { opacity: fade } : { transform: [{ translateY }] },
         ]}
       >
+        <PaperContext.Provider value>
         <View style={styles.grabberZone} accessible={false}>
           <View style={[styles.grabber, { backgroundColor: colors.border }]} />
         </View>
         {visible ? children : lastChildrenRef.current}
+        </PaperContext.Provider>
       </Animated.View>
       {/* From iOS 27 the keyboard is see-through and round-cornered: the sheet carries on behind it. */}
       <Animated.View

@@ -1,3 +1,5 @@
+import { useContext } from 'react';
+import { PaperContext } from './surface';
 import { getColors, colors as lightColors } from './colors';
 import { useTheme as useThemeContext } from '../context/ThemeContext';
 
@@ -27,10 +29,13 @@ export const TAB_BAR_SIZE = 62;
  */
 export const TAB_BAR_HEIGHT = TAB_BAR_SIZE + 50;
 
-// Export a hook to get theme-aware colors
-export const useThemeColors = () => {
+export { PaperContext } from './surface';
+
+/** The colours for where a component lies. A component that is itself a sheet asks for `paper`. */
+export const useThemeColors = (surface?: 'paper') => {
+  const onPaper = useContext(PaperContext);
   const { theme } = useThemeContext();
-  return getColors(theme === 'dark');
+  return getColors(theme === 'dark', onPaper || surface === 'paper');
 };
 
 // Export colors for backward compatibility (light theme)

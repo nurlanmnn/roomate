@@ -157,7 +157,8 @@ export const getUpcomingAssignees = (
     const assignee = getChoreAssigneeAt(chore, cursor);
     const bounds = getChorePeriodBounds(chore, cursor);
     if (!assignee || !bounds) break;
-    const dateLabel = format(bounds.start, shortDatePattern(locale), { locale });
+    // Non-breaking, so a narrow row never splits the date itself.
+    const dateLabel = format(bounds.start, shortDatePattern(locale), { locale }).replace(/ /g, '\u00A0');
     results.push({ periodStart: bounds.start, label: `${assignee.name} (${dateLabel})`, assignee });
     cursor = new Date(bounds.end);
   }

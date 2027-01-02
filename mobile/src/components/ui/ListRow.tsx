@@ -25,12 +25,12 @@ type ListRowProps = {
   accessibilityState?: AccessibilityState;
 };
 
-/** A row of a quiet list: set straight on the ground, no box, one hairline. */
+/** A row of a quiet list: no box of its own, one hairline. */
 export const ListRow: React.FC<ListRowProps> = ({
   title, subtitle, value, leading, control, trailing, chevron, muted, separator = true, onPress, accessibilityLabel, accessibilityState,
 }) => {
   const colors = useThemeColors();
-  const line = { borderBottomColor: `${colors.textTertiary}4D`, borderBottomWidth: separator ? StyleSheet.hairlineWidth : 0 };
+  const line = { borderBottomColor: colors.border, borderBottomWidth: separator ? StyleSheet.hairlineWidth : 0 };
   const label = accessibilityLabel ?? [title, subtitle, value].filter(Boolean).join(', ');
   const body = (
     <View style={[styles.row, control ? styles.grow : line]}>

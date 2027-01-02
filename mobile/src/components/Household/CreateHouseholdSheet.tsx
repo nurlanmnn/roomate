@@ -23,7 +23,7 @@ type CreateHouseholdSheetProps = {
 
 /** Name, optional address and currency of a new household. */
 export const CreateHouseholdSheet: React.FC<CreateHouseholdSheetProps> = ({ visible, onClose, onCreated }) => {
-  const colors = useThemeColors();
+  const colors = useThemeColors('paper');
   const { t } = useLanguage();
   const { height } = useWindowDimensions();
   const shortScreen = height < 700;

@@ -23,7 +23,7 @@ type HouseholdSheetProps = {
 
 /** Everything about the household itself, behind its name on Home: switch, invite, settings, create or join another. */
 export const HouseholdSheet: React.FC<HouseholdSheetProps> = ({ visible, onClose, onSwitch, onOpenSettings, onCreate }) => {
-  const colors = useThemeColors();
+  const colors = useThemeColors('paper');
   const { t } = useLanguage();
   const { selectedHousehold, refreshHousehold } = useHousehold();
   const { startJoining } = useInvitation();

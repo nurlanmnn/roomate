@@ -254,9 +254,6 @@ export default {
   // Home Screen
   home: {
     sinceDate: 'since %{date}',
-    toPerson: 'To %{name}',
-    fromPerson: 'From %{name}',
-    morePeople: '%{count} more',
     settledShort: 'Settled',
     nobodyOwes: 'Nobody owes anything',
     everyoneTogether: 'Everyone together',
@@ -265,7 +262,6 @@ export default {
     settledHero: 'All settled',
     monthTogether: '%{amount} together',
     yourShare: 'Your share',
-    settledHeroLabel: 'You and your roommates',
     youPaid: 'You paid %{amount}',
     personPaid: '%{name} paid %{amount}',
     owesYou: 'Owes you',
@@ -728,9 +724,7 @@ export default {
     wrongCode: "That code isn't right. Check the email and try again.",
     codeExpired: "That code has expired. Request a new one.",
     codeTries: "Too many tries. Request a new code.",
-    landingSample: "Sample: Sam and Mia owe you money, and you owe Leo.",
-    landingGroceries: "You buy groceries, %{amount}",
-    landingDinner: "Leo pays dinner for two, %{amount}",
+    landingSample: "Sample: three bills, your share of them, and then everyone is settled.",
   },
 
   // Household Selection

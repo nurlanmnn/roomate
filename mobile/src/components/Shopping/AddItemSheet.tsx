@@ -95,7 +95,7 @@ export const AddItemSheet: React.FC<AddItemSheetProps> = (props) => {
   } = props;
 
   const { t } = useLanguage();
-  const colors = useThemeColors();
+  const colors = useThemeColors('paper');
   const [unitModalVisible, setUnitModalVisible] = React.useState(false);
 
   React.useEffect(() => {

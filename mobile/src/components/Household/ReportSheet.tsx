@@ -18,7 +18,7 @@ type ReportSheetProps = {
 
 /** Tells us about someone's photo, name, notes or behaviour. The person is not told. */
 export const ReportSheet: React.FC<ReportSheetProps> = ({ visible, householdId, person, onClose }) => {
-  const colors = useThemeColors();
+  const colors = useThemeColors('paper');
   const { t } = useLanguage();
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [note, setNote] = useState('');

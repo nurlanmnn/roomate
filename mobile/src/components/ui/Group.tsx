@@ -13,7 +13,7 @@ import {
 } from 'react-native';
 import { Icon, IconName } from './Icon';
 import { AppText } from '../AppText';
-import { display, useThemeColors, fontSizes, fontWeights, inputReset, spacing } from '../../theme';
+import { display, PaperContext, useThemeColors, fontSizes, fontWeights, inputReset, spacing } from '../../theme';
 
 type SectionHeadingProps = {
   title: string;
@@ -49,18 +49,15 @@ type GroupProps = {
   style?: ViewStyle;
 };
 
-/** A run of rows set straight on the ground, no box. Children are `GroupRow`s; separators are drawn between them. */
+/** A run of rows on a slip of paper; inside a sheet, which is paper already, just the rows. Children are `GroupRow`s; separators are drawn between them. */
 export const Group: React.FC<GroupProps> = ({ children, style }) => {
-  const colors = useThemeColors();
+  const onPaper = React.useContext(PaperContext);
+  const colors = useThemeColors('paper');
   const rows = React.Children.toArray(children).filter(Boolean);
 
   return (
-    <View
-      style={[
-        styles.group,
-        style,
-      ]}
-    >
+    <PaperContext.Provider value>
+    <View style={[onPaper ? styles.group : [styles.slip, { backgroundColor: colors.paper }], style]}>
       {rows.map((row, index) => (
         <React.Fragment key={(row as React.ReactElement).key ?? index}>
           {index > 0 ? <View style={[styles.separator, { backgroundColor: colors.border }]} /> : null}
@@ -68,6 +65,7 @@ export const Group: React.FC<GroupProps> = ({ children, style }) => {
         </React.Fragment>
       ))}
     </View>
+    </PaperContext.Provider>
   );
 };
 
@@ -333,6 +331,10 @@ const styles = StyleSheet.create({
   group: {
     // Row padding (16) brings the text to the 24pt screen edge.
     marginHorizontal: spacing.xs,
+  },
+  slip: {
+    marginHorizontal: spacing.xl,
+    paddingVertical: spacing.xxs,
   },
   separator: {
     height: StyleSheet.hairlineWidth,

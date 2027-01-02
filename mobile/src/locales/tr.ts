@@ -257,9 +257,6 @@ export default {
   // Home Screen
   home: {
     sinceDate: '%{date} tarihinden beri',
-    toPerson: 'Borç: %{name}',
-    fromPerson: 'Alacak: %{name}',
-    morePeople: '%{count} kişi daha',
     settledShort: 'Denk',
     nobodyOwes: 'Kimsenin borcu yok',
     everyoneTogether: 'Herkes birlikte',
@@ -268,7 +265,6 @@ export default {
     settledHero: 'Her şey denk',
     monthTogether: 'Toplam %{amount}',
     yourShare: 'Senin payın',
-    settledHeroLabel: 'Sen ve ev arkadaşların',
     youPaid: 'Sen %{amount} ödedin',
     personPaid: '%{name} %{amount} ödedi',
     owesYou: 'Sana borçlu',
@@ -726,9 +722,7 @@ export default {
     wrongCode: "Kod yanlış. E-postayı kontrol edip tekrar dene.",
     codeExpired: "Kodun süresi doldu. Yeni bir kod iste.",
     codeTries: "Çok fazla deneme. Yeni bir kod iste.",
-    landingSample: "Örnek: Sam ve Mia sana borçlu, sen de Leo'ya borçlusun.",
-    landingGroceries: "Market alışverişi senden, %{amount}",
-    landingDinner: "İki kişilik yemek Leo'dan, %{amount}",
+    landingSample: "Örnek: üç fatura, senin payın ve sonunda herkes denk.",
   },
 
   // Household Selection

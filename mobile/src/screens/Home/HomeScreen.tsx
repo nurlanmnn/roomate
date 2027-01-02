@@ -8,6 +8,7 @@ import { Icon } from '../../components/ui/Icon';
 import { PressableScale } from '../../components/ui/PressableScale';
 import { useHousehold } from '../../context/HouseholdContext';
 import { useAuth } from '../../context/AuthContext';
+import { useJustSettled } from '../../hooks/useJustSettled';
 import { useInvite } from '../../hooks/useInvite';
 import { useLanguage } from '../../context/LanguageContext';
 import { Event } from '../../api/eventsApi';
@@ -180,12 +181,8 @@ export const HomeScreen: React.FC = () => {
     return member?.avatarUrl;
   };
 
-  // The stamp comes down only when the last debt is paid in front of you, not each time Home opens.
   const openCount = balances.filter((b) => b.amount >= 0.005 && (b.fromUserId === user?._id || b.toUserId === user?._id)).length;
-  const [seen, setSeen] = useState({ householdId, openCount, justSettled: false });
-  if (seen.householdId !== householdId || seen.openCount !== openCount) {
-    setSeen({ householdId, openCount, justSettled: seen.householdId === householdId && seen.openCount > 0 && openCount === 0 });
-  }
+  const justSettled = useJustSettled(householdId, homeSummary ? openCount : undefined);
 
   // Calculate stats
   const { share: shareInvite, copy: copyInvite } = useInvite();
@@ -300,7 +297,7 @@ export const HomeScreen: React.FC = () => {
     openPeople.length === 1 ? openPerson(openPeople[0].otherId) : navigation.getParent()?.navigate('SettleUp', undefined, { pop: true });
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.ground }]}>
+    <View style={[styles.root, { backgroundColor: colors.canvas }]}>
       <ScrollView
         ref={scrollRef}
         style={styles.root}
@@ -396,7 +393,7 @@ export const HomeScreen: React.FC = () => {
               {settled ? (
                 <>
                   <AppText style={[styles.totalLabel, { color: colors.textSecondary }]}>{t('home.nobodyOwes')}</AppText>
-                  <SettledStamp key={householdId} label={t('home.settledShort')} land={seen.justSettled} />
+                  <SettledStamp key={householdId} label={t('home.settledShort')} land={justSettled} />
                 </>
               ) : (
                 <>

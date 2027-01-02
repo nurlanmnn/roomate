@@ -11,12 +11,10 @@ type HeaderIconButtonProps = {
   icon: IconName;
   onPress: () => void;
   accessibilityLabel: string;
-  /** On the blue ground of a receipt screen. */
-  onGround?: boolean;
 };
 
 /** Round 44pt icon button at the end of a screen's title row. */
-export const HeaderIconButton: React.FC<HeaderIconButtonProps> = ({ icon, onPress, accessibilityLabel, onGround }) => {
+export const HeaderIconButton: React.FC<HeaderIconButtonProps> = ({ icon, onPress, accessibilityLabel }) => {
   const colors = useThemeColors();
   return (
     <PressableScale
@@ -24,7 +22,7 @@ export const HeaderIconButton: React.FC<HeaderIconButtonProps> = ({ icon, onPres
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       hitSlop={4}
-      style={({ pressed }) => [styles.iconButton, { backgroundColor: onGround ? colors.paper : colors.tint }, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.iconButton, { backgroundColor: colors.tint }, pressed && styles.pressed]}
     >
       <Icon name={icon} size={21} color={colors.text} />
     </PressableScale>

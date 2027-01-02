@@ -43,7 +43,7 @@ export const UnitPickerModal: React.FC<UnitPickerModalProps> = ({
   noneLabel,
   cancelLabel,
 }) => {
-  const colors = useThemeColors();
+  const colors = useThemeColors('paper');
   const insets = useSafeAreaInsets();
 
   const data = React.useMemo<UnitPickerRow[]>(

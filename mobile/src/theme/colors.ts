@@ -1,6 +1,7 @@
 /**
  * Quiet list palette: a plain ground, one cobalt accent, ink text. Money is written on
- * receipts: white `paper` lying on the blue `ground`. Red and green only ever mark the direction of
+ * receipts: white `paper` lying on a pale blue ground. These are
+ * the ground's colours; inside a receipt or a sheet, `paperLight` and `paperDark` take over. Red and green only ever mark the direction of
  * money, and always next to words that say the same thing.
  *
  * `primary` is the interactive tint: safe as text or icon on `background` and `tint`, and as a
@@ -8,28 +9,27 @@
  */
 const lightColors = {
   // Ground and surfaces
-  background: '#FFFFFF',
-  backgroundGradient: ['#FFFFFF', '#FFFFFF'],
-  // Quiet list: plain ground, the soft field, and the floating tab bar.
-  canvas: '#FFFFFF',
-  ground: '#E3E9F7',
+  background: '#E3E9F7',
+  backgroundGradient: ['#E3E9F7', '#E3E9F7'],
+  // Quiet list: the ground, fields and round buttons on it, and the floating tab bar.
+  canvas: '#E3E9F7',
   paper: '#FFFFFF',
   /** Behind initials: shows on paper and on the ground. */
   initials: '#C8D4F7',
-  tint: '#EEF1F9',
+  tint: '#FFFFFF',
   tabBar: '#FFFFFF',
   tabActive: '#E6EBF8',
   surface: '#FFFFFF',
   surfaceAlt: '#F3F5FA',
   surfaceElevated: '#FFFFFF',
-  border: '#D5DAE6',
-  borderLight: '#E4E7EE',
+  border: '#C1CBE3',
+  borderLight: '#CFD7EA',
 
   // Ink
   text: '#10151F',
   textSecondary: '#535B6B',
-  textTertiary: '#626A7C',
-  muted: '#626A7C',
+  textTertiary: '#5A6275',
+  muted: '#5A6275',
   ink: '#10151F',
   onInk: '#FFFFFF',
 
@@ -37,7 +37,7 @@ const lightColors = {
   primary: '#1D3BA8',
   primaryDark: '#162E86',
   primaryLight: '#3D5BD0',
-  primarySoft: '#DCE3F8',
+  primarySoft: '#CBD6F6',
   primaryUltraSoft: '#EEF1FB',
   onPrimary: '#FFFFFF',
 
@@ -79,10 +79,9 @@ const darkColors: typeof lightColors = {
   background: '#0D1122',
   backgroundGradient: ['#0D1122', '#0D1122'],
   canvas: '#0D1122',
-  ground: '#0D1122',
   paper: '#1D2544',
   initials: '#2C3A78',
-  tint: '#181E36',
+  tint: '#1D2544',
   tabBar: '#262E4D',
   tabActive: '#38426B',
   surface: '#0D1122',
@@ -136,9 +135,13 @@ const darkColors: typeof lightColors = {
 
 export type ThemeColors = typeof lightColors;
 
-export const getColors = (isDark: boolean): ThemeColors => {
-  return isDark ? darkColors : lightColors;
+const paperLight: ThemeColors = {
+  ...lightColors, background: '#FFFFFF', canvas: '#FFFFFF', tint: '#EEF1F9', border: '#D5DAE6', borderLight: '#E4E7EE', primarySoft: '#DCE3F8',
 };
+const paperDark: ThemeColors = { ...darkColors, background: '#1D2544', canvas: '#1D2544', tint: '#2B3560', border: '#43507F', borderLight: '#36416C' };
+
+export const getColors = (isDark: boolean, onPaper = false): ThemeColors =>
+  onPaper ? (isDark ? paperDark : paperLight) : isDark ? darkColors : lightColors;
 
 // Light palette for the few call sites that cannot use the hook.
 export const colors = lightColors;

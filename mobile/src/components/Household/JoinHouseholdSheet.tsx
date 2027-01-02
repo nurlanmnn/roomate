@@ -15,7 +15,7 @@ type Found = InvitePreview & { code: string };
 /** Enter a code (or arrive with one from a link), see whose household it is, then join. */
 export const JoinHouseholdSheet: React.FC<{ visible: boolean; onJoined: (household: Household) => void }> = ({ visible, onJoined }) => {
   const { t } = useLanguage();
-  const colors = useThemeColors();
+  const colors = useThemeColors('paper');
   const { pendingCode, stopJoining } = useInvitation();
   const [text, setText] = useState('');
   const [found, setFound] = useState<Found | null>(null);

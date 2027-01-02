@@ -1,11 +1,10 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   StyleSheet,
   ScrollView,
   Alert,
   ActivityIndicator,
-  useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SanctuaryScreenShell } from '../../components/sanctuary/SanctuaryScreenShell';
@@ -21,7 +20,8 @@ import { useThemeColors, spacing } from '../../theme';
 import { AppText } from '../../components/AppText';
 import { HeaderIconButton, ScreenHeader } from '../../components/ui/ScreenHeader';
 import { PrimaryButton } from '../../components/PrimaryButton';
-import { Circles } from '../../components/Home/Circles';
+import { Avatar } from '../../components/ui/Avatar';
+import { Paper, ReceiptLine } from '../../components/ui/Receipt';
 import { LoadFailed } from '../../components/ui/LoadFailed';
 import { authErrorMessage } from '../../utils/authErrorMessage';
 import { getCached, dedupedFetch } from '../../utils/queryCache';
@@ -37,7 +37,6 @@ export const HouseholdSelectScreen: React.FC<{ navigation: any }> = ({ navigatio
   const [loadFailed, setLoadFailed] = useState(false);
   const [createModalVisible, setCreateModalVisible] = useState(false);
   const { startJoining } = useInvitation();
-  const { width } = useWindowDimensions();
   const { user } = useAuth();
   const { selectedHousehold, setSelectedHousehold } = useHousehold();
 
@@ -79,8 +78,6 @@ export const HouseholdSelectScreen: React.FC<{ navigation: any }> = ({ navigatio
     navigation.reset({ index: 0, routes: [{ name: 'Main' }] });
   };
 
-  const setupPeople = useMemo(() => (user ? [{ id: user._id, name: user.name, avatar: user.avatarUrl, me: true }] : []), [user]);
-
   /** Known to have none: the first thing a new account sees. */
   const firstTime = households.length === 0 && !loading && !loadFailed;
 
@@ -96,8 +93,12 @@ export const HouseholdSelectScreen: React.FC<{ navigation: any }> = ({ navigatio
         <View style={styles.setup}>
           <ScrollView style={styles.scrollView} contentContainerStyle={styles.setupContent} bounces={false}>
             <AppText maxFontSizeMultiplier={1.6} style={styles.setupBody}>{t('household.setupBody')}</AppText>
-            <View style={styles.setupCircle} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-              <Circles people={setupPeople} width={width - spacing.xl * 2} />
+            <View style={styles.setupReceipt} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+              <Paper>
+                <ReceiptLine leading={<Avatar name={user?.name} uri={user?.avatarUrl} size={36} />} label={user?.name ?? ''} value={0} />
+                {/* Lines kept free for the people who are still to come. */}
+                {[0, 1, 2].map((i) => <ReceiptLine key={i} leading={<View style={styles.freePlace} />} label="" text="" />)}
+              </Paper>
             </View>
           </ScrollView>
           <View style={styles.setupActions}>
@@ -115,7 +116,7 @@ export const HouseholdSelectScreen: React.FC<{ navigation: any }> = ({ navigatio
         >
           {/* Household list */}
           {households.length > 0 ? (
-            <View style={styles.section}>
+            <Paper style={styles.section}>
               {households.map((household, i) => (
                 <HouseholdCard
                   key={household._id}
@@ -125,7 +126,7 @@ export const HouseholdSelectScreen: React.FC<{ navigation: any }> = ({ navigatio
                   onPress={() => handleSelectHousehold(household)}
                 />
               ))}
-            </View>
+            </Paper>
           ) : loading ? (
             <View style={styles.loadingBlock}>
               <ActivityIndicator size="large" color={colors.primary} />
@@ -154,9 +155,10 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>, insetBottom: nu
   setup: { flex: 1 },
   setupContent: { flexGrow: 1 },
   setupBody: { fontSize: 17, lineHeight: 24, color: colors.textSecondary, paddingHorizontal: spacing.xl, paddingTop: spacing.xs },
-  setupCircle: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', paddingVertical: spacing.xl },
+  setupReceipt: { flexGrow: 1, justifyContent: 'center', paddingVertical: spacing.xl },
+  freePlace: { width: 36, height: 36, borderRadius: 18, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.border },
   setupActions: { paddingHorizontal: spacing.xl, paddingTop: spacing.md, paddingBottom: insetBottom + spacing.lg, gap: spacing.md },
-  section: { marginBottom: spacing.lg },
+  section: { paddingHorizontal: 0, paddingTop: spacing.xs, paddingBottom: spacing.xxs },
   loadingBlock: { paddingVertical: spacing.xxxl, alignItems: 'center', justifyContent: 'center' },
   actionsSection: { marginTop: spacing.md },
 });

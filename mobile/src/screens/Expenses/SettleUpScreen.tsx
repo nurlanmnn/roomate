@@ -3,17 +3,17 @@ import React, { useCallback, useRef, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { expensesApi, PairwiseBalance } from '../../api/expensesApi';
 import { LoadingSkeleton } from '../../components/LoadingSkeleton';
-import { Amount } from '../../components/ui/Amount';
+import { AppText } from '../../components/AppText';
+import { Paper, ReceiptCut, ReceiptLine } from '../../components/ui/Receipt';
 import { Avatar } from '../../components/ui/Avatar';
 import { EmptyState } from '../../components/ui/EmptyState';
-import { SectionHeading } from '../../components/ui/Group';
 import { Icon } from '../../components/ui/Icon';
 import { ListRow } from '../../components/ui/ListRow';
 import { LoadFailed } from '../../components/ui/LoadFailed';
 import { useAuth } from '../../context/AuthContext';
 import { useHousehold } from '../../context/HouseholdContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { spacing, useThemeColors } from '../../theme';
+import { display, spacing, useThemeColors } from '../../theme';
 import { formatCurrency } from '../../utils/formatCurrency';
 import { dedupedFetch, getCached } from '../../utils/queryCache';
 import { useHouseholdCurrency } from '../../utils/useHouseholdCurrency';
@@ -53,8 +53,8 @@ export const SettleUpScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
 
   const open = (balances ?? []).filter((b) => b.amount >= 0.005).sort((a, b) => b.amount - a.amount);
   const sections = [
-    { title: t('home.youOwe'), color: colors.owe, line: 'home.youOweLine', rows: open.filter((b) => b.fromUserId === myId).map((b) => ({ id: b.toUserId, amount: b.amount })) },
-    { title: t('home.youAreOwed'), color: colors.owed, line: 'home.owesYouLine', rows: open.filter((b) => b.toUserId === myId).map((b) => ({ id: b.fromUserId, amount: b.amount })) },
+    { title: t('home.youOwe'), line: 'home.youOweLine', rows: open.filter((b) => b.fromUserId === myId).map((b) => ({ id: b.toUserId, amount: b.amount })) },
+    { title: t('home.youAreOwed'), line: 'home.owesYouLine', rows: open.filter((b) => b.toUserId === myId).map((b) => ({ id: b.fromUserId, amount: b.amount })) },
   ].filter((s) => s.rows.length > 0);
 
   return (
@@ -77,24 +77,26 @@ export const SettleUpScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
       ) : sections.length === 0 ? (
         <EmptyState icon="check-circle" title={t('home.allSettled')} message={t('settleUp.noBalances')} variant="minimal" />
       ) : sections.map((section) => (
-        <View key={section.title}>
-          <SectionHeading title={section.title} />
-          {section.rows.map((row, i) => {
-            const member = selectedHousehold?.members.find((m) => m._id === row.id);
-            const name = member?.name ?? String(t('common.someone'));
-            return (
-              <ListRow
-                key={row.id}
-                leading={<Avatar name={name} uri={member?.avatarUrl} size={40} />}
-                title={name}
-                trailing={<Amount value={row.amount} currency={currency} size={17} weight="semibold" color={section.color} fit style={styles.amount} />}
-                chevron
-                separator={i < section.rows.length - 1}
-                onPress={() => navigation.navigate('Person', { userId: row.id, balances }, { pop: true })}
-                accessibilityLabel={t(section.line, { name, amount: formatCurrency(row.amount, currency) })}
-              />
-            );
-          })}
+        <View key={section.title} style={styles.section}>
+          <Paper>
+            <AppText accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{section.title}</AppText>
+            <ReceiptCut />
+            {section.rows.map((row) => {
+              const member = selectedHousehold?.members.find((m) => m._id === row.id);
+              const name = member?.name ?? String(t('common.someone'));
+              return (
+                <ReceiptLine
+                  key={row.id}
+                  leading={<Avatar name={name} uri={member?.avatarUrl} size={36} />}
+                  label={name}
+                  value={row.amount}
+                  currency={currency}
+                  onPress={() => navigation.navigate('Person', { userId: row.id, balances }, { pop: true })}
+                  accessibilityLabel={t(section.line, { name, amount: formatCurrency(row.amount, currency) })}
+                />
+              );
+            })}
+          </Paper>
         </View>
       ))}
       <View style={styles.history}>
@@ -109,6 +111,7 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   content: { paddingBottom: spacing.xxl },
   skeletons: { paddingHorizontal: spacing.xl, paddingTop: spacing.xl },
-  amount: { maxWidth: '45%' },
+  section: { marginTop: spacing.md },
+  title: { fontSize: 24, lineHeight: 31, ...display.heavy, letterSpacing: -0.4 },
   history: { marginTop: spacing.xl },
 });

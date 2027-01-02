@@ -25,7 +25,7 @@ interface ExpenseCardProps {
   canDelete?: boolean;
   canEdit?: boolean;
   onEdit?: (expense: Expense) => void;
-  /** A line of the month's receipt: who paid and when, and your share. */
+  /** A line on a receipt: who paid and when, and your share. */
   plain?: boolean;
   /** On one person's page: what this expense left open between the two of you. */
   pair?: { amount: number; owedToMe: boolean; name: string };
@@ -93,10 +93,9 @@ const ExpenseCardInner: React.FC<ExpenseCardProps> = ({
       });
   }, [expense.shares, expense.participants, currency, t]);
 
-  const onPaper = plain && !pair;
   const styles = React.useMemo(() => StyleSheet.create({
     card: {
-      backgroundColor: onPaper ? colors.paper : colors.canvas,
+      backgroundColor: colors.canvas,
     },
     trailingAmounts: {
       alignItems: 'flex-end',
@@ -110,9 +109,9 @@ const ExpenseCardInner: React.FC<ExpenseCardProps> = ({
       marginTop: 2,
     },
     details: {
-      marginHorizontal: onPaper ? 22 : spacing.xl,
+      marginHorizontal: plain ? 22 : spacing.xl,
       paddingBottom: spacing.md,
-      borderBottomWidth: onPaper ? 0 : StyleSheet.hairlineWidth,
+      borderBottomWidth: plain ? 0 : StyleSheet.hairlineWidth,
       borderBottomColor: colors.border,
     },
     detailLine: {
@@ -174,7 +173,7 @@ const ExpenseCardInner: React.FC<ExpenseCardProps> = ({
       color: colors.textTertiary,
       marginBottom: spacing.xxs,
     },
-  }), [colors, onPaper]);
+  }), [colors, plain]);
 
   const handleDelete = () => {
     Alert.alert(
@@ -211,27 +210,20 @@ const ExpenseCardInner: React.FC<ExpenseCardProps> = ({
       rightActionIcon="money"
     >
       <View style={styles.card}>
-        {onPaper ? (
+        {plain ? (
           <ReceiptLine
             padded
             label={expense.description}
             note={`${paidLine}, ${rowDate}`}
-            value={myShare}
+            value={pair ? pair.amount : myShare}
+            direction={pair ? (pair.owedToMe ? 'owed' : 'owe') : undefined}
             currency={currency}
-            text={showsShare ? undefined : t('expenses.notInvolved')}
+            text={pair || showsShare ? undefined : t('expenses.notInvolved')}
             onPress={() => setExpanded((v) => !v)}
             expanded={expanded}
-            accessibilityLabel={`${expense.description}, ${paidLine}, ${rowDate}, ${showsShare ? `${t('home.yourShare')} ${formatCurrency(myShare, currency)}` : t('expenses.notInvolved')}`}
-          />
-        ) : pair ? (
-          <ListRow
-            title={expense.description}
-            subtitle={`${paidLine}, ${rowDate}`}
-            separator={!expanded}
-            trailing={<Amount value={pair.amount} currency={currency} size={17} weight="semibold" direction={pair.owedToMe ? 'owed' : 'owe'} fit style={{ maxWidth: '45%' }} />}
-            onPress={() => setExpanded((v) => !v)}
-            accessibilityLabel={`${expense.description}, ${paidLine}, ${t(pair.owedToMe ? 'home.owesYouLine' : 'home.youOweLine', { name: pair.name, amount: formatCurrency(pair.amount, currency) })}`}
-            accessibilityState={{ expanded }}
+            accessibilityLabel={pair
+              ? `${expense.description}, ${paidLine}, ${rowDate}, ${t(pair.owedToMe ? 'home.owesYouLine' : 'home.youOweLine', { name: pair.name, amount: formatCurrency(pair.amount, currency) })}`
+              : `${expense.description}, ${paidLine}, ${rowDate}, ${showsShare ? `${t('home.yourShare')} ${formatCurrency(myShare, currency)}` : t('expenses.notInvolved')}`}
           />
         ) : (
           <ListRow
